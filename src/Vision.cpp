@@ -31,6 +31,17 @@ namespace CppRL
 			return radius;
 		}
 
+		bool is_in_total_darkness(
+			const Creature& viewer,
+			const Map& map) noexcept
+		{
+			const bool isCarryingTorch = InventoryOperations::is_carrying(
+				viewer.inventoryData,
+				TORCH_ITEM_KEY);
+			return !isCarryingTorch &&
+				!map.is_lit_by_wall_light(viewer.position);
+		}
+
 	} // namespace Vision
 
 } // namespace CppRL

@@ -15,20 +15,20 @@
   "mutations": [
     {
       "file": "src/Map.cpp",
-      "original": "\tconstexpr std::array trapTypes{\n\t\t\t\tTrapType::PIT,\n\t\t\t\tTrapType::DART,\n\t\t\t\tTrapType::ARROW,\n\t\t\t};",
-      "mutated": "\tconstexpr std::array trapTypes{\n\t\t\t\tTrapType::PIT,\n\t\t\t\tTrapType::ARROW, TrapType::DART,\n\t\t\t};",
+      "original": "\tconstexpr std::array TRAP_TYPES{\n\t\t\tTrapType::PIT,\n\t\t\tTrapType::DART,\n\t\t\tTrapType::ARROW,\n\t\t};",
+      "mutated": "\tconstexpr std::array TRAP_TYPES{\n\t\t\tTrapType::PIT,\n\t\t\tTrapType::ARROW, TrapType::DART,\n\t\t};",
       "catches": "darts and arrows swapped, so a 2 lays arrows and a 3 lays darts"
     },
     {
       "file": "src/Map.cpp",
-      "original": "ctx.dice->roll(1, static_cast<int>(trapTypes.size()))",
+      "original": "ctx.dice->roll(1, static_cast<int>(TRAP_TYPES.size()))",
       "mutated": "ctx.dice->roll(1, 2)",
       "catches": "the die stops at 2, so no arrow trap is ever laid. Caught in Debug only: the test scripts a 3, and the scripted roll's range assert aborts the run. That assert is compiled out in Release, where the 3 is returned as scripted, indexes ARROW, and this mutant survives"
     },
     {
       "file": "src/Map.cpp",
-      "original": "static_cast<int>(trapTypes.size())) - 1)]",
-      "mutated": "static_cast<int>(trapTypes.size())))]",
+      "original": "static_cast<int>(TRAP_TYPES.size())) - 1)]",
+      "mutated": "static_cast<int>(TRAP_TYPES.size())))]",
       "catches": "the face used as the index unshifted, so a 1 lays darts, and reads past the table on a 3, which Debug's bounds check aborts and which is undefined behaviour in Release"
     }
   ]

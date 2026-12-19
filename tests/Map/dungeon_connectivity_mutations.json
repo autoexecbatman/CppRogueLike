@@ -63,8 +63,8 @@
     },
     {
       "file": "src/Map.cpp",
-      "original": "\t\twhile (tries < MAX_TRIES && !can_place_at(pos, ctx))",
-      "mutated": "\t\twhile (tries < MAX_TRIES && !is_unobstructed(pos, ctx))",
+      "original": "\t\twhile (tries < MAX_BARREL_TRIES && !can_place_at(pos, ctx))",
+      "mutated": "\t\twhile (tries < MAX_BARREL_TRIES && !is_unobstructed(pos, ctx))",
       "catches": "the barrel placement asking only whether the tile is clear, which drops barrels into water"
     },
     {

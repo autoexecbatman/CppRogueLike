@@ -40,6 +40,8 @@
 #include "src/ExperienceReward.h"
 #include "src/GameContext.h"
 #include "src/HealthPool.h"
+#include "src/InventoryOperations.h"
+#include "src/Item.h"
 #include "src/LogMessage.h"
 #include "src/Map.h"
 #include "src/Player.h"
@@ -49,6 +51,8 @@
 #include "src/TileRef.h"
 #include "src/TileType.h"
 #include "src/TurnSchedule.h"
+#include "src/Vector2D.h"
+#include "src/Vision.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -117,6 +121,17 @@ namespace CppRL
 			}
 		}
 
+		// Onto open ground along the map's top edge, with no wall to its north
+		// for a light to hang on and rock between it and the corridor's lights.
+		void move_thief_into_darkness()
+		{
+			for (int col = 1; col < 19; ++col)
+			{
+				map.set_tile(Vector2D{ col, 0 }, TileType::FLOOR);
+			}
+			thief->position = Vector2D{ 2, 0 };
+		}
+
 		// How many stored messages hold the given text, their coloured runs
 		// joined.
 		size_t times_said(std::string_view wanted) const
@@ -171,6 +186,43 @@ namespace CppRL
 		std::unique_ptr<Player> thief{ std::make_unique<Player>(
 			Vector2D{ 2, 5 }) };
 	};
+
+	// "Hiding in shadows cannot be done in total darkness." A refusal the roll
+	// never reaches, so the queued certain success stays unspent, and the
+	// thief does not believe he is hidden.
+	TEST_F(HideInShadowsTest, AThiefInTotalDarknessCannotHide)
+	{
+		buy_hide_in_shadows(40);
+		move_thief_into_darkness();
+		mock.dice.set_next_roll(1);
+
+		EXPECT_EQ(thief->attempt_hide(ctx), Player::HideAttempt::TOO_DARK);
+
+		EXPECT_EQ(mock.dice.d100(), 1) << "the roll was spent on a refused try";
+		EXPECT_FALSE(thief->is_in_shadows());
+		EXPECT_FALSE(
+			ctx.buffSystem->has_buff(*thief, BuffType::HIDDEN_IN_SHADOWS));
+		EXPECT_EQ(times_said("It is too dark to hide here."), 1u);
+	}
+
+	// A carried torch is light enough to fool the eye with, and the book asks
+	// nothing more of a hide than that the dark be less than total.
+	TEST_F(HideInShadowsTest, ATorchLetsAThiefHideInTheDark)
+	{
+		buy_hide_in_shadows(40);
+		move_thief_into_darkness();
+		auto torch = std::make_unique<Item>(
+			Vector2D{ 0, 0 },
+			ActorData{ TileRef{}, "torch", ColorPairId::WHITE_BLACK });
+		torch->itemKey = Vision::TORCH_ITEM_KEY;
+		const auto added = InventoryOperations::add_item(
+			thief->inventoryData,
+			std::move(torch));
+		ASSERT_TRUE(added.has_value());
+
+		EXPECT_EQ(hide_with_roll(1), Player::HideAttempt::ATTEMPTED);
+		EXPECT_TRUE(thief->is_in_shadows());
+	}
 
 	// Base 5, Table 29's +5 for wearing nothing, and 40 bought is 50, and the
 	// roll is against that: a 50 hides and a 51 does not. Nothing else in the

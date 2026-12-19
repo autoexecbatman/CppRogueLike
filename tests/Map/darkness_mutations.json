@@ -1,0 +1,113 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=DarknessTest.*:HideInShadowsTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Map.cpp",
+      "original": "if (!in_bounds(pos) || get_tile_type(pos) != TileType::WALL)",
+      "mutated": "if (!in_bounds(pos))",
+      "catches": "a floor tile with ground to its south carries a light"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "if (!facesSouthIntoRoom || isCorner)",
+      "mutated": "if (isCorner)",
+      "catches": "a wall with rock to its south carries a light"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "is_open_beside(pos + DIR_E) || is_open_beside(pos + DIR_W);",
+      "mutated": "is_open_beside(pos + DIR_W);",
+      "catches": "a wall with open ground to its east carries a light"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "is_open_beside(pos + DIR_E) || is_open_beside(pos + DIR_W);",
+      "mutated": "is_open_beside(pos + DIR_E);",
+      "catches": "a wall with open ground to its west carries a light"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "return pos.x % WALL_LIGHT_SPACING == rowOffset;",
+      "mutated": "return pos.x % 2 == rowOffset % 2;",
+      "catches": "lights hang every second column, and four columns hold two"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "wall_light_hash(pos.y, WHOLE_ROW, LIGHT_COLUMN_SALT, seed)",
+      "mutated": "wall_light_hash(pos.y, WHOLE_ROW, LIGHT_COLUMN_SALT, 0)",
+      "catches": "every level hangs its lights on the same columns"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "return is_open_ground(neighbor) || is_door(neighbor);",
+      "mutated": "return is_open_ground(neighbor);",
+      "catches": "closing a door under a light puts the light out"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "return is_open_ground(neighbor) && !is_door(neighbor);",
+      "mutated": "return is_open_ground(neighbor);",
+      "catches": "opening a door beside a light puts the light out"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "const int reach = Vision::TORCH_SIGHT_RADIUS;",
+      "mutated": "const int reach = Vision::TORCH_SIGHT_RADIUS + 1;",
+      "catches": "a wall light reaches a tile further than a torch"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "if (across * across + down * down > reach * reach ||\n\t\t\t\t\t!is_wall_light(light))",
+      "mutated": "if (!is_wall_light(light))",
+      "catches": "a wall light lights a square, and the corners past the torch's radius"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "if (has_los(light + DIR_S, pos))",
+      "mutated": "if (true)",
+      "catches": "a wall light shines through a shut door"
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "if (has_los(light + DIR_S, pos))",
+      "mutated": "if (has_los(light, pos))",
+      "catches": "a wall light is cut off by the wall it hangs on, leaving dark tiles in a lit corridor"
+    },
+    {
+      "file": "src/Vision.cpp",
+      "original": "return !isCarryingTorch &&\n\t\t\t\t!map.is_lit_by_wall_light(viewer.position);",
+      "mutated": "return !map.is_lit_by_wall_light(viewer.position);",
+      "catches": "a carried torch does not end the darkness"
+    },
+    {
+      "file": "src/Vision.cpp",
+      "original": "return !isCarryingTorch &&\n\t\t\t\t!map.is_lit_by_wall_light(viewer.position);",
+      "mutated": "return !isCarryingTorch;",
+      "catches": "a wall light does not end the darkness"
+    },
+    {
+      "file": "src/Player.cpp",
+      "original": "if (Vision::is_in_total_darkness(*this, *ctx.map))",
+      "mutated": "if (false)",
+      "catches": "a thief hides in total darkness, as the book forbids"
+    },
+    {
+      "file": "src/Player.cpp",
+      "original": "if (Vision::is_in_total_darkness(*this, *ctx.map))",
+      "mutated": "if (true)",
+      "catches": "no thief can hide anywhere"
+    }
+  ]
+}

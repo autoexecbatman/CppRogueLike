@@ -35,6 +35,7 @@
 #include "src/SpawnUtils.h"
 #include "src/TileRef.h"
 #include "src/TileType.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -49,6 +50,17 @@ namespace CppRL
 		constexpr int ROOM_ROW = 2;
 		constexpr int ROOM_SIZE = 4;
 		constexpr int DRAWS = 200;
+
+		// spawn_water rolls the map's own dice, which are protected; a derived
+		// class scripts them without widening the real interface.
+		class MapWithScriptedDice : public Map
+		{
+		public:
+			using Map::Map;
+			using Map::spawn_water;
+
+			void script_next_roll(int value) { mapRng.set_next_roll(value); }
+		};
 	} // namespace
 
 	class WaterSpawnTest : public ::testing::Test
@@ -90,7 +102,7 @@ namespace CppRL
 
 		MockGameContext mock{};
 		GameContext ctx{};
-		Map map{ 20, 20 };
+		MapWithScriptedDice map{ 20, 20 };
 		std::vector<std::unique_ptr<Creature>> creatures{};
 		std::unique_ptr<Player> player{};
 		DungeonRoom room{ ROOM_COL, ROOM_ROW, ROOM_SIZE, ROOM_SIZE };
@@ -155,6 +167,29 @@ namespace CppRL
 				<< "draw " << draw << " put a creature in the water at "
 				<< position->x << "," << position->y;
 		}
+	}
+
+	// A tile turns to water on a 5 percent chance: 1d100 at or under 5, five
+	// faces in a hundred. The highest of them is the one an off-by-one drops.
+	TEST_F(WaterSpawnTest, TheFifthFaceOfTheDieMakesWater)
+	{
+		const Vector2D tile{ ROOM_COL + 1, ROOM_ROW + 1 };
+		map.script_next_roll(5);
+
+		map.spawn_water(DungeonRoom{ tile.x, tile.y, 1, 1 }, ctx);
+
+		EXPECT_TRUE(map.is_water(tile)) << "a roll of 5 left the floor dry";
+	}
+
+	// The face above the chance is the first that stays dry.
+	TEST_F(WaterSpawnTest, TheSixthFaceOfTheDieLeavesFloor)
+	{
+		const Vector2D tile{ ROOM_COL + 1, ROOM_ROW + 1 };
+		map.script_next_roll(6);
+
+		map.spawn_water(DungeonRoom{ tile.x, tile.y, 1, 1 }, ctx);
+
+		EXPECT_FALSE(map.is_water(tile)) << "a roll of 6 made water";
 	}
 
 } // namespace CppRL

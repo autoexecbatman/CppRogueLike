@@ -93,10 +93,12 @@ namespace CppRL
 		}
 
 		bool in_bounds(Vector2D pos) const noexcept;
+		// Whether that tile is ground a creature can stand on and light can
+		// reach: floor, corridor, open door or water.
+		bool is_open_ground(Vector2D pos) const noexcept;
 
 		void place_stairs(GameContext& ctx);
 		bool is_stairs(Vector2D pos, GameContext& ctx) const;
-		void spawn_water(const DungeonRoom& room, GameContext& ctx);
 		bool would_water_block_entrance(
 			Vector2D waterPos,
 			GameContext& ctx) const;
@@ -124,6 +126,9 @@ namespace CppRL
 		void dig_corridor(Vector2D begin, Vector2D end);
 		void set_door(Vector2D position);
 		void create_room(const DungeonRoom& room, bool first, GameContext& ctx);
+		// Turns each carved floor tile of the room to water on 1d100 at or
+		// under WATER_PERCENTAGE, unless that would block an entrance.
+		void spawn_water(const DungeonRoom& room, GameContext& ctx);
 		// Walls back cells inside the bounding box that the chosen RoomShape
 		// excludes. Must be called after dig() and before any spawning. No-op
 		// for RECT.
@@ -164,6 +169,26 @@ namespace CppRL
 		void init(GameContext& ctx);
 		bool is_in_fov(Vector2D pos) const noexcept;
 		TileType get_tile_type(Vector2D pos) const noexcept;
+
+		// Whether a torch or candelabra hangs on that tile. Derived from the
+		// walls and the seed, so a level keeps its lights through a save, and
+		// opening or closing a door beside one leaves it hanging. A position
+		// off the map answers false.
+		//
+		// Example, a corridor running east along row 5, on a map whose seed put
+		// that row's lights on column 8:
+		//   map.is_wall_light(Vector2D{ 8, 4 });   // -> true
+		//   map.is_wall_light(Vector2D{ 9, 4 });   // -> false, one column in 4
+		//   map.is_wall_light(Vector2D{ 8, 5 });   // -> false, that is floor
+		bool is_wall_light(Vector2D pos) const noexcept;
+
+		// Whether a wall light reaches that tile: within a torch's radius, as
+		// a disc, with nothing solid between it and the floor below the light.
+		//
+		// Example, a light on the wall at (8, 2) over a shaft running south:
+		//   map.is_lit_by_wall_light(Vector2D{ 8, 8 });   // -> true, 6 tiles
+		//   map.is_lit_by_wall_light(Vector2D{ 8, 9 });   // -> false, 7 tiles
+		bool is_lit_by_wall_light(Vector2D pos) const noexcept;
 
 		// Whether that tile is water. Public because drowning asks it from
 		// outside: a creature's round has to know whether it is standing in the

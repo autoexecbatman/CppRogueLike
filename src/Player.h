@@ -109,6 +109,7 @@ namespace CppRL
 			NOT_A_THIEF, // no Hide in Shadows percentage to roll against
 			// nothing to try; the thief is already in the shadows
 			ALREADY_HIDDEN,
+			TOO_DARK, // no light to fool the eye with, which no roll can beat
 			WATCHED, // someone is looking, which no roll can beat
 			ATTEMPTED, // the roll was made, and the thief believes it worked
 		};
@@ -123,6 +124,9 @@ namespace CppRL
 		// The same thief with a monster hunting it:
 		//   player.attempt_hide(ctx);
 		//   // -> HideAttempt::WATCHED, no roll made
+		// A thief with no torch, out of reach of every wall light:
+		//   player.attempt_hide(ctx);
+		//   // -> HideAttempt::TOO_DARK, no roll made
 		[[nodiscard]] HideAttempt attempt_hide(GameContext& ctx);
 
 		// Whether the thief believes he is hidden: he tried, and has not moved

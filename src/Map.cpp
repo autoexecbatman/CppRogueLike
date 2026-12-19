@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json_fwd.hpp>
+#include <nlohmann/json.hpp>
 #include <raylib.h>
 
 #include "Colors.h"
@@ -54,6 +54,61 @@ namespace CppRL
 
 	namespace
 	{
+		// One wall column in this many holds a light.
+		constexpr int WALL_LIGHT_SPACING{ 4 };
+		// The light column is chosen per row, so every column hashes alike.
+		constexpr int WHOLE_ROW{ 0 };
+		// Distinct salts keep the light columns and the decoration zones from
+		// following one pattern.
+		constexpr int LIGHT_COLUMN_SALT{ 88 };
+		constexpr int DECOR_ZONE_SALT{ 199 };
+		// Decoration zones on a grid of this many tiles, about one room each.
+		// Zones: 0=dungeon, 1=library, 2=armory, 3=storage, 4=chapel.
+		constexpr int DECOR_ZONE_SIZE{ 20 };
+		constexpr int DECOR_ZONE_COUNT{ 5 };
+		constexpr int DECOR_ZONE_CHAPEL{ 4 };
+		// One bit per cardinal neighbour in an autotile mask.
+		constexpr uint8_t NORTH_BIT{ 8 };
+		constexpr uint8_t EAST_BIT{ 4 };
+		constexpr uint8_t SOUTH_BIT{ 2 };
+		constexpr uint8_t WEST_BIT{ 1 };
+		// How many tiles in from a room's corners its pillars stand.
+		constexpr int PILLAR_OFFSET{ 2 };
+		// The traps a room can be given, one die face each.
+		constexpr std::array TRAP_TYPES{
+			TrapType::PIT,
+			TrapType::DART,
+			TrapType::ARROW,
+		};
+		// Chance in a hundred that a room's floor tile turns to water.
+		constexpr int WATER_PERCENTAGE{ 5 };
+		// Random tiles tried before a placement stops looking for a free one.
+		constexpr int MAX_ITEM_TRIES{ 20 };
+		constexpr int MAX_BARREL_TRIES{ 20 };
+		constexpr int MAX_PLAYER_TRIES{ 50 };
+		constexpr int MAX_STAIR_TRIES{ 200 };
+		// The most barrels one room holds.
+		constexpr int MAX_ROOM_BARRELS{ 2 };
+
+		// Deterministic hash that places and styles the wall lights, stable per
+		// map seed, so neither is stored. Unsigned throughout, where wrapping
+		// is defined: a seed above two million overflows an int times 1013.
+		unsigned int wall_light_hash(
+			int tileY,
+			int tileX,
+			int salt,
+			long mapSeed) noexcept
+		{
+			unsigned int hashValue = static_cast<unsigned int>(tileY) * 7919U +
+				static_cast<unsigned int>(tileX) * 6271U +
+				static_cast<unsigned int>(mapSeed) * 1013U +
+				static_cast<unsigned int>(salt) * 3571U;
+			hashValue ^= hashValue >> 16;
+			hashValue *= 0x45d9f3bU;
+			hashValue ^= hashValue >> 16;
+			return hashValue;
+		}
+
 		// Single source of truth for how each tile type maps onto the FOV grid.
 		// Used by both set_tile (runtime mutations) and Map::load (FOV
 		// rebuild).
@@ -304,6 +359,79 @@ namespace CppRL
 		return !fovMap->is_walkable(pos.x, pos.y);
 	}
 
+	bool Map::is_open_ground(Vector2D pos) const noexcept
+	{
+		if (!in_bounds(pos))
+		{
+			return false;
+		}
+		const TileType tileType = get_tile_type(pos);
+		return tileType == TileType::FLOOR || tileType == TileType::CORRIDOR ||
+			tileType == TileType::OPEN_DOOR || tileType == TileType::WATER;
+	}
+
+	bool Map::is_wall_light(Vector2D pos) const noexcept
+	{
+		if (!in_bounds(pos) || get_tile_type(pos) != TileType::WALL)
+		{
+			return false;
+		}
+
+		// A door counts by where it stands, open or shut, so moving one never
+		// moves a light: below a light it is a way through, beside one, wall.
+		const auto is_way_through = [this](Vector2D neighbor)
+		{
+			return is_open_ground(neighbor) || is_door(neighbor);
+		};
+		const auto is_open_beside = [this](Vector2D neighbor)
+		{
+			return is_open_ground(neighbor) && !is_door(neighbor);
+		};
+
+		// A light hangs on a wall facing south, never at a corner.
+		const bool facesSouthIntoRoom = is_way_through(pos + DIR_S);
+		const bool isCorner =
+			is_open_beside(pos + DIR_E) || is_open_beside(pos + DIR_W);
+		if (!facesSouthIntoRoom || isCorner)
+		{
+			return false;
+		}
+
+		// Every fourth column holds a light, each row shifting that pattern by
+		// a seeded offset so lights on different rows do not line up.
+		const int rowOffset = static_cast<int>(
+			wall_light_hash(pos.y, WHOLE_ROW, LIGHT_COLUMN_SALT, seed) %
+			WALL_LIGHT_SPACING);
+		return pos.x % WALL_LIGHT_SPACING == rowOffset;
+	}
+
+	bool Map::is_lit_by_wall_light(Vector2D pos) const noexcept
+	{
+		const int reach = Vision::TORCH_SIGHT_RADIUS;
+		for (int row = pos.y - reach; row <= pos.y + reach; ++row)
+		{
+			for (int col = pos.x - reach; col <= pos.x + reach; ++col)
+			{
+				const int across = col - pos.x;
+				const int down = row - pos.y;
+				const Vector2D light{ col, row };
+				if (across * across + down * down > reach * reach ||
+					!is_wall_light(light))
+				{
+					continue;
+				}
+
+				// From the floor below it, because the wall it hangs on would
+				// otherwise stop it running along that wall.
+				if (has_los(light + DIR_S, pos))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	int Map::count_unreachable_tiles(Vector2D start) const noexcept
 	{
 		// Every door counts as a way through. is_wall reads the field-of-view
@@ -548,16 +676,12 @@ namespace CppRL
 			uint8_t bit;
 		};
 
-		constexpr uint8_t northBit = 8;
-		constexpr uint8_t eastBit = 4;
-		constexpr uint8_t southBit = 2;
-		constexpr uint8_t westBit = 1;
 		const std::array<NeighborDef, 4> cardinals = {
 			{
-				{ DIR_N, northBit },
-				{ DIR_E, eastBit },
-				{ DIR_S, southBit },
-				{ DIR_W, westBit },
+				{ DIR_N, NORTH_BIT },
+				{ DIR_E, EAST_BIT },
+				{ DIR_S, SOUTH_BIT },
+				{ DIR_W, WEST_BIT },
 			},
 		};
 
@@ -587,14 +711,7 @@ namespace CppRL
 
 		auto is_walkable = [&](Vector2D pos) -> bool
 		{
-			if (!in_bounds(pos))
-			{
-				return false;
-			}
-			TileType tileType = get_tile_type(pos);
-			return tileType == TileType::FLOOR ||
-				tileType == TileType::CORRIDOR ||
-				tileType == TileType::OPEN_DOOR || tileType == TileType::WATER;
+			return is_open_ground(pos);
 		};
 
 		const std::array<Vector2D, 8> allDirs = {
@@ -624,48 +741,23 @@ namespace CppRL
 			return is_in_fov(pos) || is_explored(pos);
 		};
 
-		// Deterministic hash for decoration placement (stable per map seed).
-		auto decor_hash = [&](int tileY, int tileX, int salt) -> unsigned int
-		{
-			unsigned int hashValue = static_cast<unsigned int>(
-				tileY * 7919 + tileX * 6271 + static_cast<int>(seed) * 1013 +
-				salt * 3571);
-			hashValue ^= hashValue >> 16;
-			hashValue *= 0x45d9f3bU;
-			hashValue ^= hashValue >> 16;
-			return hashValue;
-		};
-
-		// Decoration zones on a 20-tile grid, about one room per cell.
-		// Zones: 0=dungeon, 1=library, 2=armory, 3=storage, 4=chapel
-		constexpr int zoneChapel = 4;
-
-		auto resolve_decor = [&](Vector2D pos, TileType tileType) -> TileRef
+		auto resolve_decor = [&](Vector2D pos) -> TileRef
 		{
 			// Torches only -- the floor itself carries the visual weight.
-			if (tileType != TileType::WALL)
+			if (!is_wall_light(pos))
 			{
 				return TileRef{};
 			}
 
-			bool floorSouth = is_walkable(pos + DIR_S);
-			bool floorEast = is_walkable(pos + DIR_E);
-			bool floorWest = is_walkable(pos + DIR_W);
-			if (!floorSouth || floorEast || floorWest)
-			{
-				return TileRef{};
-			}
-
-			int rowPhase = static_cast<int>(decor_hash(pos.y, 0, 88) % 4);
-			if ((pos.x % 4 + 4) % 4 != rowPhase)
-			{
-				return TileRef{};
-			}
-
-			int zone =
-				static_cast<int>(decor_hash(pos.y / 20, pos.x / 20, 199) % 5);
+			const int zone = static_cast<int>(
+				wall_light_hash(
+					pos.y / DECOR_ZONE_SIZE,
+					pos.x / DECOR_ZONE_SIZE,
+					DECOR_ZONE_SALT,
+					seed) %
+				DECOR_ZONE_COUNT);
 			const auto& tileConfig = *ctx.tileConfig;
-			if (zone == zoneChapel)
+			if (zone == DECOR_ZONE_CHAPEL)
 			{
 				return tileConfig.get("TILE_CANDELABRA");
 			}
@@ -807,11 +899,11 @@ namespace CppRL
 					TileRef decorRef =
 						ctx.decorEditor->get_override(Vector2D{ col, row });
 #else
-					TileRef decorRef = resolve_decor(pos, type);
+					TileRef decorRef = resolve_decor(pos);
 #endif
 					if (!decorRef.is_valid())
 					{
-						decorRef = resolve_decor(pos, type);
+						decorRef = resolve_decor(pos);
 					}
 					if (decorRef.is_valid())
 					{
@@ -1237,19 +1329,18 @@ namespace CppRL
 		{
 			// Four 1x1 pillars, two cells in from each corner, only where the
 			// room keeps floor around them.
-			constexpr int pillarOffset = 2;
 			if (room.width >= 8 && room.height >= 6)
 			{
-				wall_back(room.col + pillarOffset, room.row + pillarOffset);
+				wall_back(room.col + PILLAR_OFFSET, room.row + PILLAR_OFFSET);
 				wall_back(
-					room.col_end() - pillarOffset,
-					room.row + pillarOffset);
+					room.col_end() - PILLAR_OFFSET,
+					room.row + PILLAR_OFFSET);
 				wall_back(
-					room.col + pillarOffset,
-					room.row_end() - pillarOffset);
+					room.col + PILLAR_OFFSET,
+					room.row_end() - PILLAR_OFFSET);
 				wall_back(
-					room.col_end() - pillarOffset,
-					room.row_end() - pillarOffset);
+					room.col_end() - PILLAR_OFFSET,
+					room.row_end() - PILLAR_OFFSET);
 			}
 			break;
 		}
@@ -1383,13 +1474,8 @@ namespace CppRL
 
 			// The die has one face per table entry, so every roll names a trap
 			// and none falls outside.
-			constexpr std::array trapTypes{
-				TrapType::PIT,
-				TrapType::DART,
-				TrapType::ARROW,
-			};
-			const TrapType trapType = trapTypes[static_cast<size_t>(
-				ctx.dice->roll(1, static_cast<int>(trapTypes.size())) - 1)];
+			const TrapType trapType = TRAP_TYPES[static_cast<size_t>(
+				ctx.dice->roll(1, static_cast<int>(TRAP_TYPES.size())) - 1)];
 
 			auto trap =
 				std::make_unique<Trap>(trapPos, trapType, *ctx.tileConfig);
@@ -1400,8 +1486,6 @@ namespace CppRL
 	void Map::spawn_water(const DungeonRoom& room, GameContext& ctx)
 	{
 		// Add water tiles
-		// 5% of tiles will be water (reduced from 10%)
-		constexpr int waterPercentage = 5;
 		Vector2D waterPos{ 0, 0 };
 		for (waterPos.y = room.row; waterPos.y <= room.row_end(); ++waterPos.y)
 		{
@@ -1409,9 +1493,8 @@ namespace CppRL
 				waterPos.x = room.col; waterPos.x <= room.col_end();
 				++waterPos.x)
 			{
-				/*const int rolld100 = game->d.d100();*/
 				const int rolld100 = mapRng.roll(1, 100);
-				if (rolld100 < waterPercentage)
+				if (rolld100 <= WATER_PERCENTAGE)
 				{
 					// Only on carved floor: a shaped room leaves wall inside
 					// its box, and water there is sealed in rock.
@@ -1592,7 +1675,6 @@ namespace CppRL
 				ctx.dice->roll(room.col, room.col_end()),
 				ctx.dice->roll(room.row, room.row_end()),
 			};
-			constexpr int MAX_ITEM_TRIES = 20;
 			int itemTries = 0;
 			while (itemTries < MAX_ITEM_TRIES && !can_place_at(itemPos, ctx))
 			{
@@ -1617,7 +1699,6 @@ namespace CppRL
 			ctx.tileConfig &&
 			"Map::spawn_barrels: called without a tileConfig");
 
-		constexpr int MAX_ROOM_BARRELS = 2;
 		const int count = mapRng.roll(0, MAX_ROOM_BARRELS);
 		const TileRef barrel_tile = ctx.tileConfig->get("TILE_BARREL");
 
@@ -1627,15 +1708,14 @@ namespace CppRL
 				mapRng.roll(room.col, room.col_end()),
 				mapRng.roll(room.row, room.row_end()),
 			};
-			constexpr int MAX_TRIES = 20;
 			int tries = 0;
-			while (tries < MAX_TRIES && !can_place_at(pos, ctx))
+			while (tries < MAX_BARREL_TRIES && !can_place_at(pos, ctx))
 			{
 				pos.x = mapRng.roll(room.col, room.col_end());
 				pos.y = mapRng.roll(room.row, room.row_end());
 				++tries;
 			}
-			if (tries >= MAX_TRIES)
+			if (tries >= MAX_BARREL_TRIES)
 			{
 				continue;
 			}
@@ -1659,7 +1739,6 @@ namespace CppRL
 			ctx.dice->roll(room.col, room.col_end()),
 			ctx.dice->roll(room.row, room.row_end()),
 		};
-		constexpr int MAX_PLAYER_TRIES = 50;
 		int playerTries = 0;
 		while (playerTries < MAX_PLAYER_TRIES && !can_place_at(pos, ctx))
 		{
@@ -1709,7 +1788,6 @@ namespace CppRL
 			ctx.dice->roll(room.col, room.col_end()),
 			ctx.dice->roll(room.row, room.row_end()),
 		};
-		constexpr int MAX_STAIR_TRIES = 200;
 		for (int attempt = 0; attempt < MAX_STAIR_TRIES; ++attempt)
 		{
 			if (can_place_at(stairsPos, ctx))

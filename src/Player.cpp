@@ -74,6 +74,7 @@
 #include "TileRef.h"
 #include "TurnSchedule.h"
 #include "Vector2D.h"
+#include "Vision.h"
 #include "WeaponDamageRegistry.h"
 
 namespace CppRL
@@ -1065,6 +1066,7 @@ namespace CppRL
 		assert(
 			ctx.creatures && "Player::attempt_hide: called without creatures");
 		assert(ctx.dice && "Player::attempt_hide: called without dice");
+		assert(ctx.map && "Player::attempt_hide: called without a map");
 
 		// Hide in Shadows is the thief's, and a score the adjustments leave at
 		// nothing is one the book says has to be bought up before it can be
@@ -1089,6 +1091,17 @@ namespace CppRL
 				"You are already hidden.",
 				MessageCompletion::FINISHED);
 			return HideAttempt::ALREADY_HIDDEN;
+		}
+
+		// "Hiding in shadows cannot be done in total darkness, since the talent
+		// lies in fooling the eye."
+		if (Vision::is_in_total_darkness(*this, *ctx.map))
+		{
+			ctx.messageSystem->message(
+				ColorPairId::WHITE_BLACK,
+				"It is too dark to hide here.",
+				MessageCompletion::FINISHED);
+			return HideAttempt::TOO_DARK;
 		}
 
 		// "A thief can never become hidden while a guard is watching him":
