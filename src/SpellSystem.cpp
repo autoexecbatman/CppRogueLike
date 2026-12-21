@@ -349,6 +349,10 @@ namespace CppRL
 					}
 					else
 					{
+						SpellAnimations::player_cast(
+							caster,
+							aimed->target.position,
+							ctx);
 						resolve_fireball(
 							aimed->target.position,
 							caster_level(caster),
@@ -467,6 +471,17 @@ namespace CppRL
 
 				if (result)
 				{
+					// These three gesture at the creatures they pick; every
+					// other spell here acts where the caster stands.
+					if (effect != SpellEffectType::MAGIC_MISSILE &&
+						effect != SpellEffectType::SLEEP &&
+						effect != SpellEffectType::HOLD_PERSON)
+					{
+						SpellAnimations::player_cast(
+							caster,
+							caster.position,
+							ctx);
+					}
 					onSuccess(ctx);
 				}
 			}
@@ -628,6 +643,10 @@ namespace CppRL
 						return;
 					}
 
+					SpellAnimations::player_cast(
+						*innerCtx.player(),
+						targetPos,
+						innerCtx);
 					innerCtx.buffSystem->add_buff(
 						*target,
 						BuffType::SILENCE,
@@ -688,6 +707,10 @@ namespace CppRL
 						return;
 					}
 
+					SpellAnimations::player_cast(
+						*innerCtx.player(),
+						center,
+						innerCtx);
 					int affected = 0;
 					for (const auto& creature : *innerCtx.creatures)
 					{
@@ -783,6 +806,10 @@ namespace CppRL
 						return;
 					}
 
+					SpellAnimations::player_cast(
+						*innerCtx.player(),
+						center,
+						innerCtx);
 					resolve_fireball(center, casterLevel, source, innerCtx);
 					innerCtx.creatureManager->cleanup_dead_creatures(
 						*innerCtx.creatures);
@@ -935,6 +962,13 @@ namespace CppRL
 						break;
 					}
 
+					if (missileIndex == 0)
+					{
+						SpellAnimations::player_cast(
+							caster,
+							target->position,
+							ctx);
+					}
 					SpellAnimations::animate_magic_missile(
 						caster.position,
 						target->position,
@@ -1052,6 +1086,13 @@ namespace CppRL
 						break;
 					}
 
+					if (affected == 0)
+					{
+						SpellAnimations::player_cast(
+							caster,
+							creature->position,
+							ctx);
+					}
 					ctx.buffSystem->add_buff(
 						*creature,
 						BuffType::SLEEP,
@@ -1061,6 +1102,11 @@ namespace CppRL
 						ctx.gameState->get_time());
 					hdBudget -= hitDice;
 					++affected;
+				}
+				// Spent even with nobody asleep; the caster is seen casting.
+				if (affected == 0)
+				{
+					SpellAnimations::player_cast(caster, caster.position, ctx);
 				}
 
 				if (affected > 0)
@@ -1107,6 +1153,7 @@ namespace CppRL
 				int casterLevel = caster_level(caster);
 				int duration = 2 * casterLevel;
 				int maxTargets = ctx.dice->roll(1, 4);
+				bool aimed = false;
 				int affected = 0;
 
 				for (const auto& creature : *ctx.creatures)
@@ -1139,6 +1186,14 @@ namespace CppRL
 						continue;
 					}
 
+					if (!aimed)
+					{
+						SpellAnimations::player_cast(
+							caster,
+							creature->position,
+							ctx);
+						aimed = true;
+					}
 					if (!SavingThrows::is_made(
 							*creature,
 							SavingThrow::SPELL,
@@ -1154,6 +1209,11 @@ namespace CppRL
 							ctx.gameState->get_time());
 						++affected;
 					}
+				}
+				// With nobody in sight the spell is still spent and seen cast.
+				if (!aimed)
+				{
+					SpellAnimations::player_cast(caster, caster.position, ctx);
 				}
 
 				if (affected > 0)

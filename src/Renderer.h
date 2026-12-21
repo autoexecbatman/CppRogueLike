@@ -3,10 +3,12 @@
 #include <array>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <raylib.h>
 
 #include "Colors.h"
+#include "PlayerMotion.h"
 #include "TileRef.h"
 #include "Vector2D.h"
 
@@ -14,6 +16,7 @@ namespace CppRL
 {
 
 	class TileConfig;
+	class Creature;
 
 	inline constexpr int SPRITE_SIZE = 16; // DawnLike native sprite pixel size
 	// Default rendered tile size in pixels
@@ -257,8 +260,47 @@ namespace CppRL
 		float shakeTrauma{ 0.0f };
 		Vector2D shakeOffset{};
 
+		// One painted fighter sheet and its file under DawnLike/Characters.
+		struct PaintedSheet
+		{
+			Texture2D* texture{ nullptr };
+			std::string_view file{};
+		};
+
 		RenderTexture2D lightMask{};
 		bool lightMaskLoaded{ false };
+		// The layered sheet every class draws from; see AdventurerLayer.h.
+		Texture2D adventurer{};
+		// The player's facing, walk and current action.
+		PlayerMotion motion{};
+		// The painted fighter sheets, which painted_sheets lists.
+		Texture2D fighterBody{};
+		Texture2D fighterArms{};
+		Texture2D fighterWeapons{};
+		Texture2D humanFighter{};
+		Texture2D humanPlate{};
+		Texture2D humanCast{};
+		Texture2D plateCast{};
+		Texture2D humanHafted{};
+		Texture2D plateHafted{};
+		// Every painted sheet with its file, the one list load_dawnlike
+		// loads and shutdown unloads.
+		//
+		// Example:
+		//   painted_sheets().front().file;   // -> "FighterBody.png"
+		[[nodiscard]] std::vector<PaintedSheet> painted_sheets();
+		// Draws a human or dwarf fighter from the painted sheets into
+		// destination, the figure's tile: its walk, swing, shot or cast,
+		// and what it wears. draw_adventurer calls it; see FighterSprite.cpp.
+		//
+		// Example, a human fighter in plate with a sword, facing east:
+		//   draw_fighter(player, tileRectangle, WalkFrame{}, GetTime());
+		//   // -> the plate sheet's standing pose, 1.5 tiles wide, centred
+		void draw_fighter(
+			const Creature& player,
+			Rectangle destination,
+			WalkFrame walk,
+			double now) const;
 
 		std::array<SpriteSheet, static_cast<std::size_t>(TileSheet::COUNT)>
 			sheets{};
@@ -329,6 +371,33 @@ namespace CppRL
 
 		// World-space tile drawing (camera offset applied)
 		void draw_tile(Vector2D gridPos, TileRef tile, Color tint) const;
+		// Draws the player in its current pose with what it wears, and
+		// advances its walk. False, with the motion reset, asks the caller
+		// to draw the ordinary tile: a display tile outside the four
+		// classes' human and dwarf cells, or no adventurer sheet loaded.
+		//
+		// Example:
+		//   renderer.draw_adventurer(player);   // a fighter, sheet loaded
+		//   // -> true
+		//   renderer.draw_adventurer(polymorphed);   // another sheet's tile
+		//   // -> false
+		bool draw_adventurer(const Creature& player);
+		// Starts an action from tile from toward tile to, read at the next
+		// draw. A target on the same tile keeps the facing. Combat never
+		// waits for the frames.
+		//
+		// Example:
+		//   renderer.play_action(PlayerAction::SHOOT, { 2, 2 }, { 6, 2 });
+		//   // -> the shot plays, facing east
+		void play_action(PlayerAction action, Vector2D from, Vector2D to);
+		// The player's current action and facing, as play_action and the
+		// walk left them.
+		//
+		// Example:
+		//   renderer.play_action(PlayerAction::CAST, { 2, 2 }, { 2, 5 });
+		//   renderer.get_player_motion().action;   // -> PlayerAction::CAST
+		//   renderer.get_player_motion().facing.row();   // -> 0, south
+		[[nodiscard]] const PlayerMotion& get_player_motion() const;
 		// World-space tile drawing with a sub-tile pixel offset (e.g. open
 		// doors pushed to side)
 		void draw_tile_offset(

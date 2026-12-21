@@ -10,12 +10,121 @@
 #include <raylib.h>
 
 #include "AnimationSystem.h"
+#include "PlayerMotion.h"
+#include "ProjectileLaunch.h"
 #include "Renderer.h"
 #include "TileConfig.h"
 #include "Vector2D.h"
 
 namespace CppRL
 {
+	namespace
+	{
+		// The arrow's shaft, in tiles: tools/fighter/archery.py's 0.72 m
+		// arrow on a tile two metres wide.
+		constexpr float ARROW_SHAFT_TILES{ 0.36f };
+		// How much shaft shows at release, in tiles, before the rest clears
+		// the archer.
+		constexpr float ARROW_SHOWN_AT_RELEASE_TILES{ 0.12f };
+		// A shaft is this many times narrower than a tile, and never under a
+		// pixel; its dark outline is one pixel wider.
+		constexpr float SHAFT_WIDTHS_PER_TILE{ 42.0f };
+		constexpr float THINNEST_LINE_PIXELS{ 1.0f };
+		constexpr float OUTLINE_EXTRA_PIXELS{ 1.0f };
+		// The head is at most this share of the shaft, at most this many
+		// shaft widths long, and this many shaft widths either side.
+		constexpr float HEAD_SHARE_OF_SHAFT{ 0.45f };
+		constexpr float HEAD_LENGTH_WIDTHS{ 3.6f };
+		constexpr float HEAD_HALF_SPAN_WIDTHS{ 1.8f };
+		// Fletching shows once the shaft is this many widths long, starts
+		// this many widths from the tail, and spreads this many either side.
+		constexpr float FLETCHING_MIN_SHAFT_WIDTHS{ 7.0f };
+		constexpr float FLETCHING_LENGTH_WIDTHS{ 4.0f };
+		constexpr float FLETCHING_HALF_SPAN_WIDTHS{ 1.4f };
+		// A sling stone fills the pouch render.py draws on the sling, 4 by 3
+		// of its pixels: about 1.75 render pixels in radius.
+		constexpr float STONE_RADIUS_RENDER_PIXELS{ 1.75f };
+
+		constexpr Color SHAFT_OUTLINE{ 53, 31, 17, 255 };
+		constexpr Color SHAFT_WOOD{ 215, 159, 88, 255 };
+		constexpr Color HEAD_STEEL{ 213, 222, 224, 255 };
+		constexpr Color FLETCHING_PALE{ 245, 223, 183, 255 };
+		constexpr Color FLETCHING_RED{ 184, 61, 37, 255 };
+		constexpr Color STONE_GREY{ 236, 226, 196, 255 };
+
+		// Draws an arrow whose point is at tip, flying along the unit
+		// direction, with as much shaft as has cleared the archer after
+		// flying travelled screen pixels, on tiles tilePixels wide.
+		//
+		// Example:
+		//   draw_arrow({ 400, 300 }, 1.0f, 0.0f, 0.0f, 64.0f);
+		//   // -> 7.68 px of shaft behind a point at (400, 300), heading east
+		//   draw_arrow({ 400, 300 }, 1.0f, 0.0f, 100.0f, 64.0f);
+		//   // -> the whole 23.04 px shaft, with its fletching
+		void draw_arrow(
+			Vector2 tip,
+			float directionX,
+			float directionY,
+			float travelled,
+			float tilePixels)
+		{
+			const float length = std::min(
+				ARROW_SHAFT_TILES * tilePixels,
+				travelled + ARROW_SHOWN_AT_RELEASE_TILES * tilePixels);
+			const float width = std::max(
+				THINNEST_LINE_PIXELS,
+				tilePixels / SHAFT_WIDTHS_PER_TILE);
+			// A point back along the shaft from the tip, and to its side.
+			const auto along_shaft =
+				[tip, directionX, directionY](float back, float side)
+			{
+				return Vector2{
+					tip.x - back * directionX - side * directionY,
+					tip.y - back * directionY + side * directionX,
+				};
+			};
+			const Vector2 tail = along_shaft(length, 0);
+			DrawLineEx(tail, tip, width + OUTLINE_EXTRA_PIXELS, SHAFT_OUTLINE);
+			DrawLineEx(tail, tip, width, SHAFT_WOOD);
+			const float headLength = std::min(
+				length * HEAD_SHARE_OF_SHAFT,
+				HEAD_LENGTH_WIDTHS * width);
+			DrawTriangle(
+				tip,
+				along_shaft(headLength, -HEAD_HALF_SPAN_WIDTHS * width),
+				along_shaft(headLength, HEAD_HALF_SPAN_WIDTHS * width),
+				HEAD_STEEL);
+			// A short shaft has no room for fletching.
+			if (length > FLETCHING_MIN_SHAFT_WIDTHS * width)
+			{
+				const Vector2 binding =
+					along_shaft(length - FLETCHING_LENGTH_WIDTHS * width, 0);
+				DrawLineEx(
+					binding,
+					along_shaft(length, -FLETCHING_HALF_SPAN_WIDTHS * width),
+					width,
+					FLETCHING_PALE);
+				DrawLineEx(
+					binding,
+					along_shaft(length, FLETCHING_HALF_SPAN_WIDTHS * width),
+					width,
+					FLETCHING_RED);
+			}
+		}
+
+		// Draws a sling stone centred on centre, on tiles tilePixels wide.
+		//
+		// Example:
+		//   draw_stone({ 400, 300 }, 64.0f);
+		//   // -> a pale stone 1.75 px in radius at (400, 300)
+		void draw_stone(Vector2 centre, float tilePixels)
+		{
+			const float radius = std::max(
+				THINNEST_LINE_PIXELS,
+				tilePixels * STONE_RADIUS_RENDER_PIXELS / FIGURE_RENDER_PIXELS);
+			DrawCircleV(centre, radius, STONE_GREY);
+		}
+	} // namespace
 
 	float AnimationSystem::random_range(float low, float high)
 	{
@@ -189,6 +298,7 @@ namespace CppRL
 	void AnimationSystem::spawn_projectile(
 		Vector2D from,
 		Vector2D to,
+		ProjectileLaunch launch,
 		TileRef tile,
 		unsigned char red,
 		unsigned char green,
@@ -197,18 +307,19 @@ namespace CppRL
 		float wobbleStrength,
 		std::function<void()> onArrive)
 	{
-		float fromPxX = static_cast<float>(from.x * tileSize + tileSize / 2);
-		float fromPxY = static_cast<float>(from.y * tileSize + tileSize / 2);
+		const float fromPxX = (from.x + .5f + launch.across) * tileSize;
+		const float fromPxY = (from.y + .5f + launch.down) * tileSize;
 		float toPxX = static_cast<float>(to.x * tileSize + tileSize / 2);
 		float toPxY = static_cast<float>(to.y * tileSize + tileSize / 2);
 
 		float deltaX = toPxX - fromPxX;
 		float deltaY = toPxY - fromPxY;
 		float dist = std::sqrt(deltaX * deltaX + deltaY * deltaY);
-		float now = static_cast<float>(GetTime());
+		const float releaseTime = static_cast<float>(GetTime()) + launch.delay;
 
 		projectiles.push_back(
 			ProjectileEntry{
+				.look = launch.look,
 				.pixelX = fromPxX,
 				.pixelY = fromPxY,
 				.targetPixelX = toPxX,
@@ -216,12 +327,12 @@ namespace CppRL
 				.speed = speed,
 				.wobbleStrength = wobbleStrength,
 				.initialDistance = std::max(dist, 1.0f),
-				.lastTrailTime = now,
+				.lastTrailTime = releaseTime,
 				.tile = tile,
 				.red = red,
 				.green = green,
 				.blue = blue,
-				.spawnTime = now,
+				.spawnTime = releaseTime,
 				.maxDuration = (dist / speed) * 3.0f + 1.0f,
 				.onArrive = std::move(onArrive),
 			});
@@ -347,6 +458,10 @@ namespace CppRL
 
 		for (auto& projectile : projectiles)
 		{
+			if (now < projectile.spawnTime)
+			{
+				continue;
+			}
 			float deltaX = projectile.targetPixelX - projectile.pixelX;
 			float deltaY = projectile.targetPixelY - projectile.pixelY;
 			float dist = std::sqrt(deltaX * deltaX + deltaY * deltaY);
@@ -384,8 +499,41 @@ namespace CppRL
 				dirY /= dirLen;
 			}
 
-			projectile.pixelX += dirX * projectile.speed * frameSeconds;
-			projectile.pixelY += dirY * projectile.speed * frameSeconds;
+			// A shot from the hand moves only for the time since its release.
+			const bool isFromHand = projectile.look != ProjectileLook::SPELL;
+			const float travelTime = isFromHand ?
+				std::min(frameSeconds, now - projectile.spawnTime) :
+				frameSeconds;
+			// No frame carries it past its target.
+			const float travel = std::min(dist, projectile.speed * travelTime);
+			projectile.pixelX += dirX * travel;
+			projectile.pixelY += dirY * travel;
+
+			// A physical arrow continues the nocked shaft. The full-tile
+			// additive spell sprite would cover the archer at release.
+			if (isFromHand)
+			{
+				// The renderer's tile size follows the zoom; this system's
+				// pixels are at the size it was given at init.
+				const float tilePixels =
+					static_cast<float>(renderer.get_tile_size());
+				const float scale = tilePixels / tileSize;
+				const Vector2 head{
+					projectile.pixelX * scale - cam_x,
+					projectile.pixelY * scale - cam_y,
+				};
+				if (projectile.look == ProjectileLook::STONE)
+				{
+					draw_stone(head, tilePixels);
+				}
+				else
+				{
+					const float travelled =
+						projectile.initialDistance - dist + travel;
+					draw_arrow(head, dirX, dirY, travelled * scale, tilePixels);
+				}
+				continue;
+			}
 
 			// Emit trail particle
 			if (now - projectile.lastTrailTime > 0.03f)

@@ -6,6 +6,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <raylib.h>
 
@@ -14,7 +15,14 @@
 #include <rlgl.h>
 #endif
 
+#include "AdventurerLayer.h"
 #include "Colors.h"
+#include "Creature.h"
+#include "EquipmentSlot.h"
+#include "Facing.h"
+#include "Item.h"
+#include "ItemClassification.h"
+#include "PlayerMotion.h"
 #include "Renderer.h"
 #include "TileConfig.h"
 #include "TileRef.h"
@@ -37,6 +45,12 @@ namespace CppRL
 
 	namespace
 	{
+		// The adventurer's shadow: an ellipse centred this far down its
+		// tile, with these half widths, in tiles.
+		constexpr float SHADOW_CENTRE_DOWN_TILES{ 0.89f };
+		constexpr float SHADOW_HALF_WIDTH_TILES{ 0.24f };
+		constexpr float SHADOW_HALF_HEIGHT_TILES{ 0.074f };
+		constexpr Color SHADOW_COLOUR{ 12, 8, 6, 132 };
 
 		// What a frame paints behind its border tiles. This is the colour the
 		// GUI_FRAME_* sprites fill their own 56-pixel bodies with, measured off
@@ -291,6 +305,19 @@ namespace CppRL
 
 	void Renderer::shutdown()
 	{
+		for (const PaintedSheet& painted : painted_sheets())
+		{
+			if (painted.texture->id)
+			{
+				UnloadTexture(*painted.texture);
+				*painted.texture = {};
+			}
+		}
+		if (adventurer.id)
+		{
+			UnloadTexture(adventurer);
+			adventurer = {};
+		}
 		for (SpriteSheet& sheet : sheets)
 		{
 			if (sheet.loaded)
@@ -452,6 +479,20 @@ namespace CppRL
 			}
 		}
 
+		adventurer = load_dawnlike_texture(base + "Characters/Adventurer.png");
+		// The painted sheets are smooth art, so they mipmap and filter.
+		for (const PaintedSheet& painted : painted_sheets())
+		{
+			const std::string path =
+				base + "Characters/" + std::string(painted.file);
+			*painted.texture = LoadTexture(path.c_str());
+			if (painted.texture->id)
+			{
+				GenTextureMipmaps(painted.texture);
+				SetTextureFilter(*painted.texture, TEXTURE_FILTER_TRILINEAR);
+			}
+		}
+		motion = {};
 		sheetsLoaded = true;
 	}
 
@@ -550,6 +591,233 @@ namespace CppRL
 		BeginBlendMode(BLEND_MULTIPLIED);
 		DrawTexture(lightMask.texture, 0, 0, RL_WHITE);
 		EndBlendMode();
+	}
+
+	void Renderer::play_action(PlayerAction action, Vector2D from, Vector2D to)
+	{
+		motion.start(action, from, to, IsWindowReady() ? GetTime() : 0.0);
+	}
+
+	const PlayerMotion& Renderer::get_player_motion() const
+	{
+		return motion;
+	}
+
+	std::vector<Renderer::PaintedSheet> Renderer::painted_sheets()
+	{
+		return {
+			{ &fighterBody, "FighterBody.png" },
+			{ &fighterArms, "FighterArms.png" },
+			{ &fighterWeapons, "FighterWeapons.png" },
+			{ &humanFighter, "HumanFighter.png" },
+			{ &humanPlate, "HumanPlate.png" },
+			{ &humanCast, "HumanFighterCast.png" },
+			{ &plateCast, "HumanPlateCast.png" },
+			{ &humanHafted, "HumanFighterHafted.png" },
+			{ &plateHafted, "HumanPlateHafted.png" },
+		};
+	}
+
+	bool Renderer::draw_adventurer(const Creature& player)
+	{
+		const TileRef tile = player.get_display_tile();
+		if (!adventurer.id || tile.sheet != TileSheet::SHEET_PLAYER0 ||
+			tile.col < 0 || tile.col > 3 || (tile.row != 0 && tile.row != 2))
+		{
+			motion = {};
+			return false;
+		}
+
+		const Vector2D pos = player.position;
+		const double now = GetTime();
+		const WalkFrame walk = motion.update(pos, now);
+		const Facing facing = motion.facing;
+
+		// The 68px cells include two pixels of padding around the 64px figure.
+		const float size = static_cast<float>(tileSize);
+		const float height = tile.row == 2 ? size * DWARF_SPRITE_HEIGHT : size;
+		const float x = static_cast<float>(pos.x * tileSize - camera.x);
+		const float y = static_cast<float>(pos.y * tileSize - camera.y);
+		const Rectangle dest{ x, y + size - height, size, height };
+		DrawEllipse(
+			static_cast<int>(x + size / 2),
+			static_cast<int>(y + size * SHADOW_CENTRE_DOWN_TILES),
+			size * SHADOW_HALF_WIDTH_TILES,
+			size * SHADOW_HALF_HEIGHT_TILES,
+			SHADOW_COLOUR);
+
+		if (tile.col == 0 && fighterBody.id && fighterArms.id &&
+			fighterWeapons.id)
+		{
+			draw_fighter(player, dest, walk, now);
+			return true;
+		}
+
+		// A left-hand weapon draws the right-hand layer mirrored.
+		auto draw = [&](AdventurerLayer layer, bool mirror)
+		{
+			const int row = mirror ? facing.mirrored().row() : facing.row();
+			const int column =
+				mirror ? walk.mirrored().column() : walk.column();
+			Rectangle source = adventurer_cell(layer, column, row);
+			if (mirror)
+			{
+				source.width = -source.width;
+			}
+			DrawTexturePro(adventurer, source, dest, {}, 0, RL_WHITE);
+		};
+		auto worn = [&](EquipmentSlot slot)
+		{
+			return player.get_equipped_item(slot);
+		};
+		auto hand = [&](EquipmentSlot slot)
+		{
+			const Item* item = worn(slot);
+			if (!item)
+			{
+				return;
+			}
+			const bool left = slot == EquipmentSlot::LEFT_HAND;
+			if (item->is_shield())
+			{
+				AdventurerLayer shield = AdventurerLayer::SHIELD;
+				if (item->itemKey == "small_shield")
+				{
+					shield = AdventurerLayer::BUCKLER;
+				}
+				draw(shield, false);
+				return;
+			}
+			switch (item->itemClass)
+			{
+			case ItemClass::SWORD:
+			case ItemClass::GREAT_SWORD:
+				draw(AdventurerLayer::SWORD, left);
+				break;
+			case ItemClass::DAGGER:
+				draw(AdventurerLayer::DAGGER, left);
+				break;
+			case ItemClass::AXE:
+				draw(AdventurerLayer::AXE, left);
+				break;
+			case ItemClass::MACE:
+				if (item->itemKey == "club")
+				{
+					draw(AdventurerLayer::CLUB, left);
+				}
+				else
+				{
+					draw(AdventurerLayer::MACE, left);
+				}
+				break;
+			case ItemClass::HAMMER:
+				draw(AdventurerLayer::HAMMER, left);
+				break;
+			case ItemClass::STAFF:
+				draw(AdventurerLayer::STAFF, left);
+				break;
+			default:
+				break;
+			}
+		};
+		auto back = [&]()
+		{
+			if (worn(EquipmentSlot::CLOAK))
+			{
+				draw(AdventurerLayer::CLOAK, false);
+			}
+			if (const Item* item = worn(EquipmentSlot::MISSILE_WEAPON))
+			{
+				if (item->itemClass == ItemClass::BOW)
+				{
+					draw(AdventurerLayer::BOW, false);
+				}
+				if (item->itemClass == ItemClass::CROSSBOW)
+				{
+					draw(AdventurerLayer::CROSSBOW, false);
+				}
+			}
+		};
+
+		const bool backVisible = facing.shows_back();
+		const bool rightVisible = facing.is_right_arm_near();
+		const bool leftVisible = facing.is_left_arm_near();
+		if (!backVisible)
+		{
+			back();
+		}
+		if (!rightVisible)
+		{
+			hand(EquipmentSlot::RIGHT_HAND);
+		}
+		if (!leftVisible)
+		{
+			hand(EquipmentSlot::LEFT_HAND);
+		}
+
+		// Unarmoured, the wizard wears a robe and the rest a tunic.
+		AdventurerLayer body =
+			tile.col == 3 ? AdventurerLayer::ROBE : AdventurerLayer::TUNIC;
+		switch (armor_look(worn(EquipmentSlot::BODY)))
+		{
+		case ArmorLook::NONE:
+			break;
+		case ArmorLook::LEATHER:
+			body = AdventurerLayer::LEATHER;
+			break;
+		case ArmorLook::CHAIN:
+			body = AdventurerLayer::CHAIN;
+			break;
+		case ArmorLook::PLATE:
+			body = AdventurerLayer::PLATE;
+			break;
+		}
+		draw(body, false);
+		if (worn(EquipmentSlot::BOOTS))
+		{
+			draw(AdventurerLayer::BOOTS, false);
+		}
+		if (!backVisible && worn(EquipmentSlot::GIRDLE))
+		{
+			draw(AdventurerLayer::BELT, false);
+		}
+		if (!backVisible && worn(EquipmentSlot::NECK))
+		{
+			draw(AdventurerLayer::AMULET, false);
+		}
+		if (worn(EquipmentSlot::HEAD))
+		{
+			draw(AdventurerLayer::HELM, false);
+		}
+		else if (tile.col == 1)
+		{
+			draw(AdventurerLayer::HOOD, false);
+		}
+		else if (tile.col == 2)
+		{
+			draw(AdventurerLayer::COIF, false);
+		}
+		else if (tile.col == 3)
+		{
+			draw(AdventurerLayer::COWL, false);
+		}
+		if (backVisible)
+		{
+			back();
+		}
+		if (rightVisible)
+		{
+			hand(EquipmentSlot::RIGHT_HAND);
+		}
+		if (leftVisible)
+		{
+			hand(EquipmentSlot::LEFT_HAND);
+		}
+		if (worn(EquipmentSlot::GAUNTLETS))
+		{
+			draw(AdventurerLayer::GLOVES, false);
+		}
+		return true;
 	}
 
 	void Renderer::draw_tile(Vector2D gridPos, TileRef tile, Color tint) const

@@ -64,7 +64,12 @@ namespace CppRL
 		render_items(ctx.floorInventory->items, ctx);
 
 		render_creatures(*ctx.creatures, ctx);
-		ctx.player()->render(ctx);
+		const Creature& player = *ctx.player();
+		if (ctx.renderer && player.is_visible(ctx) &&
+			!ctx.renderer->draw_adventurer(player))
+		{
+			player.render(ctx);
+		}
 
 		assert(
 			ctx.decorations &&

@@ -5,8 +5,11 @@
 
 #include "AnimationBarrierMenu.h"
 #include "AnimationSystem.h"
+#include "Creature.h"
 #include "GameContext.h"
 #include "Map.h"
+#include "PlayerMotion.h"
+#include "ProjectileLaunch.h"
 #include "Renderer.h"
 #include "SpellAnimations.h"
 #include "TileRef.h"
@@ -17,6 +20,19 @@ namespace CppRL
 
 	namespace SpellAnimations
 	{
+		void player_cast(
+			const Creature& caster,
+			Vector2D target,
+			GameContext& ctx)
+		{
+			if (ctx.renderer && &caster == ctx.player())
+			{
+				ctx.renderer->play_action(
+					PlayerAction::CAST,
+					caster.position,
+					target);
+			}
+		}
 
 		void animate_lightning(Vector2D from, Vector2D to, GameContext& ctx)
 		{
@@ -85,6 +101,7 @@ namespace CppRL
 			ctx.animSystem->spawn_projectile(
 				from,
 				to,
+				ProjectileLaunch{},
 				missileTile,
 				200,
 				220,

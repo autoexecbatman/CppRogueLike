@@ -5,6 +5,7 @@
 #include <random>
 #include <vector>
 
+#include "ProjectileLaunch.h"
 #include "TileRef.h"
 #include "Vector2D.h"
 
@@ -46,22 +47,42 @@ namespace CppRL
 		bool additive{ false };
 	};
 
+	// One projectile in flight, in world pixels at the tile size the system
+	// was given at init. spawn_projectile makes one; update_and_render moves
+	// and draws it, and drops it after it arrives or overstays maxDuration.
 	struct ProjectileEntry
 	{
+		// How it is drawn: a glowing missile, an arrow or a stone.
+		ProjectileLook look{ ProjectileLook::SPELL };
+		// Where it is now, across and down.
 		float pixelX{ 0.0f };
+		// See pixelX.
 		float pixelY{ 0.0f };
+		// The centre of the target tile, across and down.
 		float targetPixelX{ 0.0f };
+		// See targetPixelX.
 		float targetPixelY{ 0.0f };
+		// Pixels per second.
 		float speed{ 0.0f };
+		// How far it weaves across its path at launch; 0 flies straight.
 		float wobbleStrength{ 0.0f };
+		// The distance to the target at launch, at least one pixel.
 		float initialDistance{ 0.0f };
+		// Game clock seconds when the last spark of its trail was left.
 		float lastTrailTime{ 0.0f };
+		// The missile tile a SPELL look draws.
 		TileRef tile{};
+		// The tint of a SPELL look's tile and trail, red channel.
 		unsigned char red{ 255 };
+		// The tint's green channel.
 		unsigned char green{ 255 };
+		// The tint's blue channel.
 		unsigned char blue{ 255 };
+		// Game clock seconds when it appears; it waits unseen until then.
 		float spawnTime{ 0.0f };
+		// Seconds after spawnTime that it is dropped if it has not arrived.
 		float maxDuration{ 0.0f };
+		// Called once, within half a tile of the target; null afterwards.
 		std::function<void()> onArrive{};
 	};
 
@@ -108,10 +129,24 @@ namespace CppRL
 			return missileTile;
 		}
 
-		// Seeking projectile with chaotic wobble motion
+		// Sends a projectile from tile from to tile to, leaving as launch
+		// says, at speed pixels per second, weaving by wobbleStrength, and
+		// calls onArrive once when it gets there. tile and the three colour
+		// channels draw a SPELL look; an arrow or stone ignores them.
+		//
+		// Example:
+		//   animSystem.spawn_projectile({ 3, 4 }, { 7, 4 },
+		//       PlayerMotion::release({ 4, 0 }, false, false),
+		//       boltTile, 210, 180, 100, 550.0f, 0.0f, on_arrive);
+		//   // -> an arrow appears at the archer's hand 0.16 s later, flies
+		//   //    east and calls on_arrive half a tile short of { 7, 4 }
+		//   animSystem.spawn_projectile(from, to, ProjectileLaunch{},
+		//       missileTile, 200, 220, 255, 400.0f, 2.5f, on_arrive);
+		//   // -> a glowing missile leaves from's centre at once, weaving
 		void spawn_projectile(
 			Vector2D from,
 			Vector2D to,
+			ProjectileLaunch launch,
 			TileRef tile,
 			unsigned char red,
 			unsigned char green,

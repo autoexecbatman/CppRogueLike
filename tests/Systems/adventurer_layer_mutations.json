@@ -1,0 +1,71 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=AdventurerLayerTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "(layerIndex % LAYERS_PER_BLOCK_ROW) * POSES_PER_LAYER + column;",
+      "mutated": "(layerIndex % LAYERS_PER_BLOCK_ROW) * POSES_PER_LAYER;",
+      "catches": "every walk pose draws the standing one"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "(layerIndex / LAYERS_PER_BLOCK_ROW) * FACING_COUNT + facingRow;",
+      "mutated": "(layerIndex / LAYERS_PER_BLOCK_ROW) * FACING_COUNT;",
+      "catches": "every facing draws the south one"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "(layerIndex % LAYERS_PER_BLOCK_ROW) * POSES_PER_LAYER + column;",
+      "mutated": "(layerIndex / LAYERS_PER_BLOCK_ROW) * POSES_PER_LAYER + column;",
+      "catches": "layers are found by block row instead of place in the row"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "constexpr float CELL_PIXELS{ 68.0f };",
+      "mutated": "constexpr float CELL_PIXELS{ 64.0f };",
+      "catches": "the cell drops the padding around the figure"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "\t\t\treturn ArmorLook::NONE;",
+      "mutated": "\t\t\treturn ArmorLook::LEATHER;",
+      "catches": "nothing worn draws as leather"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "if (key.find(\"plate\") != std::string_view::npos)",
+      "mutated": "if (key == \"plate_mail\")",
+      "catches": "full and field plate draw as something else"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "if (key.ends_with(\"_mail\") || key == \"brigandine\")",
+      "mutated": "if (key.ends_with(\"_mail\"))",
+      "catches": "brigandine draws as leather"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "if (key.ends_with(\"_mail\") || key == \"brigandine\")",
+      "mutated": "if (key == \"chain_mail\" || key == \"brigandine\")",
+      "catches": "ring and splint mail draw as leather"
+    },
+    {
+      "file": "src/AdventurerLayer.cpp",
+      "original": "\t\treturn ArmorLook::LEATHER;",
+      "mutated": "\t\treturn ArmorLook::CHAIN;",
+      "catches": "soft armour draws as mail"
+    }
+  ]
+}

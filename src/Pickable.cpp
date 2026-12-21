@@ -580,6 +580,7 @@ namespace CppRL
 				ColorPairId::WHITE_BLACK,
 				" with a loud thunder!");
 			ctx.messageSystem->finalize_message();
+			SpellAnimations::player_cast(wearer, target->position, ctx);
 			SpellAnimations::animate_lightning(
 				wearer.position,
 				target->position,
@@ -628,6 +629,7 @@ namespace CppRL
 
 			if (mode == TargetMode::PICK_TILE_AOE)
 			{
+				SpellAnimations::player_cast(wearer, targetPos, innerCtx);
 				innerCtx.messageSystem->append_message_part(
 					ColorPairId::WHITE_BLACK,
 					std::format(
@@ -674,6 +676,7 @@ namespace CppRL
 					spend_player_action(innerCtx, TIME_UNITS_PER_ROUND);
 					return;
 				}
+				SpellAnimations::player_cast(wearer, targetPos, innerCtx);
 			}
 
 			consume_item(owner, wearer);

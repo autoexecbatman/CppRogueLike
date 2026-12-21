@@ -1,0 +1,77 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=PlayerMotion.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "constexpr HandPosition SLING_HAND{ -10.0, 17.0, -17.0 };",
+      "mutated": "constexpr HandPosition SLING_HAND{ 5.0, 20.0, -16.0 };",
+      "catches": "a sling stone leaves the bow hand"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "isSling ? ProjectileLook::STONE : ProjectileLook::ARROW,",
+      "mutated": "ProjectileLook::ARROW,",
+      "catches": "a sling throws an arrow"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "static_cast<float>(HALF_TILE + belowFeet * scale),",
+      "mutated": "static_cast<float>((belowFeet + HALF_TILE) * scale),",
+      "catches": "a dwarf shrinks toward the tile centre, not its feet"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "constexpr double CAST_SECONDS{ 0.44 };",
+      "mutated": "constexpr double CAST_SECONDS{ 0.32 };",
+      "catches": "a cast ends as soon as a shot"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "strideStart = WALK_FRAMES_PER_STEP - strideStart;",
+      "mutated": "strideStart = WALK_FRAMES_PER_STEP;",
+      "catches": "every step starts on the same foot"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "static_cast<int>(elapsed * framesPerSecond) };",
+      "mutated": "0 };",
+      "catches": "a step holds its first frame"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "constexpr double STEP_SECONDS{ 0.20 };",
+      "mutated": "constexpr double STEP_SECONDS{ 0.15 };",
+      "catches": "a step ends early"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "\t\t\t*this = {};",
+      "mutated": "\t\t\tstrideStart = 0;",
+      "catches": "a jump keeps its old facing"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "if (now - actionTime >= duration())",
+      "mutated": "if (now - actionTime > 99.0)",
+      "catches": "an action never ends"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "if (from != to)",
+      "mutated": "if (true)",
+      "catches": "a spell on oneself turns the figure south"
+    }
+  ]
+}

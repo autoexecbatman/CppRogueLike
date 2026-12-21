@@ -97,6 +97,13 @@ set(SOURCE_FILES # Add Source Files Here !
 
     # Renderer (raylib)
     ${PROJECT_SOURCE_DIR}/Renderer.cpp
+    ${PROJECT_SOURCE_DIR}/FighterSprite.cpp
+    ${PROJECT_SOURCE_DIR}/AdventurerLayer.cpp
+    ${PROJECT_SOURCE_DIR}/AdventurerLayer.h
+    ${PROJECT_SOURCE_DIR}/Facing.cpp
+    ${PROJECT_SOURCE_DIR}/Facing.h
+    ${PROJECT_SOURCE_DIR}/PlayerMotion.cpp
+    ${PROJECT_SOURCE_DIR}/PlayerMotion.h
     ${PROJECT_SOURCE_DIR}/Renderer.h
     ${PROJECT_SOURCE_DIR}/InputSystem.cpp
     ${PROJECT_SOURCE_DIR}/InputSystem.h
@@ -328,6 +335,7 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/FloatingTextSystem.h
     ${PROJECT_SOURCE_DIR}/AnimationSystem.cpp
     ${PROJECT_SOURCE_DIR}/AnimationSystem.h
+    ${PROJECT_SOURCE_DIR}/ProjectileLaunch.h
     ${PROJECT_SOURCE_DIR}/ContentRegistry.cpp
     ${PROJECT_SOURCE_DIR}/ContentRegistry.h
     ${PROJECT_SOURCE_DIR}/ContentRegistryIO.cpp

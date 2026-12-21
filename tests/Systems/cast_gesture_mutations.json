@@ -1,0 +1,53 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=CastGestureTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/SpellAnimations.cpp",
+      "original": "if (ctx.renderer && &caster == ctx.player())",
+      "mutated": "if (ctx.renderer)",
+      "catches": "a monster's casting moves the player"
+    },
+    {
+      "file": "src/SpellAnimations.cpp",
+      "original": "\t\t\t\t\tcaster.position,\n\t\t\t\t\ttarget);",
+      "mutated": "\t\t\t\t\ttarget,\n\t\t\t\t\ttarget);",
+      "catches": "the gesture never turns toward its target"
+    },
+    {
+      "file": "src/SpellAnimations.cpp",
+      "original": "\t\t\t\t\tPlayerAction::CAST,\n\t\t\t\t\tcaster.position,",
+      "mutated": "\t\t\t\t\tPlayerAction::MELEE,\n\t\t\t\t\tcaster.position,",
+      "catches": "a spell plays the sword swing"
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "// Spent even with nobody asleep; the caster is seen casting.\n\t\t\t\tif (affected == 0)",
+      "mutated": "// Spent even with nobody asleep; the caster is seen casting.\n\t\t\t\tif (affected < 0)",
+      "catches": "Sleep with nobody in sight plays no gesture"
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "// With nobody in sight the spell is still spent and seen cast.\n\t\t\t\tif (!aimed)",
+      "mutated": "// With nobody in sight the spell is still spent and seen cast.\n\t\t\t\tif (aimed)",
+      "catches": "Hold Person with nobody in sight plays no gesture"
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "effect != SpellEffectType::HOLD_PERSON)",
+      "mutated": "effect == SpellEffectType::NONE)",
+      "catches": "a spell on the caster plays no gesture"
+    }
+  ]
+}

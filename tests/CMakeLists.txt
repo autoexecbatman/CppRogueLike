@@ -43,6 +43,8 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/CharacterAgeingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/AttackStrengthTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/AttackerTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Combat/FacingTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Combat/PlayerMotionTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/WornResistanceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/SavingThrowTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/TypedAttackResistanceTest.cpp
@@ -78,6 +80,8 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterSpawnTableTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/BuffStateTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InvisibilitySpellTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/AdventurerLayerTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/CastGestureTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RingInvisibilityTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/PotionDurationTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ScrollDurationTest.cpp
@@ -274,6 +278,13 @@ set(PARENT_SOURCES
 
     # Renderer (raylib)
     ${PARENT_SOURCE_DIR}/Renderer.cpp
+    ${PARENT_SOURCE_DIR}/FighterSprite.cpp
+    ${PARENT_SOURCE_DIR}/AdventurerLayer.cpp
+    ${PARENT_SOURCE_DIR}/AdventurerLayer.h
+    ${PARENT_SOURCE_DIR}/Facing.cpp
+    ${PARENT_SOURCE_DIR}/Facing.h
+    ${PARENT_SOURCE_DIR}/PlayerMotion.cpp
+    ${PARENT_SOURCE_DIR}/PlayerMotion.h
     ${PARENT_SOURCE_DIR}/InputSystem.cpp
 
     # Actor
@@ -365,6 +376,7 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/DisplayManager.cpp
     ${PARENT_SOURCE_DIR}/GameLoopCoordinator.cpp
     ${PARENT_SOURCE_DIR}/AnimationSystem.cpp
+    ${PARENT_SOURCE_DIR}/ProjectileLaunch.h
     ${PARENT_SOURCE_DIR}/ContentRegistry.cpp
     ${PARENT_SOURCE_DIR}/ContentRegistryIO.cpp
     ${PARENT_SOURCE_DIR}/BodyPlanRegistry.cpp

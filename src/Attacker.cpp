@@ -30,6 +30,7 @@
 #include "EquipmentSlot.h"
 #include "GameContext.h"
 #include "Item.h"
+#include "ItemClassification.h"
 #include "ItemEnhancements.h"
 #include "ItemIdentification.h"
 #include "LevelUpSystem.h"
@@ -37,7 +38,11 @@
 #include "MessageSystem.h"
 #include "Pickable.h"
 #include "Player.h"
+#include "PlayerMotion.h"
+#include "ProjectileLaunch.h"
+#include "Renderer.h"
 #include "TileConfig.h"
+#include "TileRef.h"
 #include "Vector2D.h"
 #include "WeaponDamageRegistry.h"
 
@@ -191,6 +196,17 @@ namespace CppRL
 				".");
 			ctx.messageSystem->finalize_message();
 			return AttackResult::PREVENTED;
+		}
+
+		// The player is drawn swinging or shooting at the target; a test with
+		// no renderer, and every monster, skips it.
+		if (ctx.renderer && &owner == ctx.player())
+		{
+			ctx.renderer->play_action(
+				kind == AttackKind::MELEE ? PlayerAction::MELEE :
+											PlayerAction::SHOOT,
+				owner.position,
+				target.position);
 		}
 
 		// The part of the attacker's Table 1 row this attack takes, by what
@@ -615,9 +631,22 @@ namespace CppRL
 				animSystem.spawn_blood_burst(landing, 3);
 			}
 		};
+		ProjectileLaunch launch{};
+		const TileRef sprite = shooter.get_display_tile();
+		if (&shooter == ctx.player() &&
+			sprite.sheet == TileSheet::SHEET_PLAYER0 && sprite.col == 0)
+		{
+			const Item* weapon =
+				shooter.get_equipped_item(EquipmentSlot::MISSILE_WEAPON);
+			launch = PlayerMotion::release(
+				landing - shooter.position,
+				sprite.row == 2,
+				weapon && weapon->itemClass == ItemClass::SLING);
+		}
 		animSystem.spawn_projectile(
 			shooter.position,
 			landing,
+			launch,
 			ctx.tileConfig->get("TILE_EFFECT_BOLT"),
 			210,
 			180,

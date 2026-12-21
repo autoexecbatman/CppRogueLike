@@ -1,0 +1,59 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=Facing.*:WalkFrame.*:PlayerMotion.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Facing.cpp",
+      "original": "return Facing{ (FACING_COUNT - eighthTurns) % FACING_COUNT };",
+      "mutated": "return Facing{ eighthTurns };",
+      "catches": "a flipped sprite keeps facing east"
+    },
+    {
+      "file": "src/Facing.cpp",
+      "original": "return eighthTurns >= 3 && eighthTurns <= 5;",
+      "mutated": "return eighthTurns >= 3 && eighthTurns <= 4;",
+      "catches": "facing northwest shows the face"
+    },
+    {
+      "file": "src/Facing.cpp",
+      "original": "return eighthTurns <= 3;",
+      "mutated": "return eighthTurns <= 2;",
+      "catches": "facing northeast hides the right arm"
+    },
+    {
+      "file": "src/Facing.cpp",
+      "original": "return eighthTurns == 0 || eighthTurns >= 5;",
+      "mutated": "return eighthTurns >= 5;",
+      "catches": "facing the viewer hides the left arm"
+    },
+    {
+      "file": "src/Facing.cpp",
+      "original": "return Facing{ (signedTurns + FACING_COUNT) % FACING_COUNT };",
+      "mutated": "return Facing{ (signedTurns + FACING_COUNT) % FACING_COUNT % 7 };",
+      "catches": "a step southwest faces south"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "return frameColumn == 0;",
+      "mutated": "return frameColumn <= 1;",
+      "catches": "the first frame of a step reads as standing"
+    },
+    {
+      "file": "src/PlayerMotion.cpp",
+      "original": "(frameColumn - 1 + WALK_FRAMES_PER_STEP) % walkColumns };",
+      "mutated": "(frameColumn - 1) % walkColumns };",
+      "catches": "a flipped walk stays on the same foot"
+    }
+  ]
+}
