@@ -1,0 +1,101 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=DungeonSheetTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "FLOOR_FIRST_ROW{ 3 }",
+      "mutated": "FLOOR_FIRST_ROW{ 2 }",
+      "catches": "the last wall row draws as floor"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "FLOOR_FIRST_ROW{ 3 }",
+      "mutated": "FLOOR_FIRST_ROW{ 4 }",
+      "catches": "the first floor row draws as wall"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "CORRIDOR_ROW{ 6 }",
+      "mutated": "CORRIDOR_ROW{ 5 }",
+      "catches": "the last floor row draws as corridor"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "CORRIDOR_ROW{ 6 }",
+      "mutated": "CORRIDOR_ROW{ 7 }",
+      "catches": "the corridor draws as floor"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "WALL_SETS{ 2 }",
+      "mutated": "WALL_SETS{ 1 }",
+      "catches": "walls never use the second set"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "FLOOR_SETS{ 5 }",
+      "mutated": "FLOOR_SETS{ 4 }",
+      "catches": "floor never uses its fifth set"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "CORRIDOR_VARIANTS{ 16 }",
+      "mutated": "CORRIDOR_VARIANTS{ 15 }",
+      "catches": "the last corridor variant is never drawn"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "WAVE_FRAMES_PER_SECOND{ 8.0 }",
+      "mutated": "WAVE_FRAMES_PER_SECOND{ 7.0 }",
+      "catches": "the wave runs slow"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "constexpr int WAVE_FRAMES{ 16 };",
+      "mutated": "constexpr int WAVE_FRAMES{ 15 };",
+      "catches": "the wave skips its last frame"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "SHORELINE_MASKS{ 16 }",
+      "mutated": "SHORELINE_MASKS{ 15 }",
+      "catches": "an odd row draws a mask too high"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "tile.col += WAVE_FRAMES * (worldPos.x & 1);",
+      "mutated": "tile.col += WAVE_FRAMES * 0;",
+      "catches": "an odd column draws the left quarter"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "tile.row += SHORELINE_MASKS * (worldPos.y & 1);",
+      "mutated": "tile.row += SHORELINE_MASKS * 0;",
+      "catches": "an odd row draws the upper quarter"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "tile.row += SHORELINE_MASKS",
+      "mutated": "tile.row = WATER_FIRST_ROW + SHORELINE_MASKS",
+      "catches": "water loses its shoreline mask"
+    },
+    {
+      "file": "src/DungeonSheet.cpp",
+      "original": "if (tile.row < CORRIDOR_ROW)",
+      "mutated": "if (tile.row < CORRIDOR_ROW && seconds < 0.0)",
+      "catches": "floor follows the wave clock"
+    }
+  ]
+}

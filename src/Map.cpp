@@ -842,7 +842,14 @@ namespace CppRL
 
 				case TileType::WATER:
 				{
+					const auto water = [this](Vector2D neighbor)
+					{
+						return is_water(neighbor);
+					};
+					// TILE_WATER is a pool shored on all sides; the water
+					// neighbours pick the row whose shore opens toward them.
 					tileRef = ctx.tileConfig->get("TILE_WATER");
+					tileRef.row += build_mask(pos, water);
 					break;
 				}
 

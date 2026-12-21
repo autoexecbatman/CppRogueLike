@@ -18,6 +18,7 @@
 #include "AdventurerLayer.h"
 #include "Colors.h"
 #include "Creature.h"
+#include "DungeonSheet.h"
 #include "EquipmentSlot.h"
 #include "Facing.h"
 #include "Item.h"
@@ -133,6 +134,7 @@ namespace CppRL
 				// Objects
 				{ SHEET_FLOOR, "Floor", "Objects/Floor", 64, STATIC },
 				{ SHEET_WALL, "Wall", "Objects/Wall", 64, STATIC },
+				{ SHEET_DUNGEON, "Dungeon", "Objects/Dungeon", 64, STATIC },
 				{ SHEET_DOOR0, "Door0", "Objects/Door0", 64, STATIC },
 				{ SHEET_DECOR0, "Decor0", "Objects/Decor0", 64, STATIC },
 				{ SHEET_EFFECT0, "Effect0", "Objects/Effect0", 64, STATIC },
@@ -852,6 +854,10 @@ namespace CppRL
 			return;
 		}
 
+		if (tile.sheet == TileSheet::SHEET_DUNGEON)
+		{
+			tile = dungeon_cell(tile, gridPos, GetTime());
+		}
 		const Texture2D& texture = (sheet.animated && currentAnimFrame == 1) ?
 			sheet.frame1 :
 			sheet.frame0;

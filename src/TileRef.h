@@ -118,6 +118,9 @@ namespace CppRL
 		// every zoom, so the art is never scaled vertically. Declared ahead of
 		// its art for the same reason as SHEET_SLOTS.
 		SHEET_BARS,
+		// The dungeon's stone and water, drawn by tools/dungeon/generate.py.
+		// 64px cells; DungeonSheet.h holds its layout. Appended, like the rest.
+		SHEET_DUNGEON,
 		COUNT, // sentinel -- keep last
 	};
 

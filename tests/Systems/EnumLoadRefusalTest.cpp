@@ -58,6 +58,9 @@ namespace CppRL
 
 	namespace
 	{
+		// The last sheet the enum declares, so a new sheet needs no edit here.
+		constexpr int LAST_TILE_SHEET{ static_cast<int>(TileSheet::COUNT) - 1 };
+
 		// What a load threw, or empty when it loaded. Any std::exception is
 		// read, so a record of the wrong type fails on the message rather than
 		// escaping.
@@ -639,9 +642,7 @@ namespace CppRL
 
 	TEST_F(EnumLoadRefusalTest, TheLastTileSheetStillLoadsInAnAutotileGroup)
 	{
-		write_config_with_sheet(
-			"autotile_groups",
-			static_cast<int>(TileSheet::SHEET_BARS));
+		write_config_with_sheet("autotile_groups", LAST_TILE_SHEET);
 		TileConfig config{};
 
 		EXPECT_NO_THROW(config.load(scratch.string()));
@@ -671,12 +672,14 @@ namespace CppRL
 	TEST_F(EnumLoadRefusalTest, TheLastTileSheetStillLoads)
 	{
 		const nlohmann::json record{
-			{ "sheet", static_cast<int>(TileSheet::SHEET_BARS) },
+			{ "sheet", LAST_TILE_SHEET },
 			{ "col", 0 },
 			{ "row", 0 },
 		};
 
-		EXPECT_EQ(TileRefJson::parse_tile(record).sheet, TileSheet::SHEET_BARS);
+		EXPECT_EQ(
+			static_cast<int>(TileRefJson::parse_tile(record).sheet),
+			LAST_TILE_SHEET);
 	}
 
 	TEST_F(EnumLoadRefusalTest, AnActorStateNoActorStateNamesIsRefused)

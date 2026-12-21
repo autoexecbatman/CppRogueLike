@@ -1,19 +1,19 @@
 {
   "tiles": {
     "TILE_FLOOR_STONE": {
-      "sheet": 0,
+      "sheet": 73,
       "col": 1,
       "row": 4
     },
     "TILE_CORRIDOR": {
-      "sheet": 0,
-      "col": 1,
-      "row": 7
+      "sheet": 73,
+      "col": 0,
+      "row": 6
     },
     "TILE_WATER": {
-      "sheet": 42,
-      "col": 1,
-      "row": 13
+      "sheet": 73,
+      "col": 0,
+      "row": 7
     },
     "TILE_TRAP_PIT_ARMED": {
       "sheet": 66,
@@ -46,9 +46,9 @@
       "row": 1
     },
     "TILE_WALL_STONE": {
-      "sheet": 1,
+      "sheet": 73,
       "col": 4,
-      "row": 4
+      "row": 1
     },
     "TILE_DOOR_CLOSED": {
       "sheet": 2,
@@ -393,7 +393,7 @@
   },
   "autotile_groups": {
     "AUTOTILE_FLOOR_STONE": {
-      "sheet": 0,
+      "sheet": 73,
       "origin_col": 0,
       "origin_row": 3
     },
@@ -415,9 +415,9 @@
   },
   "wall_autotile_groups": {
     "WALL_AUTOTILE_STONE": {
-      "sheet": 1,
+      "sheet": 73,
       "origin_col": 0,
-      "origin_row": 3
+      "origin_row": 0
     },
     "WALL_AUTOTILE_BRICK": {
       "sheet": 1,
