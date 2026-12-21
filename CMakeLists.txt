@@ -66,9 +66,6 @@ if(EMSCRIPTEN)
         file(COPY "${CMAKE_SOURCE_DIR}/data" DESTINATION "${CMAKE_BINARY_DIR}")
         set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --preload-file data")
     endif()
-
-    # Set output suffix for web
-    set(OUTPUT_SUFFIX ".html")
 else()
     # For native build, use vcpkg if available
     if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
@@ -76,9 +73,6 @@ else()
             "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
             CACHE STRING "Vcpkg toolchain file")
     endif()
-
-    # Set output suffix for native
-    set(OUTPUT_SUFFIX "")
 endif()
 
 # Set the output directory
@@ -478,11 +472,11 @@ target_precompile_headers(${PROJECT_NAME} PRIVATE
     <vector>
 )
 
-# Set output suffix based on platform
-set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX "${OUTPUT_SUFFIX}")
-
+# The web build is a page, index.html. A native build keeps its own suffix.
 if(EMSCRIPTEN)
-    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "index")
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        OUTPUT_NAME "index"
+        SUFFIX ".html")
 endif()
 
 if(EMSCRIPTEN)
@@ -519,13 +513,13 @@ else()
     # Ensure the data directory exists in the source tree (editor-authored files live here)
     file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/data")
 
-    # Copy DawnLike tileset directory to build output
-    if(EXISTS "${CMAKE_SOURCE_DIR}/DawnLike")
-        add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_SOURCE_DIR}/DawnLike"
-                "$<TARGET_FILE_DIR:${PROJECT_NAME}>/DawnLike")
-    endif()
+    # Copy the art on every build, so a redrawn sheet needs no C++ relink.
+    add_custom_target(copy_art
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/DawnLike"
+            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/DawnLike"
+        VERBATIM)
+    add_dependencies(${PROJECT_NAME} copy_art)
 
     # Add tests subdirectory (only for native builds)
     option(BUILD_TESTS "Build unit tests" ON)

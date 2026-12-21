@@ -406,6 +406,7 @@ FodyWeavers.xsd
 *.pdf
 add-2e-the-complete-advanced-dungeons-dragons-2nd-edition-archive_compress.pdf
 /CLAUDE.md
+/AGENTS.md
 /test_detail.json
 /DawnLike.zip
 /clog.txt
