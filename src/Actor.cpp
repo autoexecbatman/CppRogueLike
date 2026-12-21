@@ -9,11 +9,15 @@
 #include <nlohmann/json.hpp>
 
 #include "Actor.h"
+#include "BestiarySheet.h"
 #include "Colors.h"
+#include "Creature.h"
+#include "Facing.h"
 #include "GameContext.h"
 #include "Map.h"
 #include "Renderer.h"
 #include "SavedEnum.h"
+#include "TileRef.h"
 #include "TileRefJson.h"
 #include "UniqueId.h"
 #include "Vector2D.h"
@@ -147,6 +151,17 @@ namespace CppRL
 			// Now it naturally resolves whether it's an Actor, Creature, or
 			// Item
 			TileRef displayTile = get_display_tile();
+			if (displayTile.sheet == TileSheet::SHEET_BESTIARY)
+			{
+				// A monster turns toward the player wherever it stands.
+				const Creature* player = ctx.player();
+				assert(player && "Actor::render: a monster without a player");
+				displayTile = bestiary_cell(
+					displayTile,
+					facing_toward(player->position - position),
+					GetTime(),
+					uniqueId);
+			}
 			ctx.renderer->draw_tile(
 				position,
 				displayTile,

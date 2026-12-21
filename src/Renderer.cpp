@@ -142,7 +142,15 @@ namespace CppRL
 				{ SHEET_PIT0, "Pit0", "Objects/Pit", 64, ANIMATED },
 				{ SHEET_GUI0, "GUI0", "GUI/GUI", 16, ANIMATED },
 
-				// Characters (all animated with 0/1 pairs)
+				// Characters
+				// The bestiary packs all facings and frames into one sheet.
+				{
+					SHEET_BESTIARY,
+					"Bestiary",
+					"Characters/Bestiary",
+					64,
+					STATIC,
+				},
 				{ SHEET_PLAYER0, "Player0", "Characters/Player", 64, ANIMATED },
 				{
 					SHEET_HUMANOID0,

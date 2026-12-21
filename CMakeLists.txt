@@ -100,6 +100,8 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/FighterSprite.cpp
     ${PROJECT_SOURCE_DIR}/AdventurerLayer.cpp
     ${PROJECT_SOURCE_DIR}/AdventurerLayer.h
+    ${PROJECT_SOURCE_DIR}/BestiarySheet.cpp
+    ${PROJECT_SOURCE_DIR}/BestiarySheet.h
     ${PROJECT_SOURCE_DIR}/DungeonSheet.cpp
     ${PROJECT_SOURCE_DIR}/DungeonSheet.h
     ${PROJECT_SOURCE_DIR}/Facing.cpp

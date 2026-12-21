@@ -1,0 +1,71 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=BestiarySheetTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "IDLE_FRAMES{ 16 }",
+      "mutated": "IDLE_FRAMES{ 8 }",
+      "catches": "the idle plays half its frames"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "IDLE_FRAMES_PER_SECOND{ 12.0 }",
+      "mutated": "IDLE_FRAMES_PER_SECOND{ 8.0 }",
+      "catches": "the idle plays too slowly"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "(frame + phase) % IDLE_FRAMES",
+      "mutated": "frame + phase",
+      "catches": "the idle runs into the next block"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "(frame + phase) % IDLE_FRAMES",
+      "mutated": "frame % IDLE_FRAMES",
+      "catches": "every monster moves in step"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "(frame + phase) % IDLE_FRAMES",
+      "mutated": "phase % IDLE_FRAMES",
+      "catches": "the idle never moves"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "monsterId % IDLE_FRAMES",
+      "mutated": "monsterId % 4",
+      "catches": "monsters share four places in the cycle"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "block.col += ",
+      "mutated": "block.col = ",
+      "catches": "every monster draws from the first column of blocks"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "block.row += facing.row();",
+      "mutated": "block.row = facing.row();",
+      "catches": "every monster draws from the first row of blocks"
+    },
+    {
+      "file": "src/BestiarySheet.cpp",
+      "original": "block.row += facing.row();",
+      "mutated": "block.row -= facing.row();",
+      "catches": "a facing draws from the block above"
+    }
+  ]
+}

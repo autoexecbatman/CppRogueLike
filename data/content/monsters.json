@@ -37,9 +37,9 @@
     "strength": null,
     "thaco": 18,
     "tile": {
-      "col": 2,
-      "row": 12,
-      "sheet": 6
+      "col": 0,
+      "row": 48,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 160,
@@ -93,9 +93,9 @@
     "strength": null,
     "thaco": 20,
     "tile": {
-      "col": 0,
-      "row": 11,
-      "sheet": 14
+      "col": 16,
+      "row": 8,
+      "sheet": 74
     },
     "weight": 15,
     "corpse_weight": 8,
@@ -148,8 +148,8 @@
     "thaco": 16,
     "tile": {
       "col": 0,
-      "row": 1,
-      "sheet": 6
+      "row": 24,
+      "sheet": 74
     },
     "weight": 11,
     "corpse_weight": 400,
@@ -203,9 +203,9 @@
     "strength": null,
     "thaco": 10,
     "tile": {
-      "col": 0,
-      "row": 0,
-      "sheet": 22
+      "col": 32,
+      "row": 80,
+      "sheet": 74
     },
     "weight": 5,
     "corpse_weight": 400,
@@ -254,9 +254,9 @@
     "strength": null,
     "thaco": 5,
     "tile": {
-      "col": 3,
-      "row": 3,
-      "sheet": 8
+      "col": 16,
+      "row": 80,
+      "sheet": 74
     },
     "weight": 3,
     "corpse_weight": 600,
@@ -305,9 +305,9 @@
     "strength": null,
     "thaco": 18,
     "tile": {
-      "col": 0,
-      "row": 5,
-      "sheet": 12
+      "col": 16,
+      "row": 64,
+      "sheet": 74
     },
     "weight": 8,
     "corpse_weight": 130,
@@ -356,9 +356,9 @@
     "strength": null,
     "thaco": 15,
     "tile": {
-      "col": 6,
-      "row": 0,
-      "sheet": 20
+      "col": 32,
+      "row": 72,
+      "sheet": 74
     },
     "weight": 9,
     "corpse_weight": 150,
@@ -407,9 +407,9 @@
     "strength": null,
     "thaco": 17,
     "tile": {
-      "col": 4,
-      "row": 0,
-      "sheet": 16
+      "col": 32,
+      "row": 32,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 150,
@@ -459,9 +459,9 @@
     "strength": null,
     "thaco": 20,
     "tile": {
-      "col": 1,
-      "row": 5,
-      "sheet": 10
+      "col": 32,
+      "row": 8,
+      "sheet": 74
     },
     "weight": 12,
     "corpse_weight": 5,
@@ -510,9 +510,9 @@
     "strength": null,
     "thaco": 20,
     "tile": {
-      "col": 6,
-      "row": 0,
-      "sheet": 22
+      "col": 0,
+      "row": 8,
+      "sheet": 74
     },
     "weight": 18,
     "corpse_weight": 5,
@@ -561,9 +561,9 @@
     "strength": null,
     "thaco": 15,
     "tile": {
-      "col": 5,
-      "row": 4,
-      "sheet": 8
+      "col": 48,
+      "row": 64,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 150,
@@ -612,9 +612,9 @@
     "strength": null,
     "thaco": 17,
     "tile": {
-      "col": 0,
-      "row": 13,
-      "sheet": 4
+      "col": 48,
+      "row": 16,
+      "sheet": 74
     },
     "weight": 13,
     "corpse_weight": 400,
@@ -668,9 +668,9 @@
     "strength": null,
     "thaco": 20,
     "tile": {
-      "col": 0,
-      "row": 4,
-      "sheet": 6
+      "col": 48,
+      "row": 8,
+      "sheet": 74
     },
     "weight": 30,
     "corpse_weight": 90,
@@ -727,9 +727,9 @@
     },
     "thaco": 9,
     "tile": {
-      "col": 6,
-      "row": 0,
-      "sheet": 6
+      "col": 32,
+      "row": 56,
+      "sheet": 74
     },
     "weight": 4,
     "corpse_weight": 400,
@@ -778,9 +778,9 @@
     "strength": null,
     "thaco": 16,
     "tile": {
-      "col": 2,
-      "row": 17,
-      "sheet": 6
+      "col": 16,
+      "row": 72,
+      "sheet": 74
     },
     "weight": 8,
     "corpse_weight": 150,
@@ -832,9 +832,9 @@
     },
     "thaco": 11,
     "tile": {
-      "col": 0,
-      "row": 0,
-      "sheet": 6
+      "col": 48,
+      "row": 24,
+      "sheet": 74
     },
     "weight": 6,
     "corpse_weight": 1500,
@@ -883,9 +883,9 @@
     "strength": null,
     "thaco": 19,
     "tile": {
-      "col": 1,
-      "row": 4,
-      "sheet": 6
+      "col": 32,
+      "row": 16,
+      "sheet": 74
     },
     "weight": 15,
     "corpse_weight": 150,
@@ -939,9 +939,9 @@
     "strength": null,
     "thaco": 18,
     "tile": {
-      "col": 2,
-      "row": 1,
-      "sheet": 12
+      "col": 32,
+      "row": 64,
+      "sheet": 74
     },
     "weight": 8,
     "corpse_weight": 130,
@@ -991,8 +991,8 @@
     "thaco": 20,
     "tile": {
       "col": 0,
-      "row": 14,
-      "sheet": 4
+      "row": 16,
+      "sheet": 74
     },
     "weight": 25,
     "corpse_weight": 85,
@@ -1046,9 +1046,9 @@
     "strength": null,
     "thaco": 9,
     "tile": {
-      "col": 6,
-      "row": 2,
-      "sheet": 16
+      "col": 16,
+      "row": 40,
+      "sheet": 74
     },
     "weight": 3,
     "corpse_weight": 150,
@@ -1098,9 +1098,9 @@
     "strength": null,
     "thaco": 19,
     "tile": {
-      "col": 5,
-      "row": 2,
-      "sheet": 6
+      "col": 16,
+      "row": 48,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 150,
@@ -1154,9 +1154,9 @@
     "strength": null,
     "thaco": 13,
     "tile": {
-      "col": 0,
-      "row": 26,
-      "sheet": 6
+      "col": 16,
+      "row": 56,
+      "sheet": 74
     },
     "weight": 7,
     "corpse_weight": 150,
@@ -1209,9 +1209,9 @@
     "strength": null,
     "thaco": 11,
     "tile": {
-      "col": 1,
-      "row": 2,
-      "sheet": 20
+      "col": 0,
+      "row": 72,
+      "sheet": 74
     },
     "weight": 6,
     "corpse_weight": 400,
@@ -1263,9 +1263,9 @@
     },
     "thaco": 15,
     "tile": {
-      "col": 2,
-      "row": 0,
-      "sheet": 6
+      "col": 32,
+      "row": 24,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 400,
@@ -1319,9 +1319,9 @@
     "strength": null,
     "thaco": 19,
     "tile": {
-      "col": 3,
-      "row": 4,
-      "sheet": 6
+      "col": 16,
+      "row": 16,
+      "sheet": 74
     },
     "weight": 15,
     "corpse_weight": 180,
@@ -1378,9 +1378,9 @@
     },
     "thaco": 7,
     "tile": {
-      "col": 3,
-      "row": 1,
-      "sheet": 20
+      "col": 48,
+      "row": 72,
+      "sheet": 74
     },
     "weight": 3,
     "corpse_weight": 400,
@@ -1429,9 +1429,9 @@
     "strength": null,
     "thaco": 20,
     "tile": {
-      "col": 5,
+      "col": 48,
       "row": 0,
-      "sheet": 22
+      "sheet": 74
     },
     "weight": 20,
     "corpse_weight": 5,
@@ -1480,9 +1480,9 @@
     "strength": null,
     "thaco": 16,
     "tile": {
-      "col": 3,
-      "row": 4,
-      "sheet": 16
+      "col": 48,
+      "row": 40,
+      "sheet": 74
     },
     "weight": 9,
     "corpse_weight": 1,
@@ -1532,9 +1532,9 @@
     "strength": null,
     "thaco": 20,
     "tile": {
-      "col": 2,
-      "row": 9,
-      "sheet": 6
+      "col": 32,
+      "row": 48,
+      "sheet": 74
     },
     "weight": 20,
     "corpse_weight": 170,
@@ -1589,8 +1589,8 @@
     "thaco": 19,
     "tile": {
       "col": 0,
-      "row": 2,
-      "sheet": 16
+      "row": 32,
+      "sheet": 74
     },
     "weight": 15,
     "corpse_weight": 150,
@@ -1640,9 +1640,9 @@
     "strength": null,
     "thaco": 19,
     "tile": {
-      "col": 2,
-      "row": 4,
-      "sheet": 10
+      "col": 32,
+      "row": 0,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 150,
@@ -1692,8 +1692,8 @@
     "thaco": 20,
     "tile": {
       "col": 0,
-      "row": 4,
-      "sheet": 10
+      "row": 0,
+      "sheet": 74
     },
     "weight": 10,
     "corpse_weight": 20,
@@ -1742,9 +1742,9 @@
     "strength": null,
     "thaco": 17,
     "tile": {
-      "col": 1,
-      "row": 4,
-      "sheet": 10
+      "col": 16,
+      "row": 0,
+      "sheet": 74
     },
     "weight": 5,
     "corpse_weight": 160,
@@ -1793,9 +1793,9 @@
     "strength": null,
     "thaco": 13,
     "tile": {
-      "col": 0,
-      "row": 14,
-      "sheet": 6
+      "col": 16,
+      "row": 24,
+      "sheet": 74
     },
     "weight": 7,
     "corpse_weight": 280,
@@ -1848,8 +1848,8 @@
     "thaco": 11,
     "tile": {
       "col": 0,
-      "row": 3,
-      "sheet": 16
+      "row": 40,
+      "sheet": 74
     },
     "weight": 5,
     "corpse_weight": 150,
@@ -1899,9 +1899,9 @@
     "strength": null,
     "thaco": 15,
     "tile": {
-      "col": 5,
-      "row": 0,
-      "sheet": 12
+      "col": 48,
+      "row": 56,
+      "sheet": 74
     },
     "weight": 8,
     "corpse_weight": 150,
@@ -1950,9 +1950,9 @@
     "strength": null,
     "thaco": 15,
     "tile": {
-      "col": 0,
-      "row": 6,
-      "sheet": 16
+      "col": 48,
+      "row": 32,
+      "sheet": 74
     },
     "weight": 8,
     "corpse_weight": 150,
@@ -2003,8 +2003,8 @@
     "thaco": 19,
     "tile": {
       "col": 0,
-      "row": 1,
-      "sheet": 12
+      "row": 64,
+      "sheet": 74
     },
     "weight": 20,
     "corpse_weight": 120,
@@ -2053,9 +2053,9 @@
     "strength": null,
     "thaco": 14,
     "tile": {
-      "col": 2,
-      "row": 4,
-      "sheet": 16
+      "col": 32,
+      "row": 40,
+      "sheet": 74
     },
     "weight": 7,
     "corpse_weight": 1,
@@ -2106,8 +2106,8 @@
     "thaco": 12,
     "tile": {
       "col": 0,
-      "row": 6,
-      "sheet": 8
+      "row": 80,
+      "sheet": 74
     },
     "weight": 6,
     "corpse_weight": 3000,
@@ -2156,9 +2156,9 @@
     "strength": null,
     "thaco": 17,
     "tile": {
-      "col": 7,
-      "row": 0,
-      "sheet": 16
+      "col": 16,
+      "row": 32,
+      "sheet": 74
     },
     "weight": 14,
     "corpse_weight": 150,
@@ -2209,9 +2209,9 @@
     "strength": null,
     "thaco": 15,
     "tile": {
-      "col": 3,
-      "row": 12,
-      "sheet": 6
+      "col": 48,
+      "row": 48,
+      "sheet": 74
     },
     "weight": 0,
     "corpse_weight": 150,
@@ -2266,9 +2266,9 @@
     "strength": null,
     "thaco": 16,
     "tile": {
-      "col": 4,
-      "row": 0,
-      "sheet": 6
+      "col": 0,
+      "row": 56,
+      "sheet": 74
     },
     "weight": 0,
     "corpse_weight": 150,

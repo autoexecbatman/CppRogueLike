@@ -81,6 +81,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/BuffStateTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InvisibilitySpellTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/AdventurerLayerTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/BestiarySheetTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/DungeonSheetTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/CastGestureTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RingInvisibilityTest.cpp
@@ -282,6 +283,8 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/FighterSprite.cpp
     ${PARENT_SOURCE_DIR}/AdventurerLayer.cpp
     ${PARENT_SOURCE_DIR}/AdventurerLayer.h
+    ${PARENT_SOURCE_DIR}/BestiarySheet.cpp
+    ${PARENT_SOURCE_DIR}/BestiarySheet.h
     ${PARENT_SOURCE_DIR}/DungeonSheet.cpp
     ${PARENT_SOURCE_DIR}/DungeonSheet.h
     ${PARENT_SOURCE_DIR}/Facing.cpp

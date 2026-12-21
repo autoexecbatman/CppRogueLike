@@ -121,6 +121,9 @@ namespace CppRL
 		// The dungeon's stone and water, drawn by tools/dungeon/generate.py.
 		// 64px cells; DungeonSheet.h holds its layout. Appended, like the rest.
 		SHEET_DUNGEON,
+		// Every monster of tools/monsters, all facings and frames on one 64px
+		// sheet. Appended, like the rest.
+		SHEET_BESTIARY,
 		COUNT, // sentinel -- keep last
 	};
 
