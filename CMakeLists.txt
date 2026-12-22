@@ -315,6 +315,10 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/DisplayManager.h
     ${PROJECT_SOURCE_DIR}/GameLoopCoordinator.cpp
     ${PROJECT_SOURCE_DIR}/GameLoopCoordinator.h
+    ${PROJECT_SOURCE_DIR}/ContentSave.cpp
+    ${PROJECT_SOURCE_DIR}/ContentSave.h
+    ${PROJECT_SOURCE_DIR}/SafeFile.cpp
+    ${PROJECT_SOURCE_DIR}/SafeFile.h
     ${PROJECT_SOURCE_DIR}/DataFileText.cpp
     ${PROJECT_SOURCE_DIR}/DataFileText.h
     ${PROJECT_SOURCE_DIR}/DataManager.cpp
@@ -358,6 +362,7 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/DecorEditor.cpp
     ${PROJECT_SOURCE_DIR}/DecorEditor.h
     ${PROJECT_SOURCE_DIR}/EditorField.cpp
+    ${PROJECT_SOURCE_DIR}/EditorColors.h
     ${PROJECT_SOURCE_DIR}/EditorField.h
     ${PROJECT_SOURCE_DIR}/EditorInput.cpp
     ${PROJECT_SOURCE_DIR}/EditorInput.h

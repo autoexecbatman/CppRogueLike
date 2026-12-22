@@ -99,8 +99,8 @@
         },
         {
             "file": "src/RecordEditor.cpp",
-            "original": "\t\t\tif (!model.is_builtin(ctx, current_key()))",
-            "mutated": "\t\t\tif (true)",
+            "original": "\t\t\tif (!editRefusal && !model.is_builtin(ctx, current_key()))",
+            "mutated": "\t\t\tif (!editRefusal)",
             "catches": "Delete removing a shipped record"
         },
         {
@@ -237,20 +237,20 @@
         },
         {
             "file": "src/RecordEditor.cpp",
-            "original": "\t\tif (mode == EditorMode::EDIT_STRING)\n\t\t{\n\t\t\thandle_edit_string(input);\n\t\t\treturn;",
-            "mutated": "\t\tif (mode == EditorMode::EDIT_STRING && !input.is_pressed(EditorKey::ESCAPE))\n\t\t{\n\t\t\thandle_edit_string(input);\n\t\t\treturn;",
+            "original": "\t\tif (mode == EditorMode::EDIT_STRING)\n\t\t{\n\t\t\thandle_edit_string(input, ctx);\n\t\t\treturn;",
+            "mutated": "\t\tif (mode == EditorMode::EDIT_STRING && !input.is_pressed(EditorKey::ESCAPE))\n\t\t{\n\t\t\thandle_edit_string(input, ctx);\n\t\t\treturn;",
             "catches": "Esc while typing reaching the global keys and leaving"
         },
         {
             "file": "src/RecordEditor.cpp",
-            "original": "\t\tif (mode == EditorMode::EDIT_STRING)\n\t\t{\n\t\t\thandle_edit_string(input);\n\t\t\treturn;",
-            "mutated": "\t\tif (mode == EditorMode::EDIT_STRING && !input.is_pressed(EditorKey::TAB))\n\t\t{\n\t\t\thandle_edit_string(input);\n\t\t\treturn;",
+            "original": "\t\tif (mode == EditorMode::EDIT_STRING)\n\t\t{\n\t\t\thandle_edit_string(input, ctx);\n\t\t\treturn;",
+            "mutated": "\t\tif (mode == EditorMode::EDIT_STRING && !input.is_pressed(EditorKey::TAB))\n\t\t{\n\t\t\thandle_edit_string(input, ctx);\n\t\t\treturn;",
             "catches": "Tab while typing moving focus to the list"
         },
         {
             "file": "src/RecordEditor.cpp",
-            "original": "\t\tif (mode == EditorMode::EDIT_STRING)\n\t\t{\n\t\t\thandle_edit_string(input);\n\t\t\treturn;",
-            "mutated": "\t\tif (mode == EditorMode::EDIT_STRING && !input.is_pressed(EditorKey::SAVE))\n\t\t{\n\t\t\thandle_edit_string(input);\n\t\t\treturn;",
+            "original": "\t\tif (mode == EditorMode::EDIT_STRING)\n\t\t{\n\t\t\thandle_edit_string(input, ctx);\n\t\t\treturn;",
+            "mutated": "\t\tif (mode == EditorMode::EDIT_STRING && !input.is_pressed(EditorKey::SAVE))\n\t\t{\n\t\t\thandle_edit_string(input, ctx);\n\t\t\treturn;",
             "catches": "Ctrl+S while typing saving the record"
         },
         {

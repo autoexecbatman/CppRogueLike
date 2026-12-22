@@ -23,6 +23,7 @@
 #include "MagicalItemEffects.h"
 #include "Paths.h"
 #include "Pickable.h"
+#include "SafeFile.h"
 #include "TargetMode.h"
 #include "Weapons.h"
 
@@ -280,22 +281,7 @@ namespace CppRL
 			root[key] = encode_item(params);
 		}
 
-		std::ofstream file(resolved);
-		if (!file.is_open())
-		{
-			throw std::runtime_error(
-				std::format(
-					"ItemRegistry::save -- cannot open '{}' for writing",
-					resolved.string()));
-		}
-		file << data_file_text(root, 4);
-		if (file.fail())
-		{
-			throw std::runtime_error(
-				std::format(
-					"ItemRegistry::save -- write failed for '{}'",
-					resolved.string()));
-		}
+		replace_file(resolved, data_file_text(root, 4), "ItemRegistry::save");
 	}
 
 	std::vector<std::string> ItemRegistry::get_all_keys() const

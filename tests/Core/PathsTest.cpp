@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "src/Paths.h"
+#include "src/SafeFile.h"
 #include "tests/mocks/TempTestPath.h"
 
 namespace CppRL
@@ -133,9 +134,8 @@ namespace CppRL
 	}
 
 	// The save is the one path the game writes rather than reads, and it writes
-	// it twice: save_game opens a temporary beside it first. A name with no
-	// extension makes replace_extension append instead of replace, so the
-	// temporary inherits whatever is wrong with the name.
+	// it twice: replace_file writes a temporary beside it first, named after
+	// it, so the temporary inherits whatever is wrong with the name.
 	TEST_F(PathsTest, TheSaveFileAndItsTemporaryAreBothCreatable)
 	{
 		const std::filesystem::path save{ std::string(Paths::SAVE_FILE) };
@@ -143,9 +143,8 @@ namespace CppRL
 		EXPECT_TRUE(is_creatable(std::string(Paths::SAVE_FILE), sandbox))
 			<< "the game cannot write its save file";
 
-		std::filesystem::path temporary = save;
-		temporary.replace_extension(".tmp");
-		EXPECT_TRUE(is_creatable(temporary.generic_string(), sandbox))
+		EXPECT_TRUE(
+			is_creatable(temporary_beside(save).generic_string(), sandbox))
 			<< "the game cannot write the temporary it saves through";
 	}
 

@@ -212,6 +212,15 @@ namespace CppRL
 		//   // -> throws, "pit_fiend ... 'hellfire'"
 		void refuse_unknown_spells(const SpellRegistry& spells) const;
 
+		// The first monster, in list order, with an innate power naming this
+		// spell, or nothing when none does.
+		//
+		// Example:
+		//   monsters.monster_naming_spell("fireball");   // -> "pit_fiend"
+		//   monsters.monster_naming_spell("new_spell");   // -> nullopt
+		[[nodiscard]] std::optional<std::string> monster_naming_spell(
+			std::string_view spell) const;
+
 		// Every standard monster's parameters, by id - what the spawn table is
 		// drawn from.
 		[[nodiscard]] const std::unordered_map<MonsterId, MonsterParams>&

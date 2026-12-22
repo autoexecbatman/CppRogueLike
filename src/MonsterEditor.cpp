@@ -12,6 +12,7 @@
 #include "Ai.h"
 #include "Alignment.h"
 #include "Attitude.h"
+#include "ContentSave.h"
 #include "CorpseEdibility.h"
 #include "CreatureSize.h"
 #include "DamageInfo.h"
@@ -23,7 +24,6 @@
 #include "MonsterHitDice.h"
 #include "MonsterRegistry.h"
 #include "MonsterStrength.h"
-#include "Paths.h"
 #include "RecordEditor.h"
 #include "SpellRegistry.h"
 #include "Spellcasting.h"
@@ -148,7 +148,7 @@ namespace CppRL
 
 	void MonsterEditorModel::save(GameContext& ctx) const
 	{
-		monster_registry(ctx).save(Paths::MONSTERS);
+		save_monsters(monster_registry(ctx));
 	}
 
 	std::string MonsterEditorModel::add_record(GameContext& ctx) const
@@ -806,6 +806,34 @@ namespace CppRL
 				"MonsterEditorModel::field_set_string");
 		}
 		}
+	}
+
+	std::optional<std::string> MonsterEditorModel::text_refusal(
+		const GameContext& ctx,
+		FieldId field,
+		std::string_view text) const
+	{
+		if (field != FieldId::INNATE_SPELL || text.empty())
+		{
+			return std::nullopt;
+		}
+		assert(
+			ctx.spellRegistry &&
+			"MonsterEditorModel::text_refusal: called without a spellRegistry");
+		const std::vector<std::string> spells =
+			ctx.spellRegistry->get_all_keys();
+		if (std::ranges::find(spells, text) != spells.end())
+		{
+			return std::nullopt;
+		}
+		return std::format("no spell has the key '{}'", text);
+	}
+
+	std::optional<std::string> MonsterEditorModel::removal_refusal(
+		[[maybe_unused]] const GameContext& ctx,
+		[[maybe_unused]] std::string_view key) const
+	{
+		return std::nullopt;
 	}
 
 	// end of file: MonsterEditor.cpp

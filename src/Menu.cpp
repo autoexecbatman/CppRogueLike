@@ -151,6 +151,35 @@ namespace CppRL
 		}
 	} // namespace
 
+	std::unique_ptr<BaseMenu> make_unsaved_game_notice(
+		std::string_view reason,
+		GameContext& ctx)
+	{
+		assert(
+			ctx.renderer &&
+			"make_unsaved_game_notice: called without a renderer");
+
+		const std::string advice{
+			"Close the window again to retry, or Quit to leave without saving.",
+		};
+		std::vector<std::string> lines{
+			"The game is still running and nothing is lost.",
+			"",
+		};
+		std::ranges::move(
+			wrap_to_width(
+				reason,
+				ctx.renderer->measure_text(advice),
+				*ctx.renderer),
+			std::back_inserter(lines));
+		lines.push_back("");
+		lines.push_back(advice);
+		return std::make_unique<NotificationMenu>(
+			"GAME NOT SAVED",
+			std::move(lines),
+			ctx);
+	}
+
 	std::unique_ptr<BaseMenu> make_main_menu(bool startup, GameContext& ctx)
 	{
 		std::vector<MenuEntry> entries;

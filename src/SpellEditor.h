@@ -171,7 +171,23 @@ namespace CppRL
 		[[nodiscard]] bool is_read_only(FieldId field) const;
 		void field_adjust(FieldId field, int delta);
 		void field_toggle(FieldId field);
+		// Sets a text field. The frame asks text_refusal first.
 		void field_set_string(FieldId field, std::string newValue);
+		// No spell's text is refused.
+		[[nodiscard]] std::optional<std::string> text_refusal(
+			const GameContext& ctx,
+			FieldId field,
+			std::string_view text) const;
+		// Why the spell cannot be removed, or nothing when it can: a monster's
+		// innate power names it.
+		//
+		// Example:
+		//   model.removal_refusal(ctx, "new_spell");
+		//   // -> nullopt
+		//   // -> "goblin uses new_spell; change that monster first"
+		[[nodiscard]] std::optional<std::string> removal_refusal(
+			const GameContext& ctx,
+			std::string_view key) const;
 	};
 
 	// The spell editor itself; its members are defined in RecordEditor.cpp.

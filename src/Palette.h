@@ -146,9 +146,8 @@ namespace CppRL
 		// Writes the palette into the "palette" section of the file load()
 		// read, keeping every other section. Throws std::runtime_error naming
 		// the path when the file does not open or parse, which would lose those
-		// sections, and leaves it untouched; also when the write fails, which
-		// may leave the file partly written. Calling it before a load is a
-		// wiring fault and asserts.
+		// sections, or cannot be written. Every refusal leaves the file
+		// untouched. Calling it before a load is a wiring fault and asserts.
 		//
 		// Example:
 		//   palette.save();

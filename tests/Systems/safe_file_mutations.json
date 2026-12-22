@@ -1,0 +1,167 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=SafeFileTest.*:EditorSaveTest.*:RunEndTest.A*Window*:RunEndTest.ARefused*"
+  ],
+  "mutations": [
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "std::ofstream out(temporary);",
+      "mutated": "std::ofstream out(file);",
+      "catches": "the real file opened and emptied before the new text is safe"
+    },
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "\t\tout.flush();\n",
+      "mutated": "",
+      "catches": "a disk that fills while buffered text is written out read as a whole write"
+    },
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "return out.good();",
+      "mutated": "return true;",
+      "catches": "a write that stopped short read as whole"
+    },
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "if (!out.is_open())",
+      "mutated": "if (false)",
+      "catches": "a temporary that never opened reported with the wrong cause"
+    },
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "\t\tif (swapError)\n\t\t{\n\t\t\tstd::filesystem::remove(temporary, ignored);\n",
+      "mutated": "\t\tif (swapError)\n\t\t{\n",
+      "catches": "a refused swap leaving its temporary behind"
+    },
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "\t\t\trefuse(swapError.message());\n",
+      "mutated": "",
+      "catches": "a refused swap reported as a save"
+    },
+    {
+      "file": "src/SafeFile.cpp",
+      "original": "\t\t\treturn refusal.what();\n",
+      "mutated": "\t\t\treturn std::nullopt;\n",
+      "catches": "a refused save reported as written"
+    },
+    {
+      "file": "src/ContentSave.cpp",
+      "original": "\t\tmonsters.refuse_unknown_spells(savedSpells);\n",
+      "mutated": "",
+      "catches": "a monster saved naming a spell that spells.json lacks"
+    },
+    {
+      "file": "src/ContentSave.cpp",
+      "original": "\t\tsavedMonsters.refuse_unknown_spells(spells);\n",
+      "mutated": "",
+      "catches": "a spell dropped from the file while a saved monster names it"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "if (field != FieldId::INNATE_SPELL || text.empty())",
+      "mutated": "if (field != FieldId::INNATE_SPELL)",
+      "catches": "a monster's power that cannot be removed"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "if (field != FieldId::INNATE_SPELL || text.empty())",
+      "mutated": "if (text.empty())",
+      "catches": "a monster's name refused for not being a spell"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "if (std::ranges::find(spells, text) != spells.end())",
+      "mutated": "if (true)",
+      "catches": "a misspelled innate spell accepted as typed"
+    },
+    {
+      "file": "src/SpellEditor.cpp",
+      "original": "\t\tif (!monster)\n",
+      "mutated": "\t\tif (true)\n",
+      "catches": "a spell deleted while a monster names it"
+    },
+    {
+      "file": "src/RecordEditor.cpp",
+      "original": "\t\t\tif (!editRefusal)\n\t\t\t{\n\t\t\t\tmodel.field_set_string",
+      "mutated": "\t\t\tif (true)\n\t\t\t{\n\t\t\t\tmodel.field_set_string",
+      "catches": "a refused text written into the field anyway"
+    },
+    {
+      "file": "src/RecordEditor.cpp",
+      "original": "\t\tif (!input.pressed.empty() || !input.typed.empty())\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "a refused edit's reason never leaving the hint bar"
+    },
+    {
+      "file": "src/ContentEditor.cpp",
+      "original": "if (saveError && !wasReasonShown)",
+      "mutated": "if (false)",
+      "catches": "the content editor closing over a refused save without a word"
+    },
+    {
+      "file": "src/ContentEditor.cpp",
+      "original": "if (saveError && !wasReasonShown)",
+      "mutated": "if (saveError)",
+      "catches": "a content editor that cannot be left while its file is refused"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "if (!player || !gameState.get_should_save())",
+      "mutated": "if (!gameState.get_should_save())",
+      "catches": "a save attempted at the menu with no player"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\t\treturn CloseAnswer::STAY_OPEN;\n",
+      "mutated": "\t\t\treturn CloseAnswer::CLOSE;\n",
+      "catches": "the window closing over an unsaved run"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\t\tmenus.push_back(make_unsaved_game_notice(*refusal, ctx));\n",
+      "mutated": "",
+      "catches": "a refused save on closing that tells the player nothing"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tgameState.set_should_save(false);\n\t\treturn CloseAnswer::CLOSE;",
+      "mutated": "\t\treturn CloseAnswer::CLOSE;",
+      "catches": "one closing saving the run twice"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "if (player && gameState.get_should_save())",
+      "mutated": "if (gameState.get_should_save())",
+      "catches": "shutdown saving a run that has no player"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tif (unsavedNotice)\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "an editor hiding the notice of a refused save"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\t\tif (is_unsaved_notice_up())\n",
+      "mutated": "\t\t\tif (false)\n",
+      "catches": "a notice piling up at every refused close"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tif (!is_unsaved_notice_up())\n\t\t{\n\t\t\tunsavedNotice = nullptr;\n\t\t}\n",
+      "mutated": "",
+      "catches": "an editor never coming back after the notice"
+    }
+  ]
+}

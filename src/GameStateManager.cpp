@@ -31,6 +31,7 @@
 #include "Paths.h"
 #include "Player.h"
 #include "Renderer.h"
+#include "SafeFile.h"
 #include "SavedEnum.h"
 #include "SpellTile.h"
 #include "Stairs.h"
@@ -515,61 +516,50 @@ namespace CppRL
 		auto save_path = Paths::resolve(Paths::SAVE_FILE);
 		std::filesystem::create_directories(save_path.parent_path());
 
-		std::filesystem::path temp_path = save_path;
-		temp_path.replace_extension(".tmp");
+		nlohmann::json saveDocument;
 
-		{
-			std::ofstream file(temp_path);
-			if (!file.is_open())
-			{
-				throw std::runtime_error(
-					"Error occurred while saving the game.");
-			}
+		ctx.map->save(saveDocument);
+		save_rooms(*ctx.rooms, saveDocument);
 
-			nlohmann::json saveDocument;
+		assert(
+			ctx.traps &&
+			"save_game: the level was saved with no trap container");
+		save_traps(*ctx.traps, saveDocument);
+		assert(
+			ctx.decorations &&
+			"save_game: the level was saved with no decoration container");
+		save_decorations(*ctx.decorations, saveDocument);
 
-			ctx.map->save(saveDocument);
-			save_rooms(*ctx.rooms, saveDocument);
+		nlohmann::json playerJson;
+		ctx.player()->save(playerJson);
+		saveDocument["player"] = playerJson;
 
-			assert(
-				ctx.traps &&
-				"save_game: the level was saved with no trap container");
-			save_traps(*ctx.traps, saveDocument);
-			assert(
-				ctx.decorations &&
-				"save_game: the level was saved with no decoration container");
-			save_decorations(*ctx.decorations, saveDocument);
+		nlohmann::json stairsJson;
+		ctx.stairs->save(stairsJson);
+		saveDocument["stairs"] = stairsJson;
 
-			nlohmann::json playerJson;
-			ctx.player()->save(playerJson);
-			saveDocument["player"] = playerJson;
+		save_creatures(*ctx.creatures, saveDocument);
+		save_inventory(*ctx.floorInventory, saveDocument);
 
-			nlohmann::json stairsJson;
-			ctx.stairs->save(stairsJson);
-			saveDocument["stairs"] = stairsJson;
+		nlohmann::json guiJson;
+		ctx.gui->save(guiJson);
+		saveDocument["gui"] = guiJson;
 
-			save_creatures(*ctx.creatures, saveDocument);
-			save_inventory(*ctx.floorInventory, saveDocument);
+		nlohmann::json hungerJson;
+		ctx.hungerSystem->save(hungerJson);
+		saveDocument["hunger_system"] = hungerJson;
 
-			nlohmann::json guiJson;
-			ctx.gui->save(guiJson);
-			saveDocument["gui"] = guiJson;
+		ctx.levelManager->save_to_json(saveDocument);
+		saveDocument["time"] = ctx.gameState->get_time();
+		saveDocument["roundsRun"] = ctx.gameState->get_rounds_run();
 
-			nlohmann::json hungerJson;
-			ctx.hungerSystem->save(hungerJson);
-			saveDocument["hunger_system"] = hungerJson;
+		// Last, because every save above may still have been issuing ids.
+		UniqueId::save(saveDocument);
 
-			ctx.levelManager->save_to_json(saveDocument);
-			saveDocument["time"] = ctx.gameState->get_time();
-			saveDocument["roundsRun"] = ctx.gameState->get_rounds_run();
-
-			// Last, because every save above may still have been issuing ids.
-			UniqueId::save(saveDocument);
-
-			file << saveDocument.dump(4);
-		}
-
-		std::filesystem::rename(temp_path, save_path);
+		replace_file(
+			save_path,
+			saveDocument.dump(4),
+			"GameStateManager::save_game");
 	}
 
 	bool GameStateManager::load_game(GameContext& ctx)

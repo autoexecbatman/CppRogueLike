@@ -260,6 +260,8 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ItemTileStartupTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RendererSizeTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/EditorLayoutTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/SafeFileTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/EditorSaveTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InventoryPersistenceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HungerSystemTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/LoadRefusalTest.cpp
@@ -407,6 +409,8 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/RecordEditor.cpp
     ${PARENT_SOURCE_DIR}/RoomEditor.cpp
     ${PARENT_SOURCE_DIR}/SpellEditor.cpp
+    ${PARENT_SOURCE_DIR}/ContentSave.cpp
+    ${PARENT_SOURCE_DIR}/SafeFile.cpp
     ${PARENT_SOURCE_DIR}/DataFileText.cpp
     ${PARENT_SOURCE_DIR}/DataManager.cpp
     ${PARENT_SOURCE_DIR}/ShopKeeper.cpp

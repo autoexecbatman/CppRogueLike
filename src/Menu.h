@@ -5,6 +5,7 @@
 // startup=false: ESC just closes the menu.
 
 #include <memory>
+#include <string_view>
 
 #include "BaseMenu.h"
 
@@ -14,5 +15,15 @@ namespace CppRL
 	struct GameContext;
 
 	std::unique_ptr<BaseMenu> make_main_menu(bool startup, GameContext& ctx);
+
+	// The notice shown when the window was asked to close and the game could
+	// not be saved. Any key returns to the game. Requires a renderer.
+	//
+	// Example:
+	//   ctx.menus->push_back(make_unsaved_game_notice(reason, ctx));
+	//   // "GAME NOT SAVED", the reason, and how to leave without saving
+	std::unique_ptr<BaseMenu> make_unsaved_game_notice(
+		std::string_view reason,
+		GameContext& ctx);
 
 } // namespace CppRL

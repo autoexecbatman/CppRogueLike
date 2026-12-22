@@ -1,5 +1,6 @@
 // file: ContentEditor.cpp
 #include <algorithm>
+#include <cassert>
 #include <format>
 #include <string>
 
@@ -8,11 +9,14 @@
 #include "ContentEditor.h"
 #include "ContentRegistry.h"
 #include "ContentRegistryIO.h"
+#include "ContentSave.h"
+#include "EditorColors.h"
 #include "ItemRegistry.h"
 #include "ListCursor.h"
 #include "MonsterRegistry.h"
 #include "Paths.h"
 #include "Renderer.h"
+#include "SafeFile.h"
 #include "TileRef.h"
 
 namespace CppRL
@@ -68,8 +72,19 @@ namespace CppRL
 		if (active)
 		{
 			// Closing: persist all assignments immediately.
-			ContentRegistryIO::save(*contentRegistry, Paths::CONTENT_TILES);
-			monsters.save(Paths::MONSTERS);
+			const bool wasReasonShown = saveError.has_value();
+			const auto write_tiles_and_monsters = [&registry, &monsters]()
+			{
+				ContentRegistryIO::save(registry, Paths::CONTENT_TILES);
+				save_monsters(monsters);
+			};
+			saveError = save_refusal(write_tiles_and_monsters);
+			// Open once more to show the reason; the next close leaves.
+			if (saveError && !wasReasonShown)
+			{
+				return;
+			}
+			saveError.reset();
 		}
 
 		active = !active;
@@ -501,10 +516,18 @@ namespace CppRL
 		std::string hint = std::format(
 			"Tab:switch tab   Up/Down:select   Left/Right:sheet   Click tile:assign   Ctrl+S:save{}",
 			isSaveRecent ? "   -- SAVED!" : "");
+		if (saveError)
+		{
+			hint = std::format("SAVE FAILED: {}", *saveError);
+		}
 
 		constexpr Color SAVED_HINT{ 100, 255, 100, 255 };
 		constexpr Color PLAIN_HINT{ 160, 160, 120, 255 };
 		Color hintColor = isSaveRecent ? SAVED_HINT : PLAIN_HINT;
+		if (saveError)
+		{
+			hintColor = SAVE_FAILED_COLOR;
+		}
 		renderer.draw_text_color(Vector2D{ 8, hintY + 4 }, hint, hintColor);
 	}
 
@@ -532,11 +555,18 @@ namespace CppRL
 		bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 		if (ctrl && IsKeyPressed(KEY_S))
 		{
-			if (contentRegistry)
+			assert(
+				contentRegistry &&
+				"ContentEditor::handle_keyboard: called before toggle opened it");
+			const auto write_tiles = [this]()
 			{
 				ContentRegistryIO::save(*contentRegistry, Paths::CONTENT_TILES);
+			};
+			saveError = save_refusal(write_tiles);
+			if (!saveError)
+			{
+				lastSaveTime = GetTime();
 			}
-			lastSaveTime = GetTime();
 		}
 	}
 

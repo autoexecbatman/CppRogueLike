@@ -11,6 +11,7 @@
 #include "ContentRegistryIO.h"
 #include "DataFileText.h"
 #include "Paths.h"
+#include "SafeFile.h"
 #include "TileRefJson.h"
 
 namespace CppRL
@@ -56,22 +57,10 @@ namespace CppRL
 			nlohmann::json root;
 			root["items"] = itemTiles;
 
-			std::ofstream tilesFile(resolved);
-			if (!tilesFile.is_open())
-			{
-				throw std::runtime_error(
-					std::format(
-						"ContentRegistryIO::save -- cannot open '{}' for writing",
-						resolved.string()));
-			}
-			tilesFile << data_file_text(root, 4);
-			if (tilesFile.fail())
-			{
-				throw std::runtime_error(
-					std::format(
-						"ContentRegistryIO::save -- write failed for '{}'",
-						resolved.string()));
-			}
+			replace_file(
+				resolved,
+				data_file_text(root, 4),
+				"ContentRegistryIO::save");
 		}
 
 	} // namespace ContentRegistryIO

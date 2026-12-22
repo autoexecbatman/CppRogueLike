@@ -10,9 +10,10 @@
 
 #include <raylib.h>
 
+#include "ContentSave.h"
 #include "EditorField.h"
 #include "GameContext.h"
-#include "Paths.h"
+#include "MonsterRegistry.h"
 #include "RecordEditor.h"
 #include "SpellEditor.h"
 #include "SpellRegistry.h"
@@ -130,7 +131,7 @@ namespace CppRL
 
 	void SpellEditorModel::save(GameContext& ctx) const
 	{
-		spell_registry(ctx).save(Paths::SPELLS);
+		save_spells(spell_registry(ctx));
 	}
 
 	std::string SpellEditorModel::add_record(GameContext& ctx) const
@@ -313,6 +314,33 @@ namespace CppRL
 				descriptor_of(FIELDS, field).label,
 				"SpellEditorModel::field_set_string");
 		}
+	}
+
+	std::optional<std::string> SpellEditorModel::text_refusal(
+		[[maybe_unused]] const GameContext& ctx,
+		[[maybe_unused]] FieldId field,
+		[[maybe_unused]] std::string_view text) const
+	{
+		return std::nullopt;
+	}
+
+	std::optional<std::string> SpellEditorModel::removal_refusal(
+		const GameContext& ctx,
+		std::string_view key) const
+	{
+		assert(
+			ctx.monsterRegistry &&
+			"SpellEditorModel::removal_refusal: called without a monsterRegistry");
+		const std::optional<std::string> monster =
+			ctx.monsterRegistry->monster_naming_spell(key);
+		if (!monster)
+		{
+			return std::nullopt;
+		}
+		return std::format(
+			"{} uses {}; change that monster first",
+			*monster,
+			key);
 	}
 
 	// end of file: SpellEditor.cpp

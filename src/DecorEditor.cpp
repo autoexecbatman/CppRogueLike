@@ -2,8 +2,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <format>
-#include <iostream>
-#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -11,21 +9,16 @@
 #include <raylib.h>
 
 #include "DecorEditor.h"
+#include "EditorColors.h"
 #include "ListCursor.h"
 #include "Palette.h"
 #include "Renderer.h"
+#include "SafeFile.h"
 #include "TileRef.h"
 #include "Vector2D.h"
 
 namespace CppRL
 {
-
-	namespace
-	{
-		// The colour of a refused save, in the info bar and the browser header
-		// alike.
-		constexpr Color SAVE_FAILED_COLOR{ 255, 90, 90, 255 };
-	} // namespace
 
 	// -------------------------------------------------------------------------
 
@@ -43,19 +36,15 @@ namespace CppRL
 
 	void DecorEditor::save_palette_reporting()
 	{
-		try
+		const auto write_palette = [this]()
 		{
 			palette.save();
-		}
-		catch (const std::runtime_error& refusal)
+		};
+		saveError = save_refusal(write_palette);
+		if (!saveError)
 		{
-			std::clog << std::format("[DecorEditor] {}\n", refusal.what());
-			saveError = refusal.what();
-			return;
+			lastSaveTime = GetTime();
 		}
-
-		saveError.reset();
-		lastSaveTime = GetTime();
 	}
 
 	// -------------------------------------------------------------------------

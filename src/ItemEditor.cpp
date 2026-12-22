@@ -557,6 +557,21 @@ namespace CppRL
 		}
 	}
 
+	std::optional<std::string> ItemEditorModel::text_refusal(
+		[[maybe_unused]] const GameContext& ctx,
+		[[maybe_unused]] FieldId field,
+		[[maybe_unused]] std::string_view text) const
+	{
+		return std::nullopt;
+	}
+
+	std::optional<std::string> ItemEditorModel::removal_refusal(
+		[[maybe_unused]] const GameContext& ctx,
+		[[maybe_unused]] std::string_view key) const
+	{
+		return std::nullopt;
+	}
+
 	// end of file: ItemEditor.cpp
 
 } // namespace CppRL

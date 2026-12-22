@@ -1,6 +1,7 @@
 // file: ContentEditor.h
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,9 @@ namespace CppRL
 		int browserScroll{ 0 };
 		int bufferedChar{ 0 };
 		mutable double lastSaveTime{ -10.0 };
+		// Why the last save was refused, until one succeeds or the editor
+		// closes.
+		std::optional<std::string> saveError{};
 
 		std::vector<Entry> itemEntries;
 		std::vector<Entry> monsterEntries;
@@ -83,6 +87,10 @@ namespace CppRL
 		}
 
 	public:
+		// Opens the editor, or saves tiles.json and monsters.json and closes
+		// it.
+		// A refused save leaves it open once with the reason on the hint bar;
+		// closing again leaves, with the edits kept in play but not on disk.
 		void toggle(
 			ContentRegistry& registry,
 			MonsterRegistry& monsters,
@@ -99,6 +107,13 @@ namespace CppRL
 			MonsterRegistry& monsters);
 
 		[[nodiscard]] bool is_active() const { return active; }
+
+		// Why the last save was refused, or nothing once one succeeds.
+		[[nodiscard]] const std::optional<std::string>& save_error()
+			const noexcept
+		{
+			return saveError;
+		}
 	};
 
 } // namespace CppRL

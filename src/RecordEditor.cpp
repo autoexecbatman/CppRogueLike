@@ -10,6 +10,7 @@
 
 #include <raylib.h>
 
+#include "EditorColors.h"
 #include "EditorField.h"
 #include "EditorInput.h"
 #include "GameContext.h"
@@ -19,6 +20,7 @@
 #include "MonsterEditor.h"
 #include "RecordEditor.h"
 #include "Renderer.h"
+#include "SafeFile.h"
 #include "SpellEditor.h"
 #include "TileRef.h"
 #include "Vector2D.h"
@@ -163,11 +165,17 @@ namespace CppRL
 		const EditorInput& input,
 		GameContext& ctx)
 	{
+		// A refused edit's reason stays until the next key.
+		if (!input.pressed.empty() || !input.typed.empty())
+		{
+			editRefusal.reset();
+		}
+
 		// Typing and the picker own every key, Esc included, so Esc cancels
 		// them.
 		if (mode == EditorMode::EDIT_STRING)
 		{
-			handle_edit_string(input);
+			handle_edit_string(input, ctx);
 			return;
 		}
 
@@ -193,8 +201,15 @@ namespace CppRL
 			input.is_pressed(EditorKey::SAVE))
 		{
 			commit_working(ctx);
-			model.save(ctx);
-			lastSaveTime = GetTime();
+			const auto write_records = [this, &ctx]()
+			{
+				model.save(ctx);
+			};
+			saveError = save_refusal(write_records);
+			if (!saveError)
+			{
+				lastSaveTime = GetTime();
+			}
 			return;
 		}
 
@@ -303,7 +318,8 @@ namespace CppRL
 			}
 			else if (input.is_pressed(EditorKey::REMOVE))
 			{
-				if (!model.is_builtin(ctx, current_key()))
+				editRefusal = model.removal_refusal(ctx, current_key());
+				if (!editRefusal && !model.is_builtin(ctx, current_key()))
 				{
 					model.remove_record(ctx, current_key());
 					keys = model.keys(ctx);
@@ -374,7 +390,9 @@ namespace CppRL
 	}
 
 	template <typename Model>
-	void RecordEditor<Model>::handle_edit_string(const EditorInput& input)
+	void RecordEditor<Model>::handle_edit_string(
+		const EditorInput& input,
+		const GameContext& ctx)
 	{
 		editBuffer += input.typed;
 
@@ -385,8 +403,13 @@ namespace CppRL
 
 		if (input.is_pressed(EditorKey::ENTER))
 		{
-			model.field_set_string(current_field(), editBuffer);
-			mode = EditorMode::NORMAL;
+			// A refused text stays open for correction.
+			editRefusal = model.text_refusal(ctx, current_field(), editBuffer);
+			if (!editRefusal)
+			{
+				model.field_set_string(current_field(), editBuffer);
+				mode = EditorMode::NORMAL;
+			}
 		}
 
 		if (input.is_pressed(EditorKey::ESCAPE))
@@ -896,8 +919,22 @@ namespace CppRL
 
 		const bool isSaveRecent = (GetTime() - lastSaveTime) < 2.0;
 		std::string fixedFieldHint{};
+		std::string refusalHint{};
 		std::string_view hintText{};
-		if (isSaveRecent)
+		Color hintColor = isSaveRecent ? look.savedHint : look.plainHint;
+		if (editRefusal || saveError)
+		{
+			const std::string_view outcome =
+				editRefusal ? "NOT CHANGED" : "SAVE FAILED";
+			const std::string& reason = editRefusal ? *editRefusal : *saveError;
+			refusalHint = fitted_label(
+				std::format("{}: {}", outcome, reason),
+				input.screenWidth - 16,
+				input.measure);
+			hintText = refusalHint;
+			hintColor = SAVE_FAILED_COLOR;
+		}
+		else if (isSaveRecent)
 		{
 			hintText = "Saved!";
 		}
@@ -932,7 +969,7 @@ namespace CppRL
 				centred_text_top(hintY, hintHeight, input.lineHeight),
 			},
 			hintText,
-			isSaveRecent ? look.savedHint : look.plainHint);
+			hintColor);
 	}
 
 	// -------------------------------------------------------------------------

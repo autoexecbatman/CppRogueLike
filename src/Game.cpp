@@ -1,10 +1,13 @@
 #include "Game.h"
 #include "ContentRegistryIO.h"
 #include "GameContext.h"
+#include "Menu.h"
 #include "Paths.h"
+#include "SafeFile.h"
 #include "Stairs.h"
 
 #include <exception>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -94,8 +97,18 @@ namespace CppRL
 			return false;
 		}
 
+		if (!is_unsaved_notice_up())
+		{
+			unsavedNotice = nullptr;
+		}
+
 #ifndef __EMSCRIPTEN__
-		if (roomEditor.is_active())
+		// The notice comes before the editor it interrupted.
+		if (unsavedNotice)
+		{
+			gameState.set_window_state(WindowState::MENU);
+		}
+		else if (roomEditor.is_active())
 		{
 			gameState.set_window_state(WindowState::ROOM_EDITOR);
 		}
@@ -199,10 +212,45 @@ namespace CppRL
 		animSystem.init(tileConfig, renderer.get_tile_size());
 	}
 
+	CloseAnswer Game::answer_close_request()
+	{
+		if (!player || !gameState.get_should_save())
+		{
+			return CloseAnswer::CLOSE;
+		}
+
+		GameContext ctx = context();
+		const auto save_run = [this, &ctx]()
+		{
+			stateManager.save_game(ctx);
+		};
+		const std::optional<std::string> refusal = save_refusal(save_run);
+		if (refusal)
+		{
+			// A second refusal replaces the first one's notice.
+			if (is_unsaved_notice_up())
+			{
+				menus.pop_back();
+			}
+			menus.push_back(make_unsaved_game_notice(*refusal, ctx));
+			unsavedNotice = menus.back().get();
+			return CloseAnswer::STAY_OPEN;
+		}
+		// Saved, so shutdown has nothing left to save.
+		gameState.set_should_save(false);
+		return CloseAnswer::CLOSE;
+	}
+
+	bool Game::is_unsaved_notice_up() const noexcept
+	{
+		return unsavedNotice && !menus.empty() &&
+			menus.back().get() == unsavedNotice;
+	}
+
 	// Save on exit if needed
 	void Game::shutdown()
 	{
-		if (gameState.get_should_save())
+		if (player && gameState.get_should_save())
 		{
 			try
 			{

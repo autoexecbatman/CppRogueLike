@@ -17,6 +17,7 @@
 //   Del             -- delete selected prefab from library
 //   Esc             -- exit Room Editor, return to menu
 
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -232,6 +233,10 @@ namespace CppRL
 			SAVED,
 			FAILED
 		};
+
+		// Runs a save, putting a refusal's reason in the status line.
+		[[nodiscard]] SaveOutcome save_reporting(
+			const std::function<void()>& save);
 
 		// Writes the library to prefabs.json. A refused write is put in the
 		// status line and reported as FAILED, so the caller shows its own

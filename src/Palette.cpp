@@ -17,6 +17,7 @@
 #include "DataFileText.h"
 #include "Palette.h"
 #include "Paths.h"
+#include "SafeFile.h"
 #include "TileRef.h"
 #include "TileRefJson.h"
 
@@ -258,23 +259,7 @@ namespace CppRL
 
 		document["palette"] = paletteEntries;
 
-		std::ofstream out(resolved);
-		if (!out.is_open())
-		{
-			throw std::runtime_error(
-				std::format(
-					"Palette::save -- cannot open '{}' for writing",
-					resolved.string()));
-		}
-		out << data_file_text(document, 2);
-		out.flush();
-		if (out.fail())
-		{
-			throw std::runtime_error(
-				std::format(
-					"Palette::save -- write failed for '{}'",
-					resolved.string()));
-		}
+		replace_file(resolved, data_file_text(document, 2), "Palette::save");
 		std::clog << std::format("[Palette] saved: {}\n", resolved.string());
 	}
 

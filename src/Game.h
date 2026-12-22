@@ -61,6 +61,13 @@
 namespace CppRL
 {
 
+	// Whether the program may end when the player closes the window.
+	enum class CloseAnswer
+	{
+		CLOSE,
+		STAY_OPEN
+	};
+
 	struct Game
 	{
 		// The dice draw from diceSeed: main passes std::random_device, a test
@@ -148,6 +155,9 @@ namespace CppRL
 
 		// Menu system
 		std::deque<std::unique_ptr<BaseMenu>> menus{};
+		// The unsaved-game notice while it is open, owned by menus. Only
+		// compared, never followed; each tick forgets it once it is gone.
+		const BaseMenu* unsavedNotice{ nullptr };
 
 		// Mouse path overlay - persistent across frames, owned here
 		std::vector<Vector2D> mousePathOverlay{};
@@ -167,7 +177,20 @@ namespace CppRL
 		//
 		// Throws std::runtime_error when tiles.json cannot be opened.
 		void load_item_tiles();
+		// Saves the run if there is one to save. Called once the loop ends.
 		void shutdown();
+		// Answers the player closing the window: saves the run, and says
+		// whether the program may close. A refused save puts its reason on
+		// screen and keeps the game running. With no run to save it may always
+		// close.
+		//
+		// Example:
+		//   game.answer_close_request();   // -> CloseAnswer::CLOSE, saved
+		//   game.answer_close_request();
+		//   // disk full -> CloseAnswer::STAY_OPEN, the old save is untouched
+		[[nodiscard]] CloseAnswer answer_close_request();
+		// Whether the unsaved-game notice is the menu on top.
+		[[nodiscard]] bool is_unsaved_notice_up() const noexcept;
 	};
 
 } // namespace CppRL

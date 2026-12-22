@@ -154,7 +154,12 @@ int main()
 	emscripten_set_main_loop_arg(CppRL::emscripten_loop, &loopData, 0, 1);
 #else
 	// Frame-based game loop
-	while (!WindowShouldClose() && game->gameState.get_run())
+	const auto is_closed_by_player = [&game]()
+	{
+		return WindowShouldClose() &&
+			game->answer_close_request() == CppRL::CloseAnswer::CLOSE;
+	};
+	while (game->gameState.get_run() && !is_closed_by_player())
 	{
 		game->tick(loopNum);
 	}

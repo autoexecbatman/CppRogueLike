@@ -14,7 +14,9 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <fstream>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -36,6 +38,7 @@
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerRaceState.h"
+#include "src/SafeFile.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
@@ -145,6 +148,138 @@ namespace CppRL
 				Paths::resolve(Paths::FONT).string(),
 				HIDDEN_RENDERER_FONT_SIZE);
 			game.renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
+		}
+
+		// Closing the window writes the save once, and nothing is left for
+		// shutdown to save.
+		[[noreturn]] void a_closed_window_saves_the_run()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			start_a_game(game, ctx, loopNum);
+
+			const CloseAnswer answer = game.answer_close_request();
+
+			const std::filesystem::path save = Paths::resolve(Paths::SAVE_FILE);
+			const bool isSaved = std::filesystem::exists(save);
+			std::filesystem::remove(save);
+			game.shutdown();
+			const bool isSavedAgain = std::filesystem::exists(save);
+			std::filesystem::remove(save);
+			exit_unless(
+				answer == CloseAnswer::CLOSE,
+				"a saved game was not allowed to close");
+			exit_unless(isSaved, "closing the window saved nothing");
+			exit_unless(!isSavedAgain, "shutdown saved the same run again");
+			finish_the_child();
+		}
+
+		// A folder where the temporary file goes makes the save impossible. The
+		// save on disk stays as it was, the game goes on, a notice is on the
+		// stack, and once the way is clear the window closes.
+		[[noreturn]] void a_refused_save_keeps_the_game_running()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			const std::filesystem::path save = Paths::resolve(Paths::SAVE_FILE);
+			const std::filesystem::path blocked = temporary_beside(save);
+			std::filesystem::create_directories(blocked);
+			{
+				std::ofstream out(save);
+				out << "the save before";
+			}
+
+			const CloseAnswer refused = game.answer_close_request();
+			const bool isNoticeUp = !game.menus.empty() &&
+				typeid(*game.menus.back()) == typeid(NotificationMenu);
+			std::string kept{};
+			{
+				std::ifstream in(save);
+				std::getline(in, kept);
+			}
+			std::filesystem::remove(blocked);
+			const CloseAnswer retried = game.answer_close_request();
+			std::filesystem::remove(save);
+
+			exit_unless(
+				refused == CloseAnswer::STAY_OPEN,
+				"the window may close although the run was not saved");
+			exit_unless(isNoticeUp, "the player was not told");
+			exit_unless(
+				kept == "the save before",
+				"the refused save changed the save on disk");
+			exit_unless(
+				game.gameState.get_run(),
+				"the game stopped running after a refused save");
+			exit_unless(
+				retried == CloseAnswer::CLOSE,
+				"the window may not close after a save that worked");
+			finish_the_child();
+		}
+
+		// An editor keeps the screen, so the notice has to be put in front of
+		// it. Asking twice still leaves one notice, and a key returns to the
+		// editor.
+		[[noreturn]] void a_refused_save_shows_in_front_of_an_editor()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			const size_t menusBefore = game.menus.size();
+			game.itemEditor.enter(ctx);
+			const std::filesystem::path blocked =
+				temporary_beside(Paths::resolve(Paths::SAVE_FILE));
+			std::filesystem::create_directories(blocked);
+
+			const CloseAnswer first = game.answer_close_request();
+			const CloseAnswer second = game.answer_close_request();
+			std::filesystem::remove(blocked);
+			const size_t menusAsked = game.menus.size();
+			game.tick(loopNum);
+			const WindowState shown = game.gameState.get_window_state();
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			game.tick(loopNum);
+			game.tick(loopNum);
+			const WindowState after = game.gameState.get_window_state();
+
+			exit_unless(
+				first == CloseAnswer::STAY_OPEN &&
+					second == CloseAnswer::STAY_OPEN,
+				"the window may close although the run was not saved");
+			exit_unless(
+				menusAsked == menusBefore + 1,
+				"two refusals did not leave exactly one notice");
+			exit_unless(
+				shown == WindowState::MENU,
+				"the editor hides the notice");
+			exit_unless(
+				after == WindowState::ITEM_EDITOR,
+				"the editor did not come back after the notice");
+			finish_the_child();
+		}
+
+		// At the main menu before any run there is no player to save.
+		[[noreturn]] void a_window_closed_with_no_run_may_close()
+		{
+			Game game{ TEST_DICE_SEED };
+			const CloseAnswer answer = game.answer_close_request();
+			game.shutdown();
+			exit_unless(
+				answer == CloseAnswer::CLOSE,
+				"the window may not close with no run to save");
+			exit_unless(
+				!std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				"a save was written with no run");
+			finish_the_child();
 		}
 
 		// The player dies inside a menu with another open beneath it: after the
@@ -272,6 +407,11 @@ namespace CppRL
 			}
 
 			const int childExitCode = exit_code_in_child(childBody);
+			// No save was here before, so what is here now is the child's. One
+			// that crashed left it, and every later save test would skip.
+			const std::filesystem::path save = Paths::resolve(Paths::SAVE_FILE);
+			std::filesystem::remove(save);
+			std::filesystem::remove(temporary_beside(save));
 			if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
 			{
 				GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
@@ -280,6 +420,26 @@ namespace CppRL
 				<< "the child's check that failed is in its output above";
 		}
 	} // namespace
+
+	TEST(RunEndTest, AClosedWindowSavesTheRunAndMayClose)
+	{
+		expect_child_passes(&a_closed_window_saves_the_run);
+	}
+
+	TEST(RunEndTest, ARefusedSaveKeepsTheGameRunningAndSaysWhy)
+	{
+		expect_child_passes(&a_refused_save_keeps_the_game_running);
+	}
+
+	TEST(RunEndTest, ARefusedSaveShowsInFrontOfAnEditor)
+	{
+		expect_child_passes(&a_refused_save_shows_in_front_of_an_editor);
+	}
+
+	TEST(RunEndTest, AWindowClosedWithNoRunMayClose)
+	{
+		expect_child_passes(&a_window_closed_with_no_run_may_close);
+	}
 
 	TEST(RunEndTest, ADeathUnderAMenuTakesTheScreen)
 	{

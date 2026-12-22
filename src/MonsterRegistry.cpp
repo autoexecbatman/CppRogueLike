@@ -29,6 +29,7 @@
 #include "MonsterRegistry.h"
 #include "MonsterStrength.h"
 #include "Paths.h"
+#include "SafeFile.h"
 #include "SpellRegistry.h"
 #include "Spellcasting.h"
 #include "TileRefJson.h"
@@ -670,6 +671,22 @@ namespace CppRL
 		}
 	}
 
+	std::optional<std::string> MonsterRegistry::monster_naming_spell(
+		std::string_view spell) const
+	{
+		for (const std::string& key : get_all_keys())
+		{
+			if (std::ranges::contains(
+					get_params(key).innatePowers,
+					spell,
+					&InnatePower::spell))
+			{
+				return key;
+			}
+		}
+		return std::nullopt;
+	}
+
 	void MonsterRegistry::save(std::string_view path) const
 	{
 		const auto resolved = Paths::resolve(path);
@@ -691,22 +708,10 @@ namespace CppRL
 			root[key] = encode_full_params(params);
 		}
 
-		std::ofstream file(resolved);
-		if (!file.is_open())
-		{
-			throw std::runtime_error(
-				std::format(
-					"MonsterRegistry::save -- cannot open '{}' for writing",
-					resolved.string()));
-		}
-		file << data_file_text(root, 2);
-		if (file.fail())
-		{
-			throw std::runtime_error(
-				std::format(
-					"MonsterRegistry::save -- write failed for '{}'",
-					resolved.string()));
-		}
+		replace_file(
+			resolved,
+			data_file_text(root, 2),
+			"MonsterRegistry::save");
 	}
 
 	const std::unordered_map<MonsterId, MonsterParams>& MonsterRegistry::

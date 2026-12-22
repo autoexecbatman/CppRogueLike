@@ -18,6 +18,7 @@
 
 #include "DataFileText.h"
 #include "Paths.h"
+#include "SafeFile.h"
 #include "SpellRegistry.h"
 
 namespace CppRL
@@ -199,22 +200,7 @@ namespace CppRL
 			};
 		}
 
-		std::ofstream file(resolved);
-		if (!file.is_open())
-		{
-			throw std::runtime_error(
-				std::format(
-					"SpellRegistry::save -- cannot open '{}' for writing",
-					resolved.string()));
-		}
-		file << data_file_text(root, 2);
-		if (file.fail())
-		{
-			throw std::runtime_error(
-				std::format(
-					"SpellRegistry::save -- write failed for '{}'",
-					resolved.string()));
-		}
+		replace_file(resolved, data_file_text(root, 2), "SpellRegistry::save");
 	}
 
 	std::vector<std::string> SpellRegistry::get_all_keys() const

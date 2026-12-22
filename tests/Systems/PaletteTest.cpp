@@ -409,7 +409,7 @@ namespace CppRL
 
 		EXPECT_NE(refusal.find(scratch.filename().string()), std::string::npos)
 			<< refusal;
-		EXPECT_NE(refusal.find("for writing"), std::string::npos) << refusal;
+		EXPECT_NE(refusal.find("cannot write"), std::string::npos) << refusal;
 		EXPECT_EQ(scratch_bytes(), before);
 	}
 

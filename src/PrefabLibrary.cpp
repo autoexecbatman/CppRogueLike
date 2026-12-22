@@ -19,6 +19,7 @@
 #include "Palette.h"
 #include "Paths.h"
 #include "PrefabLibrary.h"
+#include "SafeFile.h"
 #include "TileRef.h"
 #include "TileType.h"
 
@@ -169,23 +170,10 @@ namespace CppRL
 		// Written where load reads it, so the editor saves to the repository's
 		// data/ from any working directory.
 		const std::filesystem::path resolved = Paths::resolve(path);
-		std::ofstream out(resolved);
-		if (!out.is_open())
-		{
-			throw std::runtime_error(
-				std::format(
-					"PrefabLibrary::save -- cannot write '{}'",
-					resolved.string()));
-		}
-		out << data_file_text(prefabsDocument, 2);
-		out.flush();
-		if (!out)
-		{
-			throw std::runtime_error(
-				std::format(
-					"PrefabLibrary::save -- cannot write '{}'; the write failed",
-					resolved.string()));
-		}
+		replace_file(
+			resolved,
+			data_file_text(prefabsDocument, 2),
+			"PrefabLibrary::save");
 	}
 
 	void PrefabLibrary::add_or_replace(Prefab prefab)

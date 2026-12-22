@@ -3,10 +3,10 @@
 #include <cassert>
 #include <charconv>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -23,6 +23,7 @@
 #include "PrefabLibrary.h"
 #include "Renderer.h" // includes RaylibIncludes.h -> raylib.h + undefs
 #include "RoomEditor.h"
+#include "SafeFile.h"
 #include "TileConfig.h"
 #include "TileRef.h"
 
@@ -425,32 +426,34 @@ namespace CppRL
 		statusTime = GetTime();
 	}
 
-	RoomEditor::SaveOutcome RoomEditor::save_library()
+	RoomEditor::SaveOutcome RoomEditor::save_reporting(
+		const std::function<void()>& save)
 	{
-		try
+		const std::optional<std::string> refusal = save_refusal(save);
+		if (refusal)
 		{
-			library.save(Paths::PREFABS);
-		}
-		catch (const std::runtime_error& refusal)
-		{
-			set_status(std::format("SAVE FAILED: {}", refusal.what()));
+			set_status(std::format("SAVE FAILED: {}", *refusal));
 			return SaveOutcome::FAILED;
 		}
 		return SaveOutcome::SAVED;
 	}
 
+	RoomEditor::SaveOutcome RoomEditor::save_library()
+	{
+		const auto write_library = [this]()
+		{
+			library.save(Paths::PREFABS);
+		};
+		return save_reporting(write_library);
+	}
+
 	RoomEditor::SaveOutcome RoomEditor::save_palette()
 	{
-		try
+		const auto write_palette = [this]()
 		{
 			palette.save();
-		}
-		catch (const std::runtime_error& refusal)
-		{
-			set_status(std::format("SAVE FAILED: {}", refusal.what()));
-			return SaveOutcome::FAILED;
-		}
-		return SaveOutcome::SAVED;
+		};
+		return save_reporting(write_palette);
 	}
 
 	void RoomEditor::commit_symbol_label(char symbol, std::string_view label)

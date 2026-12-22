@@ -34,7 +34,9 @@
 //   Esc              commit the record and leave
 //
 // While a field is being typed into or the picker is open, Esc only cancels
-// it, and Tab and Ctrl+S do nothing. A field the Model reports read-only for
+// it, and Tab and Ctrl+S do nothing. A refused save, text or removal shows its
+// reason on the hint bar and changes nothing; refused text stays open for
+// correction. A field the Model reports read-only for
 // the record, such as a builtin spell's Effect, ignores Enter and the arrows.
 //
 // The member definitions are in RecordEditor.cpp, which instantiates the frame
@@ -43,6 +45,7 @@
 #include <algorithm>
 #include <cassert>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -319,12 +322,18 @@ namespace CppRL
 
 		// When the last save happened, for the hint bar's "Saved!".
 		double lastSaveTime{ -100.0 };
+		// Why the last save was refused, until one succeeds.
+		std::optional<std::string> saveError{};
+		// Why the last typed text or removal was refused, until the next key.
+		std::optional<std::string> editRefusal{};
 
 		void load_working(const GameContext& ctx);
 		void commit_working(GameContext& ctx);
 
 		void handle_normal(const EditorInput& input, GameContext& ctx);
-		void handle_edit_string(const EditorInput& input);
+		void handle_edit_string(
+			const EditorInput& input,
+			const GameContext& ctx);
 		void handle_picker(
 			const EditorInput& input,
 			const Renderer& renderer,
@@ -381,6 +390,22 @@ namespace CppRL
 		[[nodiscard]] EditorMode editor_mode() const { return mode; }
 
 		[[nodiscard]] EditorFocus editor_focus() const { return focus; }
+
+		// Why the last Ctrl+S was refused, or nothing once one succeeds. The
+		// edits are kept either way.
+		[[nodiscard]] const std::optional<std::string>& save_error()
+			const noexcept
+		{
+			return saveError;
+		}
+
+		// Why the last typed text or removal was refused, or nothing after the
+		// next key.
+		[[nodiscard]] const std::optional<std::string>& edit_refusal()
+			const noexcept
+		{
+			return editRefusal;
+		}
 
 		// The selected record's key. Throws std::out_of_range when there is
 		// none.

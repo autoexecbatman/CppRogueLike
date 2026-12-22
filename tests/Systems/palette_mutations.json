@@ -41,16 +41,10 @@
       "file": "src/Palette.cpp",
       "original": "catch (const nlohmann::json::parse_error& error)",
       "mutated": "catch (const nlohmann::json::type_error& error)",
-      "catches": "a parse failure escaping unwrapped, without the path and past save_palette_reporting's catch",
+      "catches": "a parse failure escaping unwrapped, without the path",
       "introduces": [
         "type_error"
       ]
-    },
-    {
-      "file": "src/Palette.cpp",
-      "original": "\tif (!out.is_open())\n",
-      "mutated": "\tif (false)\n",
-      "catches": "a file that cannot be opened for writing reported as a failed write"
     },
     {
       "file": "src/Palette.cpp",
@@ -66,14 +60,14 @@
     },
     {
       "file": "src/DecorEditor.cpp",
-      "original": "\tsaveError.reset();\n",
-      "mutated": "\n",
+      "original": "\tsaveError = save_refusal(write_palette);\n",
+      "mutated": "\tif (const auto refusal = save_refusal(write_palette))\n\t\t{\n\t\t\tsaveError = refusal;\n\t\t}\n",
       "catches": "a refusal left on screen after a save that succeeded"
     },
     {
       "file": "src/DecorEditor.cpp",
-      "original": "saveError = refusal.what();",
-      "mutated": "saveError = std::string{};",
+      "original": "\tsaveError = save_refusal(write_palette);\n\t\tif (!saveError)\n",
+      "mutated": "\tsaveError = save_refusal(write_palette);\n\t\tif (saveError)\n\t\t{\n\t\t\tsaveError = std::string{};\n\t\t}\n\t\tif (!saveError)\n",
       "catches": "a refusal shown without its reason"
     },
     {
@@ -198,8 +192,8 @@
     },
     {
       "file": "src/RoomEditor.cpp",
-      "original": "\t\t\tset_status(std::format(\"SAVE FAILED: {}\", refusal.what()));\n\t\t\treturn SaveOutcome::FAILED;\n\t\t}\n\t\treturn SaveOutcome::SAVED;\n\t}\n\n\tvoid RoomEditor::commit_symbol_label",
-      "mutated": "\t\t\treturn SaveOutcome::FAILED;\n\t\t}\n\t\treturn SaveOutcome::SAVED;\n\t}\n\n\tvoid RoomEditor::commit_symbol_label",
+      "original": "\t\t\tset_status(std::format(\"SAVE FAILED: {}\", *refusal));\n",
+      "mutated": "",
       "catches": "a refused palette save that leaves the status line silent"
     },
     {

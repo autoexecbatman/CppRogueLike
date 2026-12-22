@@ -432,7 +432,25 @@ namespace CppRL
 		[[nodiscard]] bool is_read_only(FieldId field) const;
 		void field_adjust(FieldId field, int delta);
 		void field_toggle(FieldId field);
+		// Sets a text field. The frame asks text_refusal first.
 		void field_set_string(FieldId field, std::string newValue);
+		// Why this text cannot go in the field, or nothing when it can: an
+		// innate spell has to be one the game holds. Empty text removes the
+		// power.
+		//
+		// Example:
+		//   model.text_refusal(ctx, FieldId::INNATE_SPELL, "magic_missile");
+		//   // -> nullopt
+		//   model.text_refusal(ctx, FieldId::INNATE_SPELL, "magic misile");
+		//   // -> "no spell has the key 'magic misile'"
+		[[nodiscard]] std::optional<std::string> text_refusal(
+			const GameContext& ctx,
+			FieldId field,
+			std::string_view text) const;
+		// Never: nothing else names a monster by its key.
+		[[nodiscard]] std::optional<std::string> removal_refusal(
+			const GameContext& ctx,
+			std::string_view key) const;
 	};
 
 	// The monster editor itself; its members are defined in RecordEditor.cpp.
