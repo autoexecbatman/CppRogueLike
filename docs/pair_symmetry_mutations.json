@@ -8,21 +8,27 @@
   "mutations": [
     {
       "file": "docs/pair_symmetry.py",
-      "original": "                statement = statement_at(lines, index)",
-      "mutated": "                statement = code",
-      "catches": "a wrapped assert read as its first line: gadgetSlot's assert is not counted"
+      "original": "                statement = statement_at(source.code, index)",
+      "mutated": "                statement = line",
+      "catches": "a wrapped assert read as its first line: gadgetSlot's is not counted"
     },
     {
       "file": "docs/pair_symmetry.py",
-      "original": "                       + r\"\\s*\\(([^)]*)\\)\\s*([^;{]*)(?:[;{]|$)\")",
-      "mutated": "                       + r\"\\s*\\(([^)]*)\\)\\s*([^;{]*)[;{]\")",
+      "original": "        + r\"\\s*\\(([^)]*)\\)\\s*([^;{]*)(?:[;{]|$)\"",
+      "mutated": "        + r\"\\s*\\(([^)]*)\\)\\s*([^;{]*)[;{]\"",
       "catches": "a brace on the next line refused: save_error reports as a writer"
     },
     {
       "file": "docs/pair_symmetry.py",
-      "original": "            while paren_depth(code) > 0 and last + 1 < len(lines):",
-      "mutated": "            while False and last + 1 < len(lines):",
+      "original": "shape.match(head_at(source.code, index))",
+      "mutated": "shape.match(line)",
       "catches": "wrapped parameters not joined: save_file_exists reports as a writer"
+    },
+    {
+      "file": "docs/missing_assertions.py",
+      "original": "tuple(blank(text).split(\"\\n\"))",
+      "mutated": "tuple(text.split(\"\\n\"))",
+      "catches": "a name in an assert's message counted as asserted"
     }
   ]
 }

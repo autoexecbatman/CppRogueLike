@@ -1,408 +1,721 @@
-"""Finds assumptions the code makes that nothing states.
+"""Find assumptions the code makes that nothing states.
 
-The owner's priority, 2026-10-01: "Assertion should not be verified if there is no
-need. More important is to write more assertions that are unwritten." An assertion
-that was never written cannot fail at all, which is a larger hole than an existing one
-nobody has watched fire.
+An assertion nobody wrote cannot fail, which is a larger hole than one nobody
+has watched fire. Three checks look for three shapes of it.
 
-Three checks, each a different shape of the same gap. They report and never gate.
+    python docs/missing_assertions.py                # all three
+    python docs/missing_assertions.py --owned        # loops over owned items
+    python docs/missing_assertions.py --documented   # preconditions in prose
+    python docs/missing_assertions.py --pointers     # pointer parameters
+    python docs/missing_assertions.py --root FOLDER  # that folder, not src/
+    python docs/missing_assertions.py --self-test    # the fixture's loops
 
-    python docs/missing_assertions.py                   # all three
-    python docs/missing_assertions.py --owned           # loops over owned elements
-    python docs/missing_assertions.py --documented      # preconditions in prose only
-    python docs/missing_assertions.py --pointers        # pointer parameters
-    python docs/missing_assertions.py --self-test       # the fixture's loops
+It reports and never gates: 0 whatever it finds, 2 when the folder does not
+exist.
 
-CHECK ONE - owned element. A range-based loop that reaches an element of a container
-the code owns without asserting it first. This is the rule CLAUDE.md states outright
-and the shape issues/0136 closed across seven passes. Three forms are accepted as
-satisfying it: an assert on the element, an assert over the whole container just above
-the loop, and a guard - because a guard is a decision somebody made, and
-pair_symmetry.py --guards is what reports a thing guarded in one place and asserted in
-another. This check is for an element reached with neither.
+Example, over a folder holding only this script's fixture, copied to
+trial/Loops.cpp:
 
-CHECK TWO - documented precondition. A function whose own comment says a caller must
-do something first, and whose body then asserts nothing. The comment is the evidence
-that the precondition is real, so this needs no judgment about whether it matters:
-somebody already decided it did, wrote it in English, and left it unenforced. In this
-project the contract sits on the declaration in the header while the body lives in the
-sibling .cpp, so this follows Class::name across the two - a version that read only
-definitions reported a clean zero while missing every contract in the tree.
+    $ python docs/missing_assertions.py --owned --root trial
+    missing assertions over 1 files in trial/
 
-CHECK THREE - pointer parameter. A function taking a raw pointer that reaches through
-it without asserting and without checking. A raw pointer in a signature here means
-either "this may be absent", which wants a check, or "a reference would not do", which
-wants an assert. Neither being present is the finding.
+    OWNED ELEMENT REACHED WITH NEITHER ASSERT NOR CHECK: 6
+      Loops.cpp:29  creature of *ctx.creatures
+          creature->render(ctx); // REPORT
+      Loops.cpp:40  item of *ctx.items
+          item->use(ctx); // REPORT
+      Loops.cpp:52  item of *ctx.items
+          item->use(ctx); // REPORT
+      Loops.cpp:63  creature of *ctx.creatures
+          creature->render(ctx); // REPORT
+      Loops.cpp:72  creature of creatures
+          creature->render(); // REPORT
+      Loops.cpp:81  creature of creatures
+          creature->render(name); // REPORT
 
-WHAT IT CANNOT DO. It reads text, not types, so it cannot tell a pointer from an
-iterator, and it cannot see an assertion inside a helper the function calls. An
-invariant established at construction is invisible to it: EquippedItem's readers
-dereference bare and are correct, because the constructor asserts. Every count is a
-floor, and it finds only shapes somebody thought to pattern - a precondition nobody
-wrote down is not here. See feedback_check_for_disagreement_not_absence in the memory
-store for why absence is the hard thing to detect.
+A caller other than main uses read_sources(folder), or source_from(name,
+text), then owned_element_loops, documented_preconditions or
+pointer_parameters. statement_at and joined_code read a wrapped statement.
 
-FALSIFICATIONS, 2026-10-01, before any count here was trusted. Each check was driven
-from absent to present and back; the edits are recorded in the issue that introduced
-this file. The first run found two of its own bugs - a multiplying star read as a
-dereference, and a guard it never looked for - and check two's first zero was inert.
+OWNED ELEMENT. A range-based loop that reaches through an element with neither
+an assert nor a check. An assert over the whole container just above the loop
+counts. So does a guard, since somebody decided on it; pair_symmetry.py
+--guards reports a thing guarded in one place and asserted in another.
 
-CHECK TWO'S "only after", 2026-10-21 (issues/0306). The bare phrase matched comments that
-describe an outcome - RoomEditor's "names the new label only after the save" - so it now
-counts only with a call as its subject. Probe trees holding one class whose body asserts
-nothing, run with --root:
+DOCUMENTED PRECONDITION. A function whose own comment says the caller must do
+something first and whose body asserts nothing. The contract sits on the
+declaration in Thing.h and the body in Thing.cpp, so Thing::name is followed
+across the two.
 
-    "Call this only after load()."          reported before, reported after
-    "Must be called only after load()."     reported before, reported after
-    "Shows the label only after the save."  reported before, not reported after
-    the same declaration with no comment    not reported, before and after
+POINTER PARAMETER. A function reaching through a raw pointer parameter with
+neither an assert nor a check.
 
-Across src/ the change took PRECONDITION from 2 to 0 and left the other two counts as they
-were. "assert" joined KEYWORDS in the same change: a probe whose only body line is an
-assert under a precondition comment had that line read as a function named assert once
-before and zero times after. That reading never produced a finding, since no sibling
-holds Class::assert, so the printed report is the same either way.
+FALSIFIED. Each check was driven from absent to present and back, 2026-10-01.
+docs/missing_assertions_fixture.cpp.txt marks the loops that must report, and
+docs/missing_assertions_mutations.json breaks the reading of asserts through
+mutate.py. The examples below hold a case that reports and one that does not
+for every rule.
 
-A WRAPPED ASSERT, 2026-10-23. An 80-column format wraps a long assert, and the
-element it names then sits on a line after the one that opens it, so check one
-read 20 loops as unasserted. An assert is now read through the line where its
-parentheses close. docs/missing_assertions_fixture.cpp.txt holds one loop each
-way, a wrapped assert on another name, and one whose message holds a
-parenthesis; --self-test fails on a missing or an extra finding, and failed on
-the wrapped loops before the join existed. The plan in
-docs/missing_assertions_mutations.json breaks the join three ways through
-mutate.py, and --self-test caught all three.
-Across src/, the report on the wrapped tree equals the report at the commit
-before the wrap, apart from the line a finding quotes.
+WHAT IT CANNOT SEE. It reads text, not types, so a count can be wrong either
+way. Too high: a check counts only when it opens the condition, so
+if (item == nullptr) and if (ready && item) read as none. An assert counts
+only up to its first closing parenthesis, so assert(ready(x) && item) misses
+item. An assert inside a helper or a constructor is not read either.
+Too low: one check of an item anywhere in the body excuses every use of it.
 """
 
 import argparse
 import pathlib
 import re
 import sys
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 
-# A range-based loop, binding by reference or by value.
-RANGE_FOR = re.compile(r"\bfor\s*\(\s*(?:const\s+)?auto\s*(?:&|\*)?\s*&?\s*(\w+)\s*:\s*([^)]+)\)")
+from cpp_text import blank
 
-# A function definition's opening line: no semicolon, so declarations are not matched.
+FIXTURE = (
+    pathlib.Path(__file__).resolve().parent
+    / "missing_assertions_fixture.cpp.txt"
+)
+
+# How far above a loop an assert over its container may stand.
+LOOK_BACK = 6
+# How many lines a body, and the comment above a function, are read for.
+MAX_BODY = 160
+MAX_COMMENT = 23
+# A function on fewer lines than this is not read.
+LEAST_BODY = 3
+
+LOOP = re.compile(r"\bfor\s*\(")
+# The element, or a binding's names in brackets, then the container. A
+# double colon belongs to a type.
+RANGE_FOR = re.compile(
+    r"\bfor\s*\([^;()]*?[\s&*](\w+|\[[^\]]*\])\s*:(?!:)\s*([^)]+)\)"
+)
+
+# What may follow a parameter list before a body or a semicolon.
+QUALIFIERS = r"(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?"
+
+# Qualifiers the formatter left on the line below a parameter list.
+WRAPPED_QUALIFIERS = re.compile(r"\s*(?:const|noexcept|override|final)\b")
+
+# A definition's opening line, which holds no semicolon.
 DEFINITION = re.compile(
     r"^[A-Za-z_][\w:<>,&*\s\[\]]*?\b([A-Za-z_]\w*)\s*\(([^;{]*)\)\s*"
-    r"(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?\{?\s*$")
+    + QUALIFIERS
+    + r"\{?\s*$"
+)
 
-# A member declaration in a header: the same shape, ending in a semicolon. Contracts
-# live on these and the bodies live in the sibling .cpp.
+# A member's declaration in a header: the same shape, ending in a semicolon.
 DECLARATION = re.compile(
     r"^\s*(?:\[\[nodiscard\]\]\s*)?[\w:<>,&*\s\[\]]*?\b(\w+)\s*\(([^;{]*)\)\s*"
-    r"(?:const\s*)?(?:noexcept\s*)?(?:override\s*)?;\s*$")
+    + QUALIFIERS
+    + r";\s*$"
+)
 
-# A raw pointer parameter: a type, a star, a name. Smart pointers are excluded by the
-# caller, which skips any argument list naming one.
-POINTER_PARAM = re.compile(r"(?:^|,)\s*(?:const\s+)?([A-Za-z_]\w*(?:::\w+)*)\s*\*\s*(\w+)\s*(?:,|$)")
+POINTER_PARAMETER = re.compile(
+    r"(?:^|,)\s*(?:const\s+)?[A-Za-z_]\w*(?:::\w+)*\s*\*\s*(\w+)\s*(?:,|$)"
+)
 
-# Prose stating a precondition. Deliberately short: a loose set matched ordinary
-# description, and a checker that cries wolf gets ignored. "only after" counts only with
-# a call as its subject: "call this only after load()" binds the caller, while "names the
-# label only after the save" describes what the function does.
+# Prose stating a precondition. "only after" needs a call as its subject:
+# "call this only after load()" binds the caller, while "shows the label only
+# after the save" describes the function.
 PRECONDITION = re.compile(
-    r"\b(must be called|must have|must be set|must already|caller must|requires that|"
-    r"only valid|before any|has to be called|expects a|expects the|"
-    r"call(?:ed|ing)?\b[^.;]{0,30}?\bonly after)\b", re.I)
+    r"\b(must be called|must have|must be set|must already|caller must"
+    r"|requires that|only valid|before any|has to be called|expects a"
+    r"|expects the|call(?:ed|ing)?\b[^.;]{0,30}?\bonly after)\b",
+    re.IGNORECASE,
+)
 
-# A dereferencing star opens an expression; a multiplying star follows an operand.
-# "-e.vel_y * e.turbulence" matched the first draft and was reported as a dereference,
-# which is how two of this checker's first five findings turned out to be its own bugs.
+# A dereferencing star opens an expression; a multiplying one follows a value.
 STAR_OPENS = r"(?:^|[=,(\[;{}&|!?:<>+\-*/%]|\breturn\b)\s*"
 
-# Each loop the owned-element check must name ends in "// REPORT"; any other
-# finding in it, or a missing one, fails --self-test.
-FIXTURE = (pathlib.Path(__file__).resolve().parent
-           / "missing_assertions_fixture.cpp.txt")
 
-LOOK_BACK = 6
-MAX_BODY = 160
-KEYWORDS = {"if", "for", "while", "switch", "return", "else", "catch", "do", "sizeof", "assert"}
+@dataclass(frozen=True)
+class Source:
+    """One file: its lines, and the same lines with only code left."""
 
-
-def source_files(root):
-    """Every C++ source and header directly in src/, which is flat by design."""
-    return sorted(root.glob("*.cpp")) + sorted(root.glob("*.h"))
+    name: str
+    lines: tuple[str, ...]
+    code: tuple[str, ...]
 
 
-def read_lines(path):
-    return path.read_text(encoding="utf-8", errors="replace").splitlines()
+@dataclass(frozen=True)
+class OwnedElement:
+    """A loop's element reached with neither an assert nor a check."""
+
+    file: str
+    line: int
+    element: str
+    container: str
+    text: str
 
 
-def strip_comment(line):
-    """The code half of a line. A loop inside a usage example is prose, not code."""
-    cut = line.find("//")
-    return line if cut < 0 else line[:cut]
+@dataclass(frozen=True, order=True)
+class Precondition:
+    """A function whose comment asks for something its body never asserts."""
+
+    file: str
+    line: int
+    function: str
+    comment: str
 
 
-def body_range(lines, start):
-    """The half-open line range of the brace-delimited body opening at or after start."""
-    depth = 0
-    opened = False
-    for index in range(start, min(start + MAX_BODY, len(lines))):
-        code = strip_comment(lines[index])
-        depth += code.count("{") - code.count("}")
-        if "{" in code:
-            opened = True
-        if opened and depth <= 0:
-            return start, index + 1
-    return start, min(start + MAX_BODY, len(lines))
+@dataclass(frozen=True)
+class PointerParameter:
+    """A pointer parameter reached with neither an assert nor a check."""
+
+    file: str
+    line: int
+    function: str
+    parameter: str
 
 
-def body_text(lines, start, stop):
-    return "\n".join(strip_comment(lines[offset]) for offset in range(start, stop))
-
-
-def dereferences(code, name):
-    """Whether this line reaches through name, by arrow, by star, or through a member."""
-    escaped = re.escape(name)
-    return bool(
-        re.search(r"\b" + escaped + r"\s*->", code)
-        or re.search(r"\b" + escaped + r"\.\w+\s*->", code)
-        or re.search(STAR_OPENS + r"\*\s*" + escaped + r"\b", code)
-        or re.search(STAR_OPENS + r"\*\s*" + escaped + r"\.\w+", code))
-
-
-def statement_at(lines, index):
-    """The code of lines[index], joined through the line where its parentheses
-    close when it opens an assert.
-
-    The formatter wraps a long assert over several lines, and the assert names
-    its subject on a line after the one that opens it. A parenthesis inside a
-    string literal is not counted.
+def source_from(name: str, text: str) -> Source:
+    r"""Return the text as a Source of that name.
 
     Example:
-        statement_at(["assert(", "\\tcreature &&", "\\t\\"no entry\\");"], 0)
-        # -> 'assert( \\tcreature && \\t"no entry");'
-        statement_at(["creature->render(ctx);"], 0)
-        # -> 'creature->render(ctx);'
+        >>> source_from("A.cpp", "f(); // a call").code
+        ('f();          ',)
+
     """
-    code = strip_comment(lines[index])
-    if not re.match(r"\s*assert\s*\(", code):
-        return code
-    joined = code
-    last = index
-    while paren_depth(joined) > 0 and last + 1 < len(lines):
-        last += 1
-        joined += " " + strip_comment(lines[last])
-    return joined
+    return Source(
+        name, tuple(text.split("\n")), tuple(blank(text).split("\n"))
+    )
 
 
-def paren_depth(code):
-    """Open parentheses less closed ones, outside string and character
-    literals."""
-    without_literals = re.sub(
-        r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'', "", code)
-    return without_literals.count("(") - without_literals.count(")")
+def read_sources(folder: pathlib.Path) -> list[Source]:
+    """Return every .cpp then every .h directly in the folder, sorted.
 
+    Example:
+        >>> sources = read_sources(FIXTURE.parent.parent / "src")
+        >>> "Map.cpp" in [source.name for source in sources]
+        True
 
-def asserts_on(code, name):
-    return bool(re.search(r"(?<![A-Za-z_])assert\s*\([^)]*\b" + re.escape(name) + r"\b", code))
-
-
-def guards(code, name):
-    escaped = re.escape(name)
-    return bool(re.search(r"\bif\s*\(\s*!?\s*" + escaped + r"(\.\w+)?\s*(\)|&&|\|\|)", code))
-
-
-def owned_element_loops(files):
-    """Loops reaching an owned element with neither an assert nor a check."""
-    findings = []
-    for path in files:
-        lines = read_lines(path)
-        for index, line in enumerate(lines):
-            match = RANGE_FOR.search(strip_comment(line))
-            if not match:
-                continue
-            name, container = match.group(1), match.group(2).strip()
-
-            # An assert over the whole container just above the loop satisfies the rule.
-            window = "\n".join(lines[max(0, index - LOOK_BACK):index])
-            bare = container.lstrip("*").strip()
-            tail = bare.split("->")[-1].split(".")[-1]
-            if "assert" in window and (bare in window or (len(tail) > 2 and tail in window)):
-                continue
-
-            start, stop = body_range(lines, index)
-            if guards(body_text(lines, start, stop), name):
-                continue
-            for offset in range(start + 1, stop):
-                inner = statement_at(lines, offset)
-                if asserts_on(inner, name):
-                    break
-                if dereferences(inner, name):
-                    findings.append((path.name, offset + 1, name, container, inner.strip()[:78]))
-                    break
-    return findings
-
-
-def comment_block_above(lines, index):
-    """The run of // lines immediately above index, read top to bottom."""
-    said = []
-    for back in range(index - 1, max(-1, index - 24), -1):
-        stripped = lines[back].strip()
-        if not stripped.startswith("//"):
-            break
-        said.append(stripped.lstrip("/ ").rstrip())
-    return " ".join(reversed(said))
-
-
-def body_in_sibling(path, name):
-    """The body of Class::name in the .cpp beside this header.
-
-    src/ is flat and one class per file, so the header's stem is the class name.
     """
-    sibling = path.with_suffix(".cpp")
-    if not sibling.exists():
-        return None
-    lines = read_lines(sibling)
-    opener = re.compile(
-        r"^[A-Za-z_][\w:<>,&*\s\[\]]*?\b" + re.escape(path.stem) + r"::" + re.escape(name) + r"\s*\(")
-    for index, line in enumerate(lines):
-        if opener.match(line.rstrip()):
-            start, stop = body_range(lines, index)
-            return body_text(lines, start, stop)
+    paths = [*sorted(folder.glob("*.cpp")), *sorted(folder.glob("*.h"))]
+    return [
+        source_from(path.name, path.read_text(encoding="utf-8"))
+        for path in paths
+    ]
+
+
+def body_range(code: Sequence[str], start: int) -> range:
+    """Return the lines of the braced body that opens at or after start.
+
+    A body that has not closed after MAX_BODY lines is cut there.
+
+    Example:
+        >>> body_range(["void f()", "{", "}", "int x;"], 0)
+        range(0, 3)
+
+    """
+    limit = min(start + MAX_BODY, len(code))
+    depth = 0
+    is_open = False
+    for index in range(start, limit):
+        depth += code[index].count("{") - code[index].count("}")
+        is_open = is_open or "{" in code[index]
+        if is_open and depth <= 0:
+            return range(start, index + 1)
+    return range(start, limit)
+
+
+def text_of(code: Sequence[str], lines: range) -> str:
+    r"""Return those lines of the code as one text.
+
+    Example:
+        >>> text_of(["a", "b", "c"], range(1, 3))
+        'b\nc'
+
+    """
+    return "\n".join(code[index] for index in lines)
+
+
+def end_of(code: Sequence[str], index: int) -> int:
+    """Return the line after the one closing the brackets index opens.
+
+    Example:
+        >>> end_of(["f(", "a);", "g();"], 0)
+        2
+        >>> end_of(["f(", "a);", "g();"], 2)
+        3
+
+    """
+    depth = 0
+    for end in range(index, len(code)):
+        depth += code[end].count("(") - code[end].count(")")
+        if depth <= 0:
+            return end + 1
+    return len(code)
+
+
+def joined_code(code: Sequence[str], index: int) -> str:
+    """Return the line at index, joined through the one closing its brackets.
+
+    The formatter wraps a long call or declaration over several lines.
+
+    Example:
+        >>> joined_code(["f(", "a,", "b);", "g();"], 0)
+        'f( a, b);'
+        >>> joined_code(["g();", "h();"], 0)
+        'g();'
+
+    """
+    return " ".join(code[index : end_of(code, index)])
+
+
+def head_at(code: Sequence[str], index: int) -> str:
+    """Return joined_code, with qualifiers wrapped below it.
+
+    Example:
+        >>> head_at(["int size(", "int a)", "const", "{"], 0)
+        'int size( int a) const'
+        >>> head_at(["int size()", "{"], 0)
+        'int size()'
+
+    """
+    end = end_of(code, index)
+    if end < len(code) and WRAPPED_QUALIFIERS.match(code[end]):
+        end += 1
+    return " ".join(code[index:end])
+
+
+def statement_at(code: Sequence[str], index: int) -> str:
+    """Return the line at index, joined to its end when it opens an assert.
+
+    A wrapped assert names its subject after the line that opens it.
+
+    Example:
+        >>> statement_at(["assert(", "creature);"], 0)
+        'assert( creature);'
+        >>> statement_at(["draw(", "creature);"], 0)
+        'draw('
+
+    """
+    if re.match(r"\s*assert\s*\(", code[index]):
+        return joined_code(code, index)
+    return code[index]
+
+
+def is_dereferenced(code: str, name: str) -> bool:
+    """Return whether code reaches through name, or through its member.
+
+    Example:
+        >>> is_dereferenced("item->use();", "item")
+        True
+        >>> is_dereferenced("draw(*entry.owner);", "entry")
+        True
+        >>> is_dereferenced("entry.owner->use();", "entry")
+        True
+        >>> is_dereferenced("area = width * height;", "height")
+        False
+
+    """
+    word = re.escape(name)
+    arrow = rf"\b{word}(?:\.\w+)?\s*->"
+    star = rf"{STAR_OPENS}\*\s*{word}\b"
+    return bool(re.search(f"{arrow}|{star}", code))
+
+
+def is_asserted(code: str, name: str) -> bool:
+    """Return whether an assert in code names name.
+
+    Example:
+        >>> is_asserted("assert(item);", "item")
+        True
+        >>> is_asserted("static_assert(item);", "item")
+        False
+
+    """
+    word = re.escape(name)
+    return bool(re.search(rf"(?<![A-Za-z_])assert\s*\([^)]*\b{word}\b", code))
+
+
+def is_guarded(code: str, name: str) -> bool:
+    """Return whether an if in code opens by testing name, or its member.
+
+    Example:
+        >>> is_guarded("if (!item) { return; }", "item")
+        True
+        >>> is_guarded("if (item->is_new()) { return; }", "item")
+        False
+
+    """
+    word = re.escape(name)
+    return bool(
+        re.search(rf"\bif\s*\(\s*!?\s*{word}(\.\w+)?\s*(\)|&&|\|\|)", code)
+    )
+
+
+def is_container_asserted(
+    code: Sequence[str], loop: int, container: str
+) -> bool:
+    """Return whether an assert just above the loop covers its container.
+
+    Example:
+        >>> code = ["assert(all_set(items));", "for (auto& item : items)"]
+        >>> is_container_asserted(code, 1, "items")
+        True
+        >>> is_container_asserted(code, 1, "rooms")
+        False
+        >>> is_container_asserted(code, 1, "all.it")  # inside items
+        False
+        >>> is_container_asserted(["sort(items);", code[1]], 1, "items")
+        False
+
+    """
+    above = text_of(code, range(max(0, loop - LOOK_BACK), loop))
+    whole = container.lstrip("*").strip()
+    member = re.split(r"->|\.", whole)[-1]
+    # A name of one or two letters turns up inside other words.
+    is_named = whole in above or (len(member) > 2 and member in above)
+    return "assert" in above and is_named
+
+
+def first_bare_use(code: Sequence[str], body: range, name: str) -> int | None:
+    """Return the first line in body reaching through name, or None.
+
+    It is None too when an assert on name comes before that line.
+
+    Example:
+        >>> code = ["for (auto& item : items)", "{", "item->use();", "}"]
+        >>> first_bare_use(code, range(4), "item")
+        2
+        >>> code[1] = "{ assert(item);"
+        >>> first_bare_use(code, range(4), "item")
+
+    """
+    for index in body[1:]:
+        statement = statement_at(code, index)
+        if is_asserted(statement, name):
+            return None
+        if is_dereferenced(statement, name):
+            return index
     return None
 
 
-def documented_preconditions(files):
-    """Functions whose comment states a precondition and whose body asserts nothing."""
-    findings = []
-    for path in files:
-        lines = read_lines(path)
-        for index, line in enumerate(lines):
-            stripped = line.rstrip()
-            if line.lstrip().startswith("//"):
-                continue
-            declared = stripped.endswith(";")
-            match = DECLARATION.match(stripped) if declared else DEFINITION.match(stripped)
-            if not match or match.group(1) in KEYWORDS:
-                continue
-            name = match.group(1)
-
-            block = comment_block_above(lines, index)
-            if not block or not PRECONDITION.search(block):
-                continue
-
-            if declared:
-                body = body_in_sibling(path, name)
-                # No body found means it is defined elsewhere or the class does not
-                # match the filename; say nothing rather than guess.
-                if body is None or "assert" in body:
-                    continue
-            else:
-                start, stop = body_range(lines, index)
-                if "assert" in body_text(lines, start, stop) or stop - start < 3:
-                    continue
-            findings.append((path.name, index + 1, name, block[:100]))
-
-    # A contract repeated on the declaration and the definition is one defect. Keep the
-    # header's, which is the one a caller reads.
-    seen = {}
-    for filename, number, name, block in findings:
-        key = (pathlib.Path(filename).stem, name)
-        if key not in seen or filename.endswith(".h"):
-            seen[key] = (filename, number, name, block)
-    return sorted(seen.values())
-
-
-def pointer_parameters(files):
-    """Pointer parameters a function reaches through without asserting or checking."""
-    findings = []
-    for path in files:
-        lines = read_lines(path)
-        for index, line in enumerate(lines):
-            if line.lstrip().startswith("//"):
-                continue
-            match = DEFINITION.match(line.rstrip())
-            if not match or match.group(1) in KEYWORDS:
-                continue
-            name, arguments = match.group(1), match.group(2)
-            if "unique_ptr" in arguments or "shared_ptr" in arguments:
-                continue
-
-            start, stop = body_range(lines, index)
-            if stop - start < 3:
-                continue
-            body = body_text(lines, start, stop)
-
-            for _, parameter in POINTER_PARAM.findall(arguments):
-                if asserts_on(body, parameter) or guards(body, parameter):
-                    continue
-                if not any(dereferences(strip_comment(lines[offset]), parameter)
-                           for offset in range(start, stop)):
-                    continue
-                findings.append((path.name, index + 1, name, parameter))
-    return findings
-
-
-def self_test():
-    """Runs the owned-element check on the fixture and returns 0 when it names
-    exactly the lines marked REPORT, 1 otherwise.
+def owned_element_loops(sources: Iterable[Source]) -> list[OwnedElement]:
+    r"""Return each loop reaching its element with no assert and no check.
 
     Example:
-        self_test()
-        # prints "self-test: 3 of 3 loops, none missed, none extra" -> 0
+        >>> loop = "for (auto& item : items)\n{\n\titem->use();\n}"
+        >>> [found.line for found in owned_element_loops(
+        ...     [source_from("A.cpp", loop)])]
+        [3]
+        >>> checked = loop.replace("item->", "if (item) item->")
+        >>> owned_element_loops([source_from("A.cpp", checked)])
+        []
+
     """
-    lines = read_lines(FIXTURE)
-    wanted = {number for number, line in enumerate(lines, 1)
-              if line.rstrip().endswith("// REPORT")}
-    reported = {number
-                for _, number, _, _, _ in owned_element_loops([FIXTURE])}
+    found = []
+    for source in sources:
+        for index, line in enumerate(source.code):
+            if not LOOP.search(line):
+                continue
+            match = RANGE_FOR.search(joined_code(source.code, index))
+            if not match:
+                continue
+            container = match.group(2).strip()
+            if is_container_asserted(source.code, index, container):
+                continue
+            body = body_range(source.code, index)
+            for element in re.findall(r"\w+", match.group(1)):
+                if is_guarded(text_of(source.code, body), element):
+                    continue
+                use = first_bare_use(source.code, body, element)
+                if use is None:
+                    continue
+                text = source.lines[use].strip()[:78]
+                found.append(
+                    OwnedElement(
+                        source.name, use + 1, element, container, text
+                    )
+                )
+    return found
+
+
+def comment_above(lines: Sequence[str], index: int) -> str:
+    """Return the // lines directly above index as one text.
+
+    Example:
+        >>> comment_above(["// Needs a map.", "// Call once.", "f();"], 2)
+        'Needs a map. Call once.'
+        >>> comment_above(["// Far away.", "", "f();"], 2)
+        ''
+
+    """
+    said: list[str] = []
+    for line in reversed(lines[max(0, index - MAX_COMMENT) : index]):
+        if not line.strip().startswith("//"):
+            break
+        said.append(line.strip().lstrip("/ "))
+    return " ".join(reversed(said))
+
+
+def member_body(source: Source, name: str) -> str | None:
+    r"""Return the code of Class::name in Class.cpp, None when it has none.
+
+    src/ holds one class a file, so the file's stem is the class's name.
+
+    Example:
+        >>> source = source_from("Map.cpp", "void Map::load()\n{\n}\n")
+        >>> member_body(source, "load")
+        'void Map::load()\n{\n}'
+        >>> member_body(source, "save")
+
+    """
+    owner = re.escape(pathlib.PurePath(source.name).stem)
+    opener = re.compile(
+        rf"^[A-Za-z_][\w:<>,&*\s\[\]]*?\b{owner}::{re.escape(name)}\s*\("
+    )
+    for index, line in enumerate(source.code):
+        if opener.match(line):
+            return text_of(source.code, body_range(source.code, index))
+    return None
+
+
+def documented_preconditions(sources: Sequence[Source]) -> list[Precondition]:
+    r"""Return functions whose comment states a precondition nothing asserts.
+
+    A declaration whose body is not in its own .cpp is left out. A contract
+    on both the declaration and the definition is one finding, the header's.
+
+    Example:
+        >>> header = source_from(
+        ...     "Map.h", "// Must be set first.\nvoid load(int a)\n\tconst;")
+        >>> body = "// Must be set.\nvoid Map::load()\n{\n\tready();\n}"
+        >>> sources = [header, source_from("Map.cpp", body)]
+        >>> [(found.file, found.function)
+        ...     for found in documented_preconditions(sources)]
+        [('Map.h', 'load')]
+        >>> [found.file
+        ...     for found in documented_preconditions(sources[::-1])]
+        ['Map.h']
+        >>> plain = body.replace("Must be set", "Loads the level")
+        >>> documented_preconditions([source_from("Map.cpp", plain)])
+        []
+        >>> body = body.replace("ready", "assert")
+        >>> documented_preconditions([header, source_from("Map.cpp", body)])
+        []
+
+    """
+    by_name = {source.name: source for source in sources}
+    found: dict[tuple[str, str], Precondition] = {}
+    for source in sources:
+        stem = pathlib.PurePath(source.name).stem
+        for index in range(len(source.code)):
+            head = head_at(source.code, index)
+            is_declaration = head.rstrip().endswith(";")
+            shape = DECLARATION if is_declaration else DEFINITION
+            match = shape.match(head)
+            if not match:
+                continue
+            name = match.group(1)
+            comment = comment_above(source.lines, index)
+            if not PRECONDITION.search(comment):
+                continue
+            if is_declaration:
+                sibling = by_name.get(f"{stem}.cpp")
+                body = member_body(sibling, name) if sibling else None
+            else:
+                lines = body_range(source.code, index)
+                is_long = len(lines) >= LEAST_BODY
+                body = text_of(source.code, lines) if is_long else None
+            if body is None or "assert" in body:
+                continue
+            if (stem, name) not in found or source.name.endswith(".h"):
+                found[stem, name] = Precondition(
+                    source.name, index + 1, name, comment[:100]
+                )
+    return sorted(found.values())
+
+
+def pointer_parameters(sources: Iterable[Source]) -> list[PointerParameter]:
+    r"""Return pointer parameters reached with no assert and no check.
+
+    A function that also takes a smart pointer is left out. The parameters
+    may wrap.
+
+    Example:
+        >>> text = "void f(\n\tItem* item)\n{\n\titem->use();\n}"
+        >>> [found.parameter for found in pointer_parameters(
+        ...     [source_from("A.cpp", text)])]
+        ['item']
+        >>> for old, new in (("{", "{ assert(item);"),
+        ...                  ("{", "{ if (!item) { return; }"),
+        ...                  ("Item*", "std::unique_ptr<Map> map, Item*")):
+        ...     source = source_from("A.cpp", text.replace(old, new))
+        ...     print(pointer_parameters([source]))
+        []
+        []
+        []
+
+    """
+    found = []
+    for source in sources:
+        for index in range(len(source.code)):
+            match = DEFINITION.match(joined_code(source.code, index))
+            if not match:
+                continue
+            function, parameters = match.groups()
+            body = body_range(source.code, index)
+            is_smart = re.search("unique_ptr|shared_ptr", parameters)
+            if is_smart or len(body) < LEAST_BODY:
+                continue
+            text = text_of(source.code, body)
+            for parameter in POINTER_PARAMETER.findall(parameters):
+                if is_asserted(text, parameter) or is_guarded(text, parameter):
+                    continue
+                # Line by line, since a star may open one.
+                if any(
+                    is_dereferenced(source.code[inner], parameter)
+                    for inner in body
+                ):
+                    found.append(
+                        PointerParameter(
+                            source.name, index + 1, function, parameter
+                        )
+                    )
+    return found
+
+
+def self_test() -> int:
+    """Return 0 when the fixture's REPORT lines are what reports, else 1.
+
+    Example:
+        >>> self_test()
+        self-test: 6 of 6 loops, none missed, none extra
+        0
+
+    """
+    source = source_from(FIXTURE.name, FIXTURE.read_text(encoding="utf-8"))
+    wanted = {
+        number
+        for number, line in enumerate(source.lines, start=1)
+        if line.rstrip().endswith("// REPORT")
+    }
+    reported = {found.line for found in owned_element_loops([source])}
     missed = sorted(wanted - reported)
     extra = sorted(reported - wanted)
     if missed or extra:
         print(f"self-test FAILED: missed lines {missed}, extra lines {extra}")
         return 1
-    print(f"self-test: {len(reported)} of {len(wanted)} loops, "
-          "none missed, none extra")
+    print(
+        f"self-test: {len(reported)} of {len(wanted)} loops, "
+        "none missed, none extra"
+    )
     return 0
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--self-test", action="store_true",
-                        help="check the fixture's exact findings")
-    parser.add_argument("--owned", action="store_true", help="only the owned-element check")
-    parser.add_argument("--documented", action="store_true", help="only the documented-precondition check")
-    parser.add_argument("--pointers", action="store_true", help="only the pointer-parameter check")
-    parser.add_argument("--root", default="src", help="directory to read (default src)")
+def print_owned(sources: Sequence[Source]) -> None:
+    """Print the owned-element findings.
+
+    Example:
+        >>> print_owned([])
+        <BLANKLINE>
+        OWNED ELEMENT REACHED WITH NEITHER ASSERT NOR CHECK: 0
+
+    """
+    elements = owned_element_loops(sources)
+    print("\nOWNED ELEMENT REACHED WITH NEITHER ASSERT NOR CHECK:", end=" ")
+    print(len(elements))
+    for each in elements:
+        print(f"  {each.file}:{each.line}  {each.element} of {each.container}")
+        print(f"      {each.text}")
+
+
+def print_documented(sources: Sequence[Source]) -> None:
+    """Print the documented-precondition findings.
+
+    Example:
+        >>> print_documented([])
+        <BLANKLINE>
+        PRECONDITION STATED IN PROSE AND NOT ASSERTED: 0
+
+    """
+    preconditions = documented_preconditions(sources)
+    print("\nPRECONDITION STATED IN PROSE AND NOT ASSERTED:", end=" ")
+    print(len(preconditions))
+    for each in preconditions:
+        print(f"  {each.file}:{each.line}  {each.function}")
+        print(f'      "{each.comment}"')
+
+
+def print_pointers(sources: Sequence[Source]) -> None:
+    """Print the pointer-parameter findings.
+
+    Example:
+        >>> print_pointers([])
+        <BLANKLINE>
+        POINTER PARAMETER REACHED WITHOUT ASSERT OR CHECK: 0
+
+    """
+    pointers = pointer_parameters(sources)
+    print("\nPOINTER PARAMETER REACHED WITHOUT ASSERT OR CHECK:", end=" ")
+    print(len(pointers))
+    for each in pointers:
+        print(
+            f"  {each.file}:{each.line}  {each.function}  reaches through  "
+            f"{each.parameter}"
+        )
+
+
+def main() -> int:
+    """Print the checks asked for, all three when none is named.
+
+    Example:
+        >>> sys.argv = ["missing_assertions.py", "--self-test"]
+        >>> main()
+        self-test: 6 of 6 loops, none missed, none extra
+        0
+
+    """
+    parser = argparse.ArgumentParser(
+        description="Find assumptions the code makes that nothing states."
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="check the fixture's exact findings",
+    )
+    parser.add_argument(
+        "--owned", action="store_true", help="only the owned-element check"
+    )
+    parser.add_argument(
+        "--documented",
+        action="store_true",
+        help="only the documented-precondition check",
+    )
+    parser.add_argument(
+        "--pointers",
+        action="store_true",
+        help="only the pointer-parameter check",
+    )
+    parser.add_argument(
+        "--root",
+        type=pathlib.Path,
+        default=pathlib.Path("src"),
+        help="folder to read (default src)",
+    )
     arguments = parser.parse_args()
     if arguments.self_test:
         return self_test()
-
-    root = pathlib.Path(arguments.root)
-    if not root.is_dir():
-        print("no such directory: " + str(root), file=sys.stderr)
+    if not arguments.root.is_dir():
+        print(f"no such directory: {arguments.root}", file=sys.stderr)
         return 2
 
-    files = source_files(root)
-    chosen = arguments.owned or arguments.documented or arguments.pointers
-    print(f"missing assertions over {len(files)} files in {root}/")
-
-    if arguments.owned or not chosen:
-        findings = owned_element_loops(files)
-        print(f"\nOWNED ELEMENT REACHED WITH NEITHER ASSERT NOR CHECK: {len(findings)}")
-        for filename, number, name, container, text in findings:
-            print(f"  {filename}:{number}  {name} of {container}")
-            print(f"      {text}")
-
-    if arguments.documented or not chosen:
-        findings = documented_preconditions(files)
-        print(f"\nPRECONDITION STATED IN PROSE AND NOT ASSERTED: {len(findings)}")
-        for filename, number, name, block in findings:
-            print(f"  {filename}:{number}  {name}")
-            print(f"      \"{block}\"")
-
-    if arguments.pointers or not chosen:
-        findings = pointer_parameters(files)
-        print(f"\nPOINTER PARAMETER REACHED WITHOUT ASSERT OR CHECK: {len(findings)}")
-        for filename, number, name, parameter in findings:
-            print(f"  {filename}:{number}  {name}  reaches through  {parameter}")
-
+    sources = read_sources(arguments.root)
+    print(f"missing assertions over {len(sources)} files in {arguments.root}/")
+    is_all = not (
+        arguments.owned or arguments.documented or arguments.pointers
+    )
+    if arguments.owned or is_all:
+        print_owned(sources)
+    if arguments.documented or is_all:
+        print_documented(sources)
+    if arguments.pointers or is_all:
+        print_pointers(sources)
     return 0
 
 

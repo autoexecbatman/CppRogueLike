@@ -1,11 +1,12 @@
 // Fixture for pair_symmetry.py --self-test. FIXTURE_READERS in pair_symmetry.py
 // names what the disagreeing-readers check must report here: widgetSlot
 // asserted twice, once on one line and once wrapped; gadgetSlot asserted only
-// wrapped; each guarded twice and reached through by arrow.
+// wrapped; each guarded twice and reached through by arrow. The names in the
+first message are no asserts. The members of not_disagreements must not report.
 
 void assert_widget_on_one_line(Panel& panel)
 {
-	assert(panel.widgetSlot && "assert_widget_on_one_line: no widget");
+	assert(panel.widgetSlot && "assert_widget_on_one_line: no widgetSlot or gadgetSlot");
 	panel.widgetSlot->draw();
 }
 
@@ -31,7 +32,7 @@ void guard_both(Panel& panel)
 	{
 		return;
 	}
-	if (!panel.gadgetSlot)
+	if (panel.gadgetSlot == nullptr)
 	{
 		return;
 	}
@@ -48,5 +49,36 @@ void guard_both_again(Panel& panel)
 	if (panel.gadgetSlot != nullptr)
 	{
 		panel.gadgetSlot->draw();
+	}
+}
+
+// isOpen is a flag nothing reaches through, badgeSlot is checked everywhere,
+// and it is too short a name to compare sites by.
+void not_disagreements(Panel& panel, Badge* it)
+{
+	assert(panel.isOpen && it);
+	if (!panel.isOpen || it == nullptr)
+	{
+		return;
+	}
+	if (!panel.isOpen)
+	{
+		return;
+	}
+	if (!panel.badgeSlot)
+	{
+		return;
+	}
+	if (panel.badgeSlot != nullptr)
+	{
+		panel.badgeSlot->draw();
+	}
+	if (!it)
+	{
+		return;
+	}
+	if (it != nullptr)
+	{
+		it->draw();
 	}
 }

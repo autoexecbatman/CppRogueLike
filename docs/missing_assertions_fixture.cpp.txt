@@ -54,6 +54,34 @@ void wrapped_assert_with_a_parenthesis_in_its_message(const GameContext& ctx)
 	}
 }
 
+// The loop's head wraps, as an 80-column format leaves it.
+void wrapped_loop_head(const GameContext& ctx)
+{
+	for (const auto& creature :
+		 *ctx.creatures)
+	{
+		creature->render(ctx); // REPORT
+	}
+}
+
+// An element whose type is written out, with its namespace.
+void named_type(const std::vector<game::Creature*>& creatures)
+{
+	for (const game::Creature* creature : creatures)
+	{
+		creature->render(); // REPORT
+	}
+}
+
+// Each name of a binding is an element.
+void binding(const std::map<std::string, Creature*>& creatures)
+{
+	for (const auto& [name, creature] : creatures)
+	{
+		creature->render(name); // REPORT
+	}
+}
+
 // Read as the one-line form reads it: an assert naming the element counts.
 void wrapped_assert_through_the_element(const GameContext& ctx)
 {

@@ -17,6 +17,10 @@ public:
 		const std::string& directory,
 		const std::string& name) const;
 
+	// Const, with that word on the next line, so it cannot write.
+	[[nodiscard]] const std::optional<std::string>& save_warning()
+		const noexcept;
+
 	// A writer whose reader nothing declares.
 	void save_report_card(std::string& out);
 };

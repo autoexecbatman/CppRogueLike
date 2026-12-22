@@ -1,222 +1,282 @@
-"""Reports types declared in src/ that nothing in src/ reaches.
+"""Find types declared in src/ that production never uses.
 
-Three separate finds on 2026-09-30 were the same shape: a type compiled into the
-binary, carrying tests and coverage, reached by no production code. Handlers that
-no caller constructs, an event route nothing subscribes to. Each time the check
-that would have caught it was "grep for the production caller", and each time it
-was either skipped or run with too narrow a pattern.
+A type can be compiled in, carry tests and coverage, and be built by nothing
+the game runs. Each type declared with a body in a src/ header falls in one
+of four kinds:
 
-What it reports, per type, is where its name appears outside the .h/.cpp pair
-that declares it:
+    dead         nothing uses it, not even a test
+    tests only   only tests name it, so its coverage measures nothing played
+    self only    used inside its own .h and .cpp, which is encapsulation
+    reachable    another file in src/ names it
 
-  - **dead**      - nowhere in src/, and nowhere in tests/ either.
-  - **tests only** - nowhere in src/ outside its own pair, but tests use it. This
-                    is the worst case for a coverage programme, because the file
-                    looks covered and the coverage measures nothing the game runs.
-  - **self only**  - used inside its own header or .cpp and nowhere else. Often
-                    legitimate: a helper a nearby inline function needs.
+    python docs/reachability.py                    # dead and tests only
+    python docs/reachability.py --kind "self only"  # one kind
+    python docs/reachability.py --name Creature     # one type
 
-It reports; it does not gate. Deleting a type is a decision about the design, and
-a name being absent from the tree is evidence rather than a verdict - a factory
-reached only through a base pointer still has to be constructed somewhere, so it
-shows up here, but a type named only in a string or a build file does not.
+It reports and never gates: it exits 0 whatever it finds. Deleting a type is
+a design decision, and a missing name is the evidence for it.
 
-Usage:
+Example, on 2026-12-22, its one line wrapped here:
 
-    python docs/reachability.py                # every finding, worst first
-    python docs/reachability.py --kind dead    # one bucket
-    python docs/reachability.py --name Creature  # ask about one type
+    $ python docs/reachability.py --name TrapState
+      TrapState                    self only   src 0    tests 12   own pair 5
+          Trap.h
 
-Example:
+The numbers are the files naming it in src/ and in tests/, then the uses in
+its own two files. A caller other than main uses rows(source, tests), each
+from read_folder(folder).
 
-    python docs/reachability.py --name MonsterDeathHandler
-    MonsterDeathHandler          dead        src 0    tests 0    own pair 0    DeathHandler.h
+WHAT COUNTS AS A USE. Another file counts when it names the type in code, so
+a comment and an #include do not count. In the type's own files its
+declaration, its constructors and destructor and Name::member definitions are
+left out, since every type has those.
 
-    python docs/reachability.py --name TrapState
-    TrapState                    self only   src 0    tests 4    own pair 2    Trap.h
+FALSIFIED. 2026-09-30: a struct added to a header read dead, one use in that
+header made it self only, and a test naming a dead class made it tests only.
+2026-10-18: a type's constructor declaration and #include had counted as
+uses, which hid three dead types. The examples below hold each kind.
 
-Reading the first row: nothing anywhere names MonsterDeathHandler - not another
-file in src/, not a test, and not its own header beyond declaring it. The second
-is the shape that is fine: TrapState is used inside Trap.h and Trap.cpp and by
-four test files, and no other source file needs to know it exists.
-
-Falsified 2026-09-30, each bucket driven from absent to present and back, with the
-tree restored byte for byte:
-
-  - dead:       a struct added to a header and named nowhere reported "dead";
-                deleting it took it out of the report.
-  - self only:  giving that same struct one use inside its own header moved it to
-                "self only", which is how an encapsulated type is kept out of the
-                findings.
-  - tests only: a throwaway test file constructing MonsterDeathHandler moved it
-                from "dead" to "tests only". That is the case this tool exists
-                for, reproduced: until e530fbc the death tests named exactly that
-                class and no production code did.
-
-Both of the first classifier's buckets were wrong and the report was read before
-it was believed. It called 30 types dead, of which 28 were module-internal - a
-Dijkstra frontier node, PlayerController's MouseMode - because it counted a type's
-own declaration and its Name::member definitions as mentions, so a type nothing
-constructs looked as busy as one in constant use. It then called nine types "tests
-only" that production used perfectly well inside their own file. Counting uses
-rather than mentions, and asking whether production touches the type anywhere at
-all, took the findings from 39 to 2 with nothing real lost.
-
-Falsified again 2026-10-18, issue 0230. CorpseData was compiled and constructed by
-nothing, yet read "self only": its own constructor declaration and the #include in
-its own .cpp were counted as uses. Neither is one now. On the tree as it stood that
-moved exactly three rows, CorpseData, CombatStats and NPC, from "self only" to "dead",
-and changed no other; a grep found each named only in its own files and the CMake
-lists. A throwaway struct with a constructor and one use inside its own header read
-"self only", and with the use removed read "dead", so an encapsulated type still
-stays out of the findings.
-
+WHAT IT CANNOT SEE. It reads names, not types: two types with one name count
+as one, and a type only another dead type uses reads as reachable.
 """
 
 import argparse
 import pathlib
 import re
 import sys
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from cpp_text import blank
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-# A type declaration that opens a body, so a forward declaration is not counted
-# as the thing itself.
+# Worst first, which is the order the report prints in.
+KINDS = ("dead", "tests only", "self only", "reachable")
+CODE_SUFFIXES = frozenset({".h", ".cpp"})
+SUFFIXES = CODE_SUFFIXES | {".ps1", ".json"}
+
+TYPE_WORD = r"(?:class|struct|enum\s+class|enum)"
+# With its body, so a forward declaration is not one.
 DECLARATION = re.compile(
-    r"^\s*(?:class|struct|enum\s+class|enum)\s+(\w+)\s*(?:final\s*)?(?::[^;{]*)?\{",
-    re.MULTILINE,
+    rf"^\s*{TYPE_WORD}\s+(\w+)\s*(?:final\s*)?(?::[^;{{]*)?\{{", re.MULTILINE
 )
 
 
-def declared_types():
-    """Every type declared with a body in a src/ header, and the file declaring it."""
-    declared = {}
-    for header in sorted((ROOT / "src").glob("*.h")):
-        text = header.read_text(encoding="utf-8", errors="replace")
-        for name in DECLARATION.findall(text):
-            declared.setdefault(name, header)
-    return declared
+@dataclass(frozen=True)
+class File:
+    """One file: its text with only code left, and the words in it."""
+
+    text: str
+    words: frozenset[str]
 
 
-def files_naming(name, folder, skip):
-    """How many files under `folder` mention `name`, ignoring those in `skip`."""
-    word = re.compile(r"\b" + re.escape(name) + r"\b")
-    count = 0
-    for source in folder.rglob("*"):
-        if source.suffix not in {".h", ".cpp", ".ps1", ".json"}:
-            continue
-        if source in skip:
-            continue
-        if word.search(source.read_text(encoding="utf-8", errors="replace")):
-            count += 1
-    return count
+@dataclass(frozen=True)
+class Row:
+    """One type: its kind, its counts and the header declaring it."""
+
+    name: str
+    kind: str
+    source: int
+    tests: int
+    own: int
+    header: str
 
 
-def uses_in(paths, name):
-    """How many times `name` is *used* across `paths`, rather than declared.
+def file_from(name: str, text: str) -> File:
+    """Return the text as a File; C++ keeps only its code.
 
-    A type's own files always mention it: once to declare it, once per constructor or
-    destructor, once per out-of-line member definition as `Name::member`, and in the
-    #include of its own header. None is a use, and
-    counting them makes a type nothing constructs look busy. What is left is a
-    member of that type, a parameter, a construction - the mentions that mean
-    somebody needs it.
+    Example:
+        >>> sorted(file_from("A.h", "int a; // Trap").words)
+        ['a', 'int']
+        >>> sorted(file_from("a.json", '"Trap"').words)
+        ['Trap']
+
     """
-    word = re.compile(r"\b" + re.escape(name) + r"\b")
-    qualified = re.compile(r"\b" + re.escape(name) + r"\s*::")
-    declaration = re.compile(
-        r"\b(?:class|struct|enum\s+class|enum)\s+" + re.escape(name) + r"\b")
-    # A constructor or destructor declaration carries the type's name and uses nothing.
-    special_member = re.compile(
-        r"\s*(?:(?:explicit|constexpr|inline|virtual)\s+)*~?" + re.escape(name) + r"\s*\(")
-
-    used = 0
-    for path in paths:
-        if not path.exists():
-            continue
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            if line.lstrip().startswith("//"):
-                continue
-            if declaration.search(line):
-                continue
-            if special_member.match(line) or line.lstrip().startswith("#include"):
-                continue
-            hits = len(word.findall(line)) - len(qualified.findall(line))
-            used += max(hits, 0)
-    return used
+    is_code = pathlib.PurePath(name).suffix in CODE_SUFFIXES
+    code = blank(text) if is_code else text
+    return File(code, frozenset(re.findall(r"\w+", code)))
 
 
-def classify(name, header):
-    """Where a type is reached from, as one row."""
-    own = {header, header.with_suffix(".cpp")}
-    in_source = files_naming(name, ROOT / "src", own)
-    in_tests = files_naming(name, ROOT / "tests", set())
-    own_pair = uses_in(own, name)
+def read_folder(folder: pathlib.Path) -> dict[str, File]:
+    """Return every file under the folder that may name a type, by its path.
 
-    # What production does with it, wherever that happens: another file naming it,
-    # or its own module using it. A type used inside its own header and nowhere
-    # else is encapsulated, which is a design, not a defect.
-    used_by_production = in_source + own_pair
+    Example:
+        >>> "Map.h" in read_folder(ROOT / "src")
+        True
 
-    if used_by_production > 0:
-        kind = "reachable" if in_source > 0 else "self only"
-    elif in_tests > 0:
-        kind = "tests only"
-    else:
-        kind = "dead"
+    """
     return {
-        "name": name,
-        "kind": kind,
-        "source": in_source,
-        "tests": in_tests,
-        "own": own_pair,
-        "header": header.name,
+        path.relative_to(folder).as_posix(): file_from(
+            path.name, path.read_text(encoding="utf-8", errors="replace")
+        )
+        for path in sorted(folder.rglob("*"))
+        if path.suffix in SUFFIXES
     }
 
 
-def rows():
-    """One row per declared type, worst first."""
-    order = {"dead": 0, "tests only": 1, "self only": 2, "reachable": 3}
-    collected = [classify(name, header) for name, header in declared_types().items()]
-    collected.sort(key=lambda row: (order[row["kind"]], row["source"], row["name"]))
-    return collected
+def declared_types(source: Mapping[str, File]) -> dict[str, str]:
+    """Return each type declared with a body in a header, and that header.
+
+    Example:
+        >>> header = file_from("Trap.h", "struct Trap { };  class Map;")
+        >>> declared_types({"Trap.h": header})
+        {'Trap': 'Trap.h'}
+        >>> again = file_from("Web.h", "struct Trap final { };")
+        >>> declared_types({"Web.h": again, "Trap.h": header})
+        {'Trap': 'Web.h'}
+        >>> declared_types({"Trap.cpp": header})
+        {}
+
+    """
+    declared: dict[str, str] = {}
+    for path, file in source.items():
+        if path.endswith(".h"):
+            for name in DECLARATION.findall(file.text):
+                declared.setdefault(name, path)
+    return declared
 
 
-def print_row(row):
-    print("  %-28s %-11s src %-4d tests %-4d own pair %-4d %s"
-          % (row["name"], row["kind"], row["source"], row["tests"], row["own"], row["header"]))
+def uses_in(text: str, name: str) -> int:
+    r"""Return how often text uses the type rather than declares it.
+
+    Example:
+        >>> uses_in("struct Trap\n{\n\tTrap();\n};\nTrap::Trap()", "Trap")
+        0
+        >>> uses_in("Trap::~Trap()", "Trap")
+        0
+        >>> uses_in("Trap trap{ make(Trap::Kind) };", "Trap")
+        1
+
+    """
+    word = re.escape(name)
+    # A constructor or destructor, with what may stand before it.
+    special_member = (
+        rf"^\s*(?:(?:explicit|constexpr|inline|virtual)\s+)*~?{word}\s*\("
+    )
+    not_uses = re.compile(rf"\b{TYPE_WORD}\s+{word}\b|{special_member}")
+    # Name::Name( and Name::~Name( define members, so neither half is a use.
+    use = re.compile(rf"(?<!\b{word}::)(?<!\b{word}::~)\b{word}\b(?!\s*::)")
+    return sum(
+        len(use.findall(line))
+        for line in text.splitlines()
+        if not not_uses.search(line)
+    )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--kind", choices=["dead", "tests only", "self only", "reachable"], default=None,
-                        help="only this bucket")
-    parser.add_argument("--name", default=None, help="ask about one type")
+def classify(
+    name: str,
+    header: str,
+    source: Mapping[str, File],
+    tests: Mapping[str, File],
+) -> Row:
+    """Return the type's row.
+
+    Example:
+        >>> source = {"A.h": file_from("A.h", "struct A { };")}
+        >>> tests = {"ATest.cpp": file_from("ATest.cpp", "A a;")}
+        >>> classify("A", "A.h", source, {}).kind
+        'dead'
+        >>> classify("A", "A.h", source, tests).kind
+        'tests only'
+        >>> source["B.cpp"] = file_from("B.cpp", "A a;")
+        >>> classify("A", "A.h", source, tests).kind
+        'reachable'
+
+    """
+    own = (header, f"{header.removesuffix('.h')}.cpp")
+    in_source = sum(
+        name in file.words for path, file in source.items() if path not in own
+    )
+    in_tests = sum(name in file.words for file in tests.values())
+    in_own = sum(
+        uses_in(source[path].text, name) for path in own if path in source
+    )
+    if in_source:
+        kind = "reachable"
+    elif in_own:
+        kind = "self only"
+    elif in_tests:
+        kind = "tests only"
+    else:
+        kind = "dead"
+    return Row(name, kind, in_source, in_tests, in_own, header)
+
+
+def rows(source: Mapping[str, File], tests: Mapping[str, File]) -> list[Row]:
+    r"""Return one row a type, worst first.
+
+    Example:
+        >>> text = "struct A { };\nstruct B { A a; };"
+        >>> found = rows({"A.h": file_from("A.h", text)}, {})
+        >>> [(row.name, row.kind) for row in found]
+        [('B', 'dead'), ('A', 'self only')]
+
+    """
+    found = [
+        classify(name, header, source, tests)
+        for name, header in declared_types(source).items()
+    ]
+    return sorted(
+        found, key=lambda row: (KINDS.index(row.kind), row.source, row.name)
+    )
+
+
+def row_text(row: Row) -> str:
+    """Return the row as the report prints it.
+
+    Example:
+        >>> row_text(Row("Trap", "dead", 0, 0, 0, "Trap.h")).split()
+        ['Trap', 'dead', 'src', '0', 'tests', '0', 'own', 'pair', '0', \
+'Trap.h']
+
+    """
+    return (
+        f"  {row.name:<28} {row.kind:<11} src {row.source:<4} "
+        f"tests {row.tests:<4} own pair {row.own:<4} {row.header}"
+    )
+
+
+def main() -> int:
+    """Print the rows asked for and return 0.
+
+    Example:
+        >>> sys.argv = ["reachability.py", "--name", "NoSuchType"]
+        >>> main()
+        no type named NoSuchType is declared with a body in src/
+        0
+
+    """
+    parser = argparse.ArgumentParser(
+        description="Find types in src/ that production never uses."
+    )
+    parser.add_argument("--kind", choices=KINDS, help="only this kind")
+    parser.add_argument("--name", help="ask about one type")
     arguments = parser.parse_args()
-
-    collected = rows()
+    collected = rows(read_folder(ROOT / "src"), read_folder(ROOT / "tests"))
 
     if arguments.name is not None:
-        matching = [row for row in collected if row["name"] == arguments.name]
-        if not matching:
-            print("no type named %s is declared with a body in src/" % arguments.name)
-            return 0
-        for row in matching:
-            print_row(row)
+        named = [row for row in collected if row.name == arguments.name]
+        for row in named:
+            print(row_text(row))
+        if not named:
+            print(
+                f"no type named {arguments.name} is declared with a body in "
+                "src/"
+            )
         return 0
 
-    shown = [row for row in collected if arguments.kind is None or row["kind"] == arguments.kind]
-    for row in shown:
-        if arguments.kind is None and row["kind"] in {"reachable", "self only"}:
-            continue
-        print_row(row)
-
-    dead = sum(1 for row in collected if row["kind"] == "dead")
-    tests_only = sum(1 for row in collected if row["kind"] == "tests only")
-    print()
-    contained = sum(1 for row in collected if row["kind"] == "self only")
-    print("%d types declared in src/ headers: %d reached by nothing, %d reached only by tests,"
-          " %d used only inside their own file" % (len(collected), dead, tests_only, contained))
+    shown = {arguments.kind} if arguments.kind else {"dead", "tests only"}
+    for row in collected:
+        if row.kind in shown:
+            print(row_text(row))
+    kinds = [row.kind for row in collected]
+    print(
+        f"\n{len(collected)} types declared in src/ headers: "
+        f"{kinds.count('dead')} reached by nothing, "
+        f"{kinds.count('tests only')} reached only by tests, "
+        f"{kinds.count('self only')} used only inside their own file"
+    )
     return 0
 
 
