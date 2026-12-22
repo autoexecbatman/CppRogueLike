@@ -1,7 +1,7 @@
 """Draw the 64px dungeon atlas, assets/Objects/Dungeon.png, from scratch.
 
 Needs numpy, scipy and Pillow. The seed is fixed, so a rerun writes the same
-pixels:
+pixels. Run it from any folder; it takes no arguments:
 
     python tools/dungeon/generate.py
     # -> assets/Objects/Dungeon.png, 2048 by 2496: 32 columns, 39 rows
@@ -16,14 +16,22 @@ The layout the game reads, kept in src/DungeonSheet.cpp:
   west 1) and one column per wave frame, 16 frames;
 - columns 16-31 and rows 23-38: the other quarters of the 128px wave, so four
   neighbouring cells join into one continuous surface.
+
+Walls and floors draw their noise from one stream, so one added or moved
+changes all the stone drawn after it.
 """
 
+from itertools import pairwise
 from math import tau
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 from PIL import Image
 from scipy.ndimage import gaussian_filter
+
+type Array = npt.NDArray[np.floating[Any]]
 
 CELL_PIXELS = 64
 ATLAS_COLUMNS = 32
@@ -35,7 +43,7 @@ CORRIDOR_ROW = 6
 WATER_FIRST_ROW = 7
 SHORELINE_MASKS = 16
 WAVE_FRAMES = 16
-SHEET_PATH = Path("assets/Objects/Dungeon.png")
+SHEET_PATH = Path(__file__).resolve().parents[2] / "assets/Objects/Dungeon.png"
 
 # Pixel centres of one cell, by row and by column.
 PIXEL_Y, PIXEL_X = np.mgrid[:CELL_PIXELS, :CELL_PIXELS] + 0.5
@@ -48,21 +56,32 @@ WALL_MASK_ROWS = [
 ]
 
 
-def smooth_noise(rng: np.random.Generator, radius: float) -> np.ndarray:
-    """Unit-variance noise blurred by radius, wrapping at the cell edges.
+def smooth_noise(rng: np.random.Generator, radius: float) -> Array:
+    """Return noise blurred by a radius, wrapping at the cell's edges.
+
+    Its values have a standard deviation of 1.
 
     Example:
-        smooth_noise(rng, 2).shape   # -> (64, 64)
+        >>> noise = smooth_noise(np.random.default_rng(1), 2)
+        >>> noise.shape, round(float(noise.std()), 6)
+        ((64, 64), 1.0)
+
     """
-    field = gaussian_filter(rng.normal(size=PIXEL_X.shape), radius, mode="wrap")
-    return field / field.std()
+    field: Array = gaussian_filter(
+        rng.normal(size=PIXEL_X.shape), radius, mode="wrap"
+    )
+    scaled: Array = field / field.std()
+    return scaled
 
 
-def to_image(colour: np.ndarray) -> Image.Image:
-    """A 64 by 64 RGB image from float channels, clipped to 0-255.
+def to_image(colour: Array) -> Image.Image:
+    """Return float channels as an RGB image, clipped to 0-255.
 
     Example:
-        to_image(np.zeros((64, 64, 3))).size   # -> (64, 64)
+        >>> cell = to_image(np.full((64, 64, 3), [300.0, 90.6, -5.0]))
+        >>> cell.size, cell.getpixel((0, 0))
+        ((64, 64), (255, 90, 0))
+
     """
     return Image.fromarray(np.clip(colour, 0, 255).astype("uint8"))
 
@@ -72,14 +91,21 @@ def stone(
     course_edges: list[int],
     block_width: int,
     base_light: int,
-) -> np.ndarray:
-    """Float RGB of stone blocks laid in courses, lit from above and left.
-
-    course_edges are the pixel rows between courses; each course is cut into
-    blocks about block_width wide. Joints are chipped and pits are shallow.
+) -> Array:
+    """Return the RGB of courses of stone, lit from above and the left.
 
     Example:
-        stone(rng, [0, 32, 64], 32, 91).shape   # -> (64, 64, 3)
+        >>> rng = np.random.default_rng(1)
+        >>> dark, light = (stone(rng, [0, 64], 32, base) for base in (40, 120))
+        >>> dark.shape, bool(dark.mean() < light.mean())
+        ((64, 64, 3), True)
+
+    Args:
+        rng: the source of the noise.
+        course_edges: the pixel rows between courses, from 0 to 64.
+        block_width: about how wide each block is, in pixels.
+        base_light: the brightness before noise and shading, 0-255.
+
     """
     grain = smooth_noise(rng, 0.4)
     veins = smooth_noise(rng, 2)
@@ -88,7 +114,7 @@ def stone(
     warped_y = PIXEL_Y + 0.32 * smooth_noise(rng, 1.3) + 0.17 * grain
     joint_distance = np.full_like(PIXEL_X, 100)
     tone = np.zeros_like(PIXEL_X)
-    for top, bottom in zip(course_edges, course_edges[1:]):
+    for top, bottom in pairwise(course_edges):
         block_count = max(1, round(CELL_PIXELS / block_width))
         block_edges = (
             [0]
@@ -98,7 +124,7 @@ def stone(
             ]
             + [CELL_PIXELS]
         )
-        for left, right in zip(block_edges, block_edges[1:]):
+        for left, right in pairwise(block_edges):
             distance_x = np.minimum(warped_x - left, right - warped_x)
             distance_y = np.minimum(warped_y - top, bottom - warped_y)
             in_block = (
@@ -132,7 +158,8 @@ def stone(
     )
     light *= 0.43 + 0.57 * np.clip(joint_distance + 0.1, 0, 1)
     moss = np.clip(drift + veins * 0.5 - 1.45, 0, 1)
-    return light[..., None] * [1.04, 1, 0.93] + moss[..., None] * [-16, 4, -9]
+    warm: Array = light[..., None] * [1.04, 1, 0.93]
+    return warm + moss[..., None] * [-16, 4, -9]
 
 
 def floor(
@@ -141,13 +168,20 @@ def floor(
     edge_row: int,
     is_corridor: bool,
 ) -> Image.Image:
-    """A floor cell, darkened towards the edges its position borders.
-
-    edge_col and edge_row are 0, 1 or 2: the west, middle or east column and
-    the north, middle or south row of a room; 1 and 1 is open floor.
+    """Return a floor cell, darkened towards the room edges it touches.
 
     Example:
-        floor(rng, 1, 1, False).size   # -> (64, 64), open room floor
+        >>> west = floor(np.random.default_rng(1), 0, 1, False).convert("L")
+        >>> edge, middle = west.crop((0, 0, 8, 64)), west.crop((28, 0, 36, 64))
+        >>> bool(np.mean(edge) < np.mean(middle))
+        True
+
+    Args:
+        rng: the source of the noise.
+        edge_col: 0 at the room's west wall, 2 at its east wall, or 1.
+        edge_row: 0 at the room's north wall, 2 at its south wall, or 1.
+        is_corridor: whether to lay the corridor's smaller, darker blocks.
+
     """
     split = int(rng.integers(26, 39))
     colour = stone(
@@ -167,17 +201,30 @@ def floor(
             edge_distance,
             PIXEL_Y if edge_row == 0 else CELL_PIXELS - PIXEL_Y,
         )
-    return to_image(colour * (1 - 0.49 * np.exp(-edge_distance / 9))[..., None])
+    return to_image(
+        colour * (1 - 0.49 * np.exp(-edge_distance / 9))[..., None]
+    )
 
 
 def wall(rng: np.random.Generator, mask: int) -> Image.Image:
-    """A wall cell for a junction mask: north 8, east 4, south 2, west 1.
+    """Return the wall cell for a junction mask.
 
-    Capstones extend only towards connected neighbours. The cap is projected
-    down to expose three recessed courses on the south face.
+    Capstones extend only towards connected neighbours. Without one to the
+    south the cap stops short and shows the wall's face.
 
     Example:
-        wall(rng, 15).size   # -> (64, 64), the four-way junction
+        >>> joined, ending = (
+        ...     wall(np.random.default_rng(1), mask).convert("L")
+        ...     for mask in (15, 8)
+        ... )
+        >>> foot = (0, 56, 64, 64)
+        >>> bool(np.mean(ending.crop(foot)) < np.mean(joined.crop(foot)))
+        True
+
+    Args:
+        rng: the source of the noise.
+        mask: the neighbours that are wall: north 8, east 4, south 2, west 1.
+
     """
     top = 0 if mask & 8 else 4
     bottom = CELL_PIXELS if mask & 2 else 25
@@ -210,15 +257,23 @@ def wall(rng: np.random.Generator, mask: int) -> Image.Image:
     return to_image(cell)
 
 
-def water(mask: int, phase: float, quarter_x: int, quarter_y: int) -> Image.Image:
-    """One quarter of a water cell at a wave phase, with shore where mask lacks.
-
-    mask has a bit set for each neighbour that is water: north 8, east 4,
-    south 2, west 1. quarter_x and quarter_y pick the quarter of the 128px
-    wave, which is a torus, so the slopes stay continuous across all four.
+def water(
+    mask: int, phase: float, quarter_x: int, quarter_y: int
+) -> Image.Image:
+    """Return a water cell, with a shore wherever no water joins it.
 
     Example:
-        water(0, 0.0, 0, 0).size   # -> (64, 64), a pool with shore all round
+        >>> water(7, 0.0, 0, 0).getpixel((32, 0))  # shore to the north
+        (42, 43, 37)
+        >>> water(15, 0.0, 0, 0).getpixel((32, 0)) == (42, 43, 37)
+        False
+
+    Args:
+        mask: the neighbours that are water: north 8, east 4, south 2, west 1.
+        phase: how far the wave has moved, in radians.
+        quarter_x: the left or right half of the 128px wave, 0 or 1.
+        quarter_y: the top or bottom half of it, 0 or 1.
+
     """
     angle_x = (PIXEL_X + quarter_x * CELL_PIXELS) * tau / 128
     angle_y = (PIXEL_Y + quarter_y * CELL_PIXELS) * tau / 128
@@ -242,7 +297,9 @@ def water(mask: int, phase: float, quarter_x: int, quarter_y: int) -> Image.Imag
         1.12,
     ]
     colour += np.clip((ripple - 1.29) * 2.1, 0, 1)[..., None] * [47, 65, 64]
-    colour += np.clip((np.cos(2 * wave + phase) - 0.84) * 5, 0, 1)[..., None] * [
+    colour += np.clip((np.cos(2 * wave + phase) - 0.84) * 5, 0, 1)[
+        ..., None
+    ] * [
         4,
         9,
         11,
@@ -267,14 +324,24 @@ def put(atlas: Image.Image, col: int, row: int, sprite: Image.Image) -> None:
     """Paste a cell into the atlas at a column and row.
 
     Example:
-        put(atlas, 0, 6, floor(rng, 1, 1, True))   # the first corridor cell
+        >>> atlas = Image.new("RGB", (128, 128))
+        >>> put(atlas, 1, 0, Image.new("RGB", (64, 64), (9, 9, 9)))
+        >>> atlas.getbbox()
+        (64, 0, 128, 64)
+
     """
     atlas.paste(sprite, (col * CELL_PIXELS, row * CELL_PIXELS))
 
 
-def main() -> None:
-    """Draw every cell in the order the seed was tuned for, and save."""
-    root = Path(__file__).resolve().parents[2]
+def draw_atlas() -> Image.Image:
+    """Draw every cell, in the order the seed was tuned for.
+
+    Example:
+        >>> with Image.open(SHEET_PATH) as sheet:
+        ...     draw_atlas().tobytes() == sheet.tobytes()
+        True
+
+    """
     rng = np.random.default_rng(SEED)
     atlas = Image.new(
         "RGBA", (ATLAS_COLUMNS * CELL_PIXELS, ATLAS_ROWS * CELL_PIXELS)
@@ -284,7 +351,8 @@ def main() -> None:
             put(atlas, col, row, wall(rng, mask))
     for row in range(3):
         for col in range(3 * FLOOR_SETS):
-            put(atlas, col, FLOOR_FIRST_ROW + row, floor(rng, col % 3, row, False))
+            cell = floor(rng, col % 3, row, False)
+            put(atlas, col, FLOOR_FIRST_ROW + row, cell)
     for frame in range(WAVE_FRAMES):
         put(atlas, frame, CORRIDOR_ROW, floor(rng, 1, 1, True))
         phase = tau * frame / WAVE_FRAMES
@@ -297,7 +365,17 @@ def main() -> None:
                         WATER_FIRST_ROW + mask + quarter_y * SHORELINE_MASKS,
                         water(mask, phase, quarter_x, quarter_y),
                     )
-    atlas.save(root / SHEET_PATH)
+    return atlas
+
+
+def main() -> None:
+    """Draw the sheet and save it over the one the game loads.
+
+    Example:
+        main()  # -> assets/Objects/Dungeon.png, 2048 by 2496 pixels
+
+    """
+    draw_atlas().save(SHEET_PATH)
 
 
 if __name__ == "__main__":

@@ -127,32 +127,65 @@ class Stance:
 
     @property
     def phase(self) -> float:
-        """Angle through the walk, in radians; pose 1 starts at zero."""
+        """Angle through the walk, in radians; pose 1 starts at zero.
+
+        Example:
+            Stance(1).phase            # -> 0.0
+            round(Stance(3).phase, 4)  # -> 1.5708, a quarter of the walk
+
+        """
         return (self.pose - 1) * tau / WALK_POSES
 
     @property
     def stride(self) -> float:
-        """How far the legs are apart, from -1 to 1; zero when standing."""
+        """How far the legs are apart, from -1 to 1; zero when standing.
+
+        Example:
+            Stance(0).stride            # -> 0
+            round(Stance(7).stride, 6)  # -> -1.0, the other leg leads
+
+        """
         return sin(self.phase) if self.pose else 0
 
     @property
     def bounce(self) -> float:
-        """How far the body has dipped below its standing height."""
+        """How far the body has dipped below its standing height.
+
+        Example:
+            Stance(0).bounce            # -> 0.0
+            round(Stance(3).bounce, 6)  # -> 1.6
+
+        """
         return abs(self.stride) * 1.6
 
     @property
     def hip(self) -> float:
-        """Height of the hips."""
+        """Height of the hips.
+
+        Example:
+            round(Stance(3).hip, 6)  # -> 25.4
+
+        """
         return 27 - self.bounce
 
     @property
     def shoulder(self) -> float:
-        """Height of the shoulders."""
+        """Height of the shoulders.
+
+        Example:
+            round(Stance(3).shoulder, 6)  # -> 41.4
+
+        """
         return self.hip + 16
 
     @property
     def head(self) -> float:
-        """Height of the middle of the head."""
+        """Height of the middle of the head.
+
+        Example:
+            round(Stance(3).head, 6)  # -> 49.4
+
+        """
         return self.shoulder + 8
 
     def hand(self, side: int) -> Vector:
@@ -217,7 +250,12 @@ class Model:
     """
 
     def __init__(self) -> None:
-        """Start with no shapes."""
+        """Start with no shapes.
+
+        Example:
+            Model().vertices, Model().faces  # -> ([], [])
+
+        """
         self.vertices: list[Vector] = []
         self.faces: list[tuple[int, ...]] = []
         self.colors: list[str] = []
