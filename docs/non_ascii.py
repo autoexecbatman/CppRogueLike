@@ -12,11 +12,13 @@ It exits 1 on any hit and 0 on none. A file that is not UTF-8 is a hit. It
 reads the files SCANNED names: the game's source, the tables in src/json/,
 the tests with their scripts and plans, the scripts in docs/, and data/.
 
-Example, on a file holding an em dash in a comment:
+Example, on this script's own fixture:
 
-    $ python docs/non_ascii.py --file Thing.cpp
-    Thing.cpp:12:30  U+2014  EM DASH
-    1 character above 127 in 1 file
+    $ python docs/non_ascii.py --file docs/non_ascii_fixture.cpp.txt
+    docs/non_ascii_fixture.cpp.txt:1:1  U+FEFF  ZERO WIDTH NO-BREAK SPACE
+    docs/non_ascii_fixture.cpp.txt:3:15  U+2014  EM DASH
+    docs/non_ascii_fixture.cpp.txt:4:24  U+2192  RIGHTWARDS ARROW
+    3 characters above 127 in 1 file
 
 A caller other than main uses hits_in(text), or file_report(path) for the
 lines to print about one file. scanned_files() lists the project's files.

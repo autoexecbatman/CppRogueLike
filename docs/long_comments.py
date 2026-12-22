@@ -1,260 +1,247 @@
-"""Finds comments inside function bodies that run to three lines or more.
+"""Find comments inside function bodies that run to three lines or more.
 
-The owner's rule, 2026-10-18: "In function comments should be limited to 1-2 lines max with
-a strong preference for short one liners." A header block above a function and a file's
-opening block may be longer; only a comment inside a body is held to two lines.
+The house rule is one or two lines for a comment inside a body. A block above
+a function and a file's opening block may be longer, and are not reported.
 
-    python docs/long_comments.py                    # per file, worst first, then the total
-    python docs/long_comments.py --list             # every run as file:line, with its length
-    python docs/long_comments.py --file other.cpp   # read that file instead of src/
-    python docs/long_comments.py --compare          # runs a brace-depth count would add, and why
-    python docs/long_comments.py --self-test        # the fixture must give exactly its runs
+    python docs/long_comments.py                    # per file, worst first
+    python docs/long_comments.py --list             # every run as file:line
+    python docs/long_comments.py --file Thing.cpp   # that file, not src/
+    python docs/long_comments.py --self-test        # the fixture's exact runs
 
-It exits 1 when it finds a run and 0 when it finds none. It reports and does not gate; whether
-it gates is the owner's call once the count is 0.
+It exits 1 when it finds a run and 0 when it finds none.
 
-Example, on a file holding one long block in a body:
+Example, on this script's own fixture:
 
-    $ python docs/long_comments.py --list --file fixture.cpp
-    fixture.cpp:16  3 lines
-    1 run in 1 file
+    $ python docs/long_comments.py --file docs/long_comments_fixture.cpp.txt
+      11  long_comments_fixture.cpp.txt
+    11 runs in 1 file
 
-HOW A BODY IS TOLD FROM A SCOPE. Brace depth alone cannot do it: a block above a function in
-a namespace is at depth 1, and so is a block inside a file-scope function. So each `{` is
-classified by the code before it, back to the last `;` or the last body or scope brace, with
-strings and comments blanked first so that a brace inside "..." moves nothing:
+With --list, that file's first run prints as:
 
-    ) then qualifiers (const, noexcept, override, final,
-      mutable, -> type, requires ...)                   a function body, or a lambda's
-    ) : initializer list, ending in } or )              a constructor body
-    ] alone, as in [&] {                                a lambda body
-    anything else                                       not a body: a namespace, a class,
-                                                        = { or x{ 0 }
+    long_comments_fixture.cpp.txt:16  3 lines
 
-A brace that is not a body does not end the statement, so `Widget() : count{ 1 } {` still
-reads as a constructor. A `//` line is in a body when any brace around it is a body, so a
-lambda, a case block or an initializer inside a function counts. A run is consecutive lines
-that hold only a `//` comment; a code line, a blank line or a trailing comment ends it.
+A caller other than main uses long_runs(text). in_body_lines(text) says which
+lines sit in a body, and opens_body(statement) judges one brace.
 
-FALSIFIED, 2026-10-18, against docs/long_comments_fixture.cpp.txt, which --self-test runs
-after any change to the classifier. It holds 11 runs that must report and 9 that must not.
-Report: a free function, a body after strings holding braces, an inline member, a
-constructor after an initializer list, a namespace-scope lambda with and without a parameter
-list, a lambda in a function, a case block, a lambda passed as a call argument, an
-initializer inside a body, and a [&] lambda. Silent: a file opening block, a namespace
-header block, a class header block, class-body blocks above a member, a `= default` and a
-`= 0`, a file-scope initializer and the comment inside it, and a /* */ block. Each rule was
-then broken one at a time in a copy, and --self-test failed every time:
+HOW A BODY IS TOLD FROM A SCOPE. Each `{` is judged by the code before it,
+back to the last `;` or body brace, with literals and comments blanked:
 
-    ) qualifiers not a body              8 of 11 missed
-    ) : initializer list not a body      the constructor body missed
-    ] alone not a body                   the namespace-scope [] lambda missed
-    a non-body brace ends the statement  the constructor body missed
-    every brace a body                   7 silent blocks reported
-    strings not blanked                  6 silent blocks reported
-    only the innermost brace decides     the case block and the initializer in a body missed
+    ) then qualifiers such as const or -> type      a function's or lambda's
+    ) : initializers, ending in } or )              a constructor's body
+    ] alone, as in [&] {                            a lambda's body
+    anything else                                   a namespace, a class or
+                                                    an initializer
 
-A separate scope rule for namespace, class and enum was written first and removed: breaking
-it changed nothing, because none of those tails ends in `)` or `]`.
+A brace that is not a body's does not end the statement, so
+`Widget() : count{ 1 } {` still reads as a constructor. A run is consecutive
+lines holding only a // comment; a code line or a blank line ends it.
 
-WHAT IT CANNOT DO. It reads text, not a parse tree. A macro that expands to a brace, or a
-function whose `)` and `{` are separated by something it does not know as a qualifier, is
-misread; the qualifier list is the place to extend. A comment that should be one line but is
-two is not its business.
+FALSIFIED, 2026-10-18, against docs/long_comments_fixture.cpp.txt, which
+marks each run that must report and each block that must not. Each rule above
+was broken in a copy, and --self-test failed every time. A separate rule for
+namespace, class and enum was tried and removed: breaking it changed nothing.
+
+WHAT IT CANNOT SEE. It reads text, not a parse tree. A macro that expands to
+a brace is misread, and so is a function with a qualifier missing from
+QUALIFIERS.
 """
 
 import argparse
 import pathlib
 import re
 import sys
+from dataclasses import dataclass
 
-from cpp_text import blank_literals
+from cpp_text import blank
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "src"
+DOCS = pathlib.Path(__file__).resolve().parent
+ROOT = DOCS.parent
 LONGEST_ALLOWED = 2
 
-# The fixture's REPORT lines; every other run in it, or a missing one, fails --self-test.
-FIXTURE = pathlib.Path(__file__).resolve().parent / "long_comments_fixture.cpp.txt"
-FIXTURE_RUNS = (16, 21, 50, 58, 69, 77, 99, 108, 120, 128, 136)
+# The first line of each run marked REPORT in the fixture.
+FIXTURE = DOCS / "long_comments_fixture.cpp.txt"
+FIXTURE_RUNS = frozenset({16, 21, 50, 58, 69, 77, 99, 108, 120, 128, 136})
 
-QUALIFIERS = r"(?:\s*(?:const|noexcept(?:\s*\([^()]*\))?|override|final|mutable|&&|&|->\s*[\w:<>,\s*&]+|requires\b.*))*\s*$"
+QUALIFIERS = (
+    r"(?:\s*(?:const|noexcept(?:\s*\([^()]*\))?|override|final|mutable"
+    r"|&&|&|->\s*[\w:<>,\s*&]+|requires\b.*))*\s*$"
+)
 FUNCTION_TAIL = re.compile(r"\)" + QUALIFIERS)
 CONSTRUCTOR_TAIL = re.compile(r"\)\s*(?:noexcept\s*)?:\s*[A-Za-z_]")
 LAMBDA_TAIL = re.compile(r"\]\s*$")
 
 
-def classify(statement):
-    """Says what the brace after this statement opens: "body", or "other" for a namespace,
-    a class or an initializer, none of which is a body.
+@dataclass(frozen=True)
+class Run:
+    """Consecutive comment lines: the first line's number, and how many."""
+
+    line: int
+    length: int
+
+
+def opens_body(statement: str) -> bool:
+    """Return whether a brace after statement opens a function's body.
 
     Example:
-        classify("int f(int x) const")  # -> "body"
-        classify("namespace fixture")   # -> "other"
-        classify("std::array t =")      # -> "other"
+        >>> opens_body("int f(int x) const")
+        True
+        >>> opens_body("Widget() : count{ 1 }")
+        True
+        >>> opens_body("namespace fixture")
+        False
+
     """
     tail = statement.strip()
-    # In an initializer list a brace after a member's name is that member's; the body follows
-    # the last initializer's closing } or ).
+    # A brace after `count` is that member's; one after `count{ 1 }` is not.
     if CONSTRUCTOR_TAIL.search(tail) and tail.endswith(("}", ")")):
-        return "body"
-    if FUNCTION_TAIL.search(tail) or LAMBDA_TAIL.search(tail):
-        return "body"
-    return "other"
+        return True
+    return bool(FUNCTION_TAIL.search(tail) or LAMBDA_TAIL.search(tail))
 
 
-def in_body_lines(text):
-    """Returns the set of line numbers, counted from 1, that sit inside a function body.
+def in_body_lines(text: str) -> set[int]:
+    r"""Return the lines, counted from 1, that start inside a function body.
 
     Example:
-        in_body_lines("int f()\\n{\\n\\treturn 0;\\n}\\n")  # -> {3}, the line inside the braces
+        >>> in_body_lines("int f()\n{\n\treturn 0;\n}\n")  # the } line too
+        {3, 4}
+        >>> in_body_lines("struct A\n{\n\tint a;\n};\n")
+        set()
+        >>> in_body_lines("void f()\nrequires A\n&& B\n{\n}\n")
+        {5}
+        >>> in_body_lines("void f() requires A;\nstruct B\n{\n};\n")
+        set()
+
     """
-    code = blank_literals(text)
-    # Comments are removed from what classifies a brace, so a // { cannot open one.
-    code = re.sub(r"//[^\n]*", "", code)
     inside = set()
-    stack = []
-    statement = []
+    # Whether each open brace is a body's.
+    bodies: list[bool] = []
+    statement: list[str] = []
     line = 1
-    for char in code:
-        if char == "\n":
-            if any(kind == "body" for kind in stack):
-                inside.add(line + 1)
+    for character in blank(text):
+        if character == "\n":
             line += 1
-            statement.append(" ")
-            continue
-        if char == "{":
-            kind = classify("".join(statement))
-            stack.append(kind)
-            # A body ends the statement; any other brace is part of it, as x{ 0 } is.
-            if kind == "body":
-                statement = []
-            else:
-                statement.append("{")
-        elif char == "}":
-            kind = stack.pop() if stack else "other"
-            if kind == "body":
-                statement = []
-            else:
-                statement.append("}")
-        elif char == ";":
-            statement = []
+            if any(bodies):
+                inside.add(line)
+        ends_statement = character == ";"
+        if character == "{":
+            ends_statement = opens_body("".join(statement))
+            bodies.append(ends_statement)
+        elif character == "}" and bodies:
+            ends_statement = bodies.pop()
+        # Any other brace is part of the statement, as x{ 0 } is.
+        if ends_statement:
+            statement.clear()
         else:
-            statement.append(char)
+            # On one line, so a pattern's dot reaches across breaks.
+            statement.append(" " if character == "\n" else character)
     return inside
 
 
-def long_runs(text):
-    """Returns (first line, length) for every run of three or more // lines in a body.
+def long_runs(text: str) -> list[Run]:
+    r"""Return every run of comment lines in a body past LONGEST_ALLOWED.
 
     Example:
-        long_runs(fixture_text)  # -> [(16, 3), (21, 3), ...]
+        >>> long_runs("void f()\n{\n\t// a\n\t// b\n\t// c\n}\n")
+        [Run(line=3, length=3)]
+        >>> long_runs("// a\n// b\n// c\nvoid f()\n{\n\t// d\n}\n")
+        []
+
     """
-    body = in_body_lines(text)
+    inside = in_body_lines(text)
     runs = []
-    start = None
-    count = 0
-    for number, line in enumerate(text.splitlines() + [""], 1):
-        if line.strip().startswith("//") and number in body:
-            if start is None:
-                start = number
-            count += 1
+    length = 0
+    # The empty line at the end closes a run on the last line.
+    for number, line in enumerate([*text.splitlines(), ""], start=1):
+        if line.strip().startswith("//") and number in inside:
+            length += 1
             continue
-        if start is not None and count > LONGEST_ALLOWED:
-            runs.append((start, count))
-        start = None
-        count = 0
+        if length > LONGEST_ALLOWED:
+            runs.append(Run(number - length, length))
+        length = 0
     return runs
 
 
-def depth_runs(text):
-    """Returns (first line, length) for every run of three or more // lines at brace depth 1 or
-    more, the count this script replaces, so --compare can show what it rejects.
+def source_files() -> list[pathlib.Path]:
+    """Return every .cpp and .h file directly in src/, sorted.
 
     Example:
-        depth_runs("namespace n\\n{\\n// a\\n// b\\n// c\\nint f();\\n}\\n")  # -> [(3, 3)]
+        >>> ROOT / "src" / "Map.cpp" in source_files()
+        True
+
     """
-    code = re.sub(r"//[^\n]*", "", blank_literals(text))
-    depth_at = {}
-    depth = 0
-    line = 1
-    for char in code:
-        if char == "\n":
-            line += 1
-            depth_at[line] = depth
-        elif char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-    runs = []
-    start = None
-    count = 0
-    for number, source_line in enumerate(text.splitlines() + [""], 1):
-        if source_line.strip().startswith("//") and depth_at.get(number, 0) >= 1:
-            if start is None:
-                start = number
-            count += 1
-            continue
-        if start is not None and count > LONGEST_ALLOWED:
-            runs.append((start, count))
-        start = None
-        count = 0
-    return runs
+    source = ROOT / "src"
+    return sorted([*source.glob("*.cpp"), *source.glob("*.h")])
 
 
-def self_test():
-    """Runs the fixture and returns 0 when it reports exactly FIXTURE_RUNS, 1 otherwise.
+def self_test() -> int:
+    """Return 0 when the fixture gives exactly FIXTURE_RUNS, else 1.
 
     Example:
-        self_test()  # prints "self-test: 11 of 11 runs, none missed, none extra" -> 0
+        >>> self_test()
+        self-test: 11 of 11 runs, none missed, none extra
+        0
+
     """
-    reported = {start for start, _ in long_runs(FIXTURE.read_text(encoding="utf-8"))}
-    missed = sorted(set(FIXTURE_RUNS) - reported)
-    extra = sorted(reported - set(FIXTURE_RUNS))
+    runs = long_runs(FIXTURE.read_text(encoding="utf-8"))
+    reported = {run.line for run in runs}
+    missed = sorted(FIXTURE_RUNS - reported)
+    extra = sorted(reported - FIXTURE_RUNS)
     if missed or extra:
         print(f"self-test FAILED: missed {missed}, extra {extra}")
         return 1
-    print(f"self-test: {len(reported)} of {len(FIXTURE_RUNS)} runs, none missed, none extra")
+    count = len(FIXTURE_RUNS)
+    print(f"self-test: {count} of {count} runs, none missed, none extra")
     return 0
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--list", action="store_true", help="print every run as file:line")
-    parser.add_argument("--file", action="append", default=[], help="read this file instead of src/")
-    parser.add_argument("--compare", action="store_true", help="runs a brace-depth count would add")
-    parser.add_argument("--self-test", action="store_true", help="check the fixture's exact runs")
+def main() -> int:
+    """Print the runs in the files named, then the total.
+
+    Example:
+        >>> sys.argv = ["long_comments.py", "--file", str(ROOT / "src/Map.h")]
+        >>> main()
+        0 runs in 0 files
+        0
+
+    """
+    parser = argparse.ArgumentParser(
+        description="Find comments of three lines or more in function bodies."
+    )
+    parser.add_argument(
+        "--list", action="store_true", help="print every run as file:line"
+    )
+    parser.add_argument(
+        "--file",
+        action="append",
+        type=pathlib.Path,
+        help="read this file instead of src/; may be repeated",
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="check the fixture's exact runs",
+    )
     arguments = parser.parse_args()
     if arguments.self_test:
         return self_test()
 
-    paths = [pathlib.Path(name) for name in arguments.file] or sorted(
-        path for path in SOURCE.iterdir() if path.suffix in (".cpp", ".h"))
     found = {}
-    rejected = []
-    for path in paths:
-        text = path.read_text(encoding="utf-8")
-        runs = long_runs(text)
+    for path in arguments.file or source_files():
+        runs = long_runs(path.read_text(encoding="utf-8"))
         if runs:
             found[path.name] = runs
-        if arguments.compare:
-            kept = {start for start, _ in runs}
-            rejected += [(path.name, start, length) for start, length in depth_runs(text) if start not in kept]
-
     if arguments.list:
         for name, runs in sorted(found.items()):
-            for start, length in runs:
-                print(f"{name}:{start}  {length} lines")
+            for run in runs:
+                print(f"{name}:{run.line}  {run.length} lines")
     else:
-        for name, runs in sorted(found.items(), key=lambda item: (-len(item[1]), item[0])):
-            print(f"{len(runs):4}  {name}")
+        # Most runs first, then by name.
+        for name in sorted(found, key=lambda each: (-len(found[each]), each)):
+            print(f"{len(found[name]):4}  {name}")
     total = sum(len(runs) for runs in found.values())
-    print(f"{total} run{'s' if total != 1 else ''} in {len(found)} file{'s' if len(found) != 1 else ''}")
-
-    if arguments.compare:
-        print(f"{len(rejected)} runs a brace-depth count would add, none of them in a body:")
-        for name, start, length in rejected[:3]:
-            print(f"  {name}:{start}  {length} lines")
+    run_word = "run" if total == 1 else "runs"
+    file_word = "file" if len(found) == 1 else "files"
+    print(f"{total} {run_word} in {len(found)} {file_word}")
     return 1 if total else 0
 
 

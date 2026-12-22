@@ -15,12 +15,16 @@ written. Each warning under src/ prints once, then the total. It exits 0
 whatever it finds; --self-test exits 1 on a wrong count. A file missing from
 the database, or one that does not compile, stops it with an error.
 
-Example, on a file with one shadow:
+Example, on a file with no shadow:
 
     $ python docs/shadow_check.py src/MenuSell.cpp
-    E:/repo/C++RogueLike/src/MenuSell.cpp:101:38: warning: declaration shadows
-    a field of 'MenuSell' [-Wshadow]       (one line, wrapped here)
-    1 -Wshadow warning under src/ across 1 unit
+    0 -Wshadow warnings under src/ across 1 unit
+
+A warning prints as the compiler words it. The one --self-test plants
+reads, on one line and after its folder:
+
+    shadow_probe.cpp:29:16: warning: declaration shadows a local
+    variable [-Wshadow]
 
 A caller other than main uses report(entries), with the entries from
 named_entries(names) or source_entries().

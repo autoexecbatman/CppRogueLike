@@ -21,13 +21,14 @@ The rules, the first three on one line and the last on two adjacent ones:
               the shape the formatter gives a declaration whose trailing
               comment no longer fits; clang then loses the comment
 
-Example, over a range holding three planted lines:
+Example, over one old commit:
 
-    $ python docs/comment_width_check.py --range BASE..HEAD
-    src/StandIn.cpp:1  comment (88 columns)
-    src/StandIn.cpp:2  padded (17 columns)
-    src/StandIn.cpp:3  list (34 columns)
-    3 refused
+    $ python docs/comment_width_check.py --range 95923ce0^..95923ce0
+    src/Creature.h:451  comment (85 columns)
+    src/Pickable.cpp:521  padded (69 columns)
+    tests/Actor/ItemNameMessageTest.cpp:52  comment (97 columns)
+    tests/Actor/ItemNameMessageTest.cpp:116  comment (104 columns)
+    4 refused
 
 A caller other than main uses findings(diff_text), which applies every rule.
 added_lines reads the diff, columns measures a line, and line_rules names the

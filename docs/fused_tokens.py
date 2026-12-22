@@ -21,12 +21,16 @@ literals and comments blanked:
 A mutant that brings in a new name on purpose declares it in its entry:
 "introduces": ["anyBuff"]. mutate.py and MutationPlanTest ignore the field.
 
-Example, over plans that held fused tokens:
+Example, over a folder holding only this script's fixture, copied to
+trial/docs/trial_mutations.json:
 
-    $ python docs/fused_tokens.py --plans plans_before_recarry
-    tests/Actor/carry_limit_mutations.json #2  unknown 'returnitem'
-    ...
-    1618 entries, 30 refused
+    $ python docs/fused_tokens.py --plans trial
+    docs/trial_mutations.json #1  unknown 'returntrue'
+    docs/trial_mutations.json #2  split '5 1'
+    docs/trial_mutations.json #3  unknown 'conststd'
+    docs/trial_mutations.json #4  stale 'anyBuff'
+    docs/trial_mutations.json #13  unknown 'total2'
+    13 entries, 5 refused
 
 A caller other than main uses findings(plans_root, known), with known from
 source_identifiers(root). entry_findings reads one entry, plan_entries one

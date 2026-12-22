@@ -56,8 +56,8 @@
     },
     {
       "file": "docs/dispatch_audit.py",
-      "original": "        elif function is None or function[1] is None:",
-      "mutated": "        elif function is None:",
+      "original": "        if function is None or function.owner is None:",
+      "mutated": "        if function is None:",
       "catches": "free functions counted as one class: the three free switches report"
     },
     {
@@ -68,14 +68,14 @@
     },
     {
       "file": "docs/dispatch_audit.py",
-      "original": "    if enclosing and enclosing[0] == \"class\":",
+      "original": "    if isinstance(enclosing, ClassBody):",
       "mutated": "    if False:",
       "catches": "a function defined inside its class belonging to none: Shape counts 2"
     },
     {
       "file": "docs/dispatch_audit.py",
-      "original": "            if not is_else or depth not in ladders:",
-      "mutated": "            if True:",
+      "original": "        if not is_else or depth not in ladders:",
+      "mutated": "        if True:",
       "catches": "every else-if starting its own ladder: the three-arm ladder is missed"
     },
     {
@@ -86,8 +86,8 @@
     },
     {
       "file": "docs/dispatch_audit.py",
-      "original": "            if owner is not None and function is None:",
-      "mutated": "            if owner is not None:",
+      "original": "(scope for scope in scopes if isinstance(scope, Function)), None",
+      "mutated": "(scope for scope in reversed(scopes) if isinstance(scope, Function)), None",
       "catches": "a block inside a body read as a new function: Shape's switches move"
     }
   ]
