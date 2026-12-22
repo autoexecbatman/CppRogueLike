@@ -184,17 +184,6 @@ namespace CppRL
 				Pathfinding::step(owner, *bestStep, ctx);
 			}
 		}
-
-		// Returns true when this creature must skip its turn entirely.
-		bool cannot_act(Creature& owner)
-		{
-			if (owner.ai == nullptr || owner.is_dead())
-			{
-				return true;
-			}
-			return owner.has_state(ActorState::IS_SLEEPING) ||
-				owner.has_state(ActorState::IS_HELD);
-		}
 	} // namespace
 
 	void AiMonster::move_or_attack(
@@ -381,10 +370,6 @@ namespace CppRL
 
 	void AiMonster::update(Creature& owner, GameContext& ctx)
 	{
-		if (cannot_act(owner))
-		{
-			return;
-		}
 		update_tracking(owner, ctx);
 		decide_action(owner, ctx);
 	}

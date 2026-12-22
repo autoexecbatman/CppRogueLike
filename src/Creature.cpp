@@ -1089,7 +1089,14 @@ namespace CppRL
 	{
 		update_creature_state(ctx);
 
-		// A held creature spends its turn struggling rather than acting.
+		// Asked here for every behaviour, after the spells that ran out are
+		// retired.
+		if (!can_act())
+		{
+			return;
+		}
+
+		// A creature in a spider's web spends its turn struggling.
 		if (is_webbed() && try_break_web(ctx) == WebEscape::STILL_STUCK)
 		{
 			return;

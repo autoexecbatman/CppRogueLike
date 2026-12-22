@@ -778,6 +778,18 @@ namespace CppRL
 
 		void set_displaceable(bool value) noexcept { displaceable = value; }
 
+		// Whether this creature may take an action at all. The dead, the
+		// sleeping and the held may not. A creature stuck in a spider's web
+		// may: its action is the struggle.
+		//
+		// Example, a goblin under the Sleep spell:
+		//   goblin.can_act(); // -> false, and true again when it wakes
+		[[nodiscard]] bool can_act() const noexcept
+		{
+			return !is_dead() && !has_state(ActorState::IS_SLEEPING) &&
+				!has_state(ActorState::IS_HELD);
+		}
+
 		[[nodiscard]] bool is_webbed() const noexcept
 		{
 			return webStuckTurns > 0;

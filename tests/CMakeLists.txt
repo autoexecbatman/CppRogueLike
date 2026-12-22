@@ -116,6 +116,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Ai/AttackTargetTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Ai/RangedDrawTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Ai/SanctuaryPursuitTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Ai/UnableToActTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Ai/MonsterWaterAvoidanceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Ai/MonsterMovementTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Ai/AiRangedRoundTripTest.cpp
