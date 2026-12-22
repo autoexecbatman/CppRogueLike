@@ -19,15 +19,15 @@
       "catches": "comparisons of different subjects pooled: the two-subject edge check reports"
     },
     {
-      "file": "docs/dispatch_audit.py",
-      "original": "    return re.sub(r\"//[^\\n]*\", lambda match: \" \" * len(match.group(0)),\n                  without_literals)",
-      "mutated": "    return without_literals",
+      "file": "docs/cpp_text.py",
+      "original": "        lambda comment: \" \" * len(comment.group()),",
+      "mutated": "        lambda comment: comment.group(),",
       "catches": "comments read as code: the chain written in a comment reports"
     },
     {
-      "file": "docs/dispatch_audit.py",
-      "original": "    without_literals = blank_literals(text)",
-      "mutated": "    without_literals = text",
+      "file": "docs/cpp_text.py",
+      "original": "        blank_literals(text),",
+      "mutated": "        text,",
       "catches": "string literals read as code: the chain inside a string reports"
     },
     {

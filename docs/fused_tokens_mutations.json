@@ -56,20 +56,20 @@
     },
     {
       "file": "docs/fused_tokens.py",
-      "original": "              for pair in SPLIT_NUMBER.findall(blank(entry[\"mutated\"]))]",
-      "mutated": "              for pair in []]",
+      "original": "    split = SPLIT_NUMBER.findall(mutated_code)",
+      "mutated": "    split = []",
       "catches": "the split-number rule gone: { 18,5 1 } passes"
     },
     {
       "file": "docs/fused_tokens.py",
-      "original": "              for pair in SPLIT_NUMBER.findall(blank(entry[\"mutated\"]))]",
-      "mutated": "              for pair in SPLIT_NUMBER.findall(entry[\"mutated\"])]",
+      "original": "    split = SPLIT_NUMBER.findall(mutated_code)",
+      "mutated": "    split = SPLIT_NUMBER.findall(entry[\"mutated\"])",
       "catches": "numbers read inside literals: a logged \"18 5\" is refused"
     },
     {
       "file": "docs/fused_tokens.py",
-      "original": "              if name not in mutated_names]",
-      "mutated": "              if False]",
+      "original": "    stale = [name for name in declared if name not in mutated_names]",
+      "mutated": "    stale = []",
       "catches": "no stale check: a declaration naming nothing passes"
     },
     {

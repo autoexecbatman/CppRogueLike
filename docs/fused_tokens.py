@@ -1,233 +1,286 @@
-"""Refuses mutation-plan entries whose mutated text holds a token no edit meant.
+"""Refuse mutation-plan entries whose mutated text holds a token no edit meant.
 
-A repair that moves an anchor can drop the whitespace between two tokens.
-`return true` then becomes `returntrue` and `{ 18, 51 }` becomes
-`{ 18,5 1 }`; neither mutant compiles, and a sweep reads a failed build as a
-caught mutant. This reads the plans and the sources only, so it needs no
-snapshot of the plans before the repair and no build.
+A repair that moves an anchor can drop the space between two tokens:
+`return true` becomes `returntrue`, and `{ 18, 51 }` becomes `{ 18,5 1 }`.
+Such a mutant does not compile, and a sweep reads a failed build as a caught
+mutant. This reads the plans and the sources only, and builds nothing.
 
-    python docs/fused_tokens.py                  # every plan in the tree
-    python docs/fused_tokens.py --plans DIR      # plans under DIR instead
-    python docs/fused_tokens.py --self-test      # the fixture's findings
+    python docs/fused_tokens.py               # every plan in the tree
+    python docs/fused_tokens.py --plans DIR   # the plans under DIR instead
+    python docs/fused_tokens.py --self-test   # the fixture's findings
 
 It exits 1 when it refuses an entry and 0 when it refuses none. Only entries
-on .cpp and .h files are read, and string and char literals and // comments
-are blanked first. Three rules, on the entry's mutated text:
+on .cpp and .h files are read. The rules, on the entry's mutated text with
+literals and comments blanked:
 
-    unknown   an identifier no source in src/ or tests/ holds, that the
+    unknown   an identifier that no source in src/ or tests/ holds, that the
               entry's original does not hold, and that it does not declare
     split     two numbers with only whitespace between them
     stale     a name in the entry's "introduces" list the text does not hold
 
-A mutant that brings in a name on purpose declares it in its plan entry,
-beside the edit it explains: "introduces": ["anyBuff"]. mutate.py and
-MutationPlanTest read only the keys they name, so the field changes neither.
+A mutant that brings in a new name on purpose declares it in its entry:
+"introduces": ["anyBuff"]. mutate.py and MutationPlanTest ignore the field.
 
-Example, over the plans as they stood before the 2b anchor repair was carried
-again, and over the tree at this commit:
+Example, over plans that held fused tokens:
 
     $ python docs/fused_tokens.py --plans plans_before_recarry
     tests/Actor/carry_limit_mutations.json #2  unknown 'returnitem'
     ...
-    tests/Factories/monster_ability_table_mutations.json #1  split '5 1'
-    ...
     1618 entries, 30 refused
-    $ python docs/fused_tokens.py
-    1648 entries, 0 refused
 
-The functions, for a caller other than main: identifiers(text) reads names
-with literals blanked, source_identifiers(root) collects the known ones,
-entry_findings(entry, known) applies the rules to one entry, and
-findings(plans_root, known) applies them to every plan.
+A caller other than main uses findings(plans_root, known), with known from
+source_identifiers(root). entry_findings reads one entry, plan_entries one
+plan, plan_paths lists the plans, and identifiers reads the names in a text.
 
-FALSIFIED, 2026-10-23, against docs/fused_tokens_fixture.json, read by
---self-test with the known names taken from a temporary tree: the two
-fixture sources as a src/ and a tests/ file, and a src/ note holding
-returntrue, which must stay unknown. The red step, an entry_findings that
-returned nothing, missed all 5 findings. Silent cases: a declared name, a
-name from the entry's original, a name only the tests/ half defines,
-returntrue inside a string and inside a comment, 18, 51, "18 5" inside a
-string, and a Python entry from a docs/ plan. Every rule is then broken by
-docs/fused_tokens_mutations.json through mutate.py: 12 of 12 caught. On real
-data it refuses the 30 entries of the plans before the re-carry: 23 fused
-identifiers that could not compile, monster_ability_table #1, and the six
-deliberate names that were then undeclared.
+FALSIFIED. --self-test reads docs/fused_tokens_fixture.json against two
+fixture sources and requires exactly its findings. An entry_findings that
+returned nothing missed them all, 2026-10-23. Each rule is broken in turn by
+docs/fused_tokens_mutations.json through mutate.py.
 
-WHAT IT CANNOT SEE. A space lost inside a string literal, the shape of two of
-the 2b repair's 25, which only a token compare against a snapshot finds. A
-fusion that happens to form a name the sources hold. A mutant on a file that
-is not C++.
+WHAT IT CANNOT SEE. A space lost inside a string literal, which only a
+compare against the plans before the repair finds. A fusion that happens to
+form a name the sources hold. A mutant on a file that is not C++.
 """
 
 import argparse
-import dataclasses
 import json
 import pathlib
 import re
 import sys
 import tempfile
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
+from typing import NotRequired, TypedDict, cast
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from dispatch_audit import blank
+from cpp_text import blank
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = pathlib.Path(__file__).resolve().parent
+ROOT = DOCS.parent
 FIXTURE_PLAN = DOCS / "fused_tokens_fixture.json"
 FIXTURE_SOURCE = DOCS / "fused_tokens_fixture.cpp.txt"
 FIXTURE_TEST_SOURCE = DOCS / "fused_tokens_fixture_test.cpp.txt"
-FIXTURE_FINDINGS = {
-    (1, "unknown", "returntrue"),
-    (2, "split", "5 1"),
-    (3, "unknown", "conststd"),
-    (4, "stale", "anyBuff"),
-    (13, "unknown", "total2"),
-}
-
-
-@dataclasses.dataclass(frozen=True)
-class Finding:
-    """One refused entry: its plan, its 1-based number, the rule, the token."""
-
-    plan: str
-    number: int
-    rule: str
-    token: str
-
+FIXTURE_FINDINGS = frozenset(
+    {
+        (1, "unknown", "returntrue"),
+        (2, "split", "5 1"),
+        (3, "unknown", "conststd"),
+        (4, "stale", "anyBuff"),
+        (13, "unknown", "total2"),
+    }
+)
 
 IDENTIFIER = re.compile(r"\b[A-Za-z_]\w*\b")
 SPLIT_NUMBER = re.compile(r"\b\d+\s+\d+\b")
 CODE_FILE = re.compile(r".*\.(?:cpp|h)")
 
 
-def identifiers(text):
-    """The identifiers in text, with literals and comments blanked first.
+class Entry(TypedDict):
+    """The fields of one plan entry that this script reads."""
+
+    file: str
+    original: str
+    mutated: str
+    introduces: NotRequired[list[str]]
+
+
+@dataclass(frozen=True)
+class Refusal:
+    """Why one entry is refused: the rule and the token that broke it."""
+
+    rule: str
+    token: str
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One refused entry: its plan, its number from 1, and why."""
+
+    plan: str
+    number: int
+    refusal: Refusal
+
+
+def identifiers(text: str) -> set[str]:
+    """Return the identifiers in text, literals and comments blanked first.
 
     Example:
-        identifiers('log("returntrue"); // conststd')   # -> {'log'}
+        >>> identifiers('log("returntrue"); // conststd')
+        {'log'}
+
     """
     return set(IDENTIFIER.findall(blank(text)))
 
 
-def source_identifiers(root):
-    """Every identifier in the .cpp and .h files under root's src/ and tests/.
+def source_identifiers(root: pathlib.Path) -> set[str]:
+    """Return every identifier in the C++ files under root's src/ and tests/.
 
     Example:
-        len(source_identifiers(ROOT))   # -> 9350 at bdd41e64
+        >>> known = source_identifiers(ROOT)
+        >>> "Creature" in known, "returntrue" in known
+        (True, False)
+
     """
-    known = set()
+    known: set[str] = set()
     for folder in ("src", "tests"):
         for path in sorted((root / folder).rglob("*")):
             if CODE_FILE.fullmatch(path.name):
-                known |= identifiers(path.read_bytes().decode("utf-8"))
+                known |= identifiers(path.read_text(encoding="utf-8"))
     return known
 
 
-def entry_findings(entry, known):
-    """(rule, token) for each way one entry's mutated text is refused.
-
-    An identifier is refused when nothing knows it: not the sources, not the
-    entry's own original, and not the entry's "introduces" list. A declared
-    name the mutated text does not hold is refused as stale. Only entries on
-    .cpp and .h files are read.
+def entry_findings(entry: Entry, known: AbstractSet[str]) -> list[Refusal]:
+    r"""Return each way one entry's mutated text is refused.
 
     Example:
-        entry = {"file": "src/A.cpp", "original": "\\treturn false;",
-                 "mutated": "\\treturntrue;"}
-        entry_findings(entry, {"return", "true", "false"})
-        # -> [('unknown', 'returntrue')]
-        entry["introduces"] = ["returntrue"]
-        entry_findings(entry, {"return", "true", "false"})   # -> []
+        >>> entry = Entry(
+        ...     file="src/A.cpp",
+        ...     original="\treturn false;",
+        ...     mutated="\treturntrue;",
+        ... )
+        >>> entry_findings(entry, {"return", "true", "false"})
+        [Refusal(rule='unknown', token='returntrue')]
+        >>> entry["introduces"] = ["returntrue"]  # declared on purpose
+        >>> entry_findings(entry, {"return", "true", "false"})
+        []
+
     """
     if not CODE_FILE.fullmatch(entry["file"]):
         return []
     declared = entry.get("introduces", [])
+    mutated_code = blank(entry["mutated"])
     mutated_names = identifiers(entry["mutated"])
     allowed = known | identifiers(entry["original"]) | set(declared)
-    found = [("unknown", name) for name in sorted(mutated_names - allowed)]
-    found += [("split", pair)
-              for pair in SPLIT_NUMBER.findall(blank(entry["mutated"]))]
+    unknown = sorted(mutated_names - allowed)
+    split = SPLIT_NUMBER.findall(mutated_code)
     # A declaration must name something the mutant still introduces.
-    found += [("stale", name) for name in declared
-              if name not in mutated_names]
-    return found
+    stale = [name for name in declared if name not in mutated_names]
+    return [
+        Refusal(rule, token)
+        for rule, tokens in (
+            ("unknown", unknown),
+            ("split", split),
+            ("stale", stale),
+        )
+        for token in tokens
+    ]
 
 
-def plan_paths(root):
-    """Every mutation plan under root's tests/ and docs/, in sorted order."""
-    return sorted(list((root / "tests").rglob("*_mutations.json"))
-                  + list((root / "docs").glob("*_mutations.json")))
-
-
-def findings(plans_root, known):
-    """Every refused entry in the plans under plans_root.
-
-    Example:
-        findings(ROOT, source_identifiers(ROOT))   # -> [] at this commit
-    """
-    found = []
-    for path in plan_paths(plans_root):
-        plan = json.loads(path.read_bytes().decode("utf-8"))
-        name = path.relative_to(plans_root).as_posix()
-        for number, entry in enumerate(plan["mutations"], start=1):
-            for rule, token in entry_findings(entry, known):
-                found.append(Finding(name, number, rule, token))
-    return found
-
-
-def self_test():
-    """Returns 0 when the fixture gives exactly FIXTURE_FINDINGS, else 1.
-
-    The known identifiers come from a temporary tree, not from the checkout:
-    the two fixture sources as src/ and tests/ files, and a note in src/ that
-    names returntrue, which must stay unknown because it is not C++.
+def plan_paths(root: pathlib.Path) -> list[pathlib.Path]:
+    """Return every mutation plan under root's tests/ and docs/, sorted.
 
     Example:
-        self_test()
-        # prints "self-test: 4 of 4 findings, none missed, none extra" -> 0
+        >>> DOCS / "fused_tokens_mutations.json" in plan_paths(ROOT)
+        True
+        >>> plan_paths(DOCS)  # no tests/ or docs/ inside docs/
+        []
+
     """
+    return sorted(
+        [
+            *(root / "tests").rglob("*_mutations.json"),
+            *(root / "docs").glob("*_mutations.json"),
+        ]
+    )
+
+
+def plan_entries(path: pathlib.Path) -> list[Entry]:
+    r"""Return the entries of a plan; one with no list raises KeyError.
+
+    Example:
+        >>> plan_entries(FIXTURE_PLAN)[0]["mutated"]
+        '\treturntrue;'
+
+    """
+    plan = json.loads(path.read_text(encoding="utf-8"))
+    return cast("list[Entry]", plan["mutations"])
+
+
+def findings(
+    plans_root: pathlib.Path, known: AbstractSet[str]
+) -> list[Finding]:
+    """Return every refused entry in the plans under plans_root.
+
+    Example:
+        >>> findings(ROOT, source_identifiers(ROOT))
+        []
+
+    """
+    return [
+        Finding(path.relative_to(plans_root).as_posix(), number, refusal)
+        for path in plan_paths(plans_root)
+        for number, entry in enumerate(plan_entries(path), start=1)
+        for refusal in entry_findings(entry, known)
+    ]
+
+
+def self_test() -> int:
+    """Return 0 when the fixture gives exactly FIXTURE_FINDINGS, else 1.
+
+    Example:
+        >>> self_test()
+        self-test: 5 of 5 findings, none missed, none extra
+        0
+
+    """
+    # The known names come from a small tree made here, never the checkout.
     with tempfile.TemporaryDirectory() as folder:
         root = pathlib.Path(folder)
         (root / "src").mkdir()
         (root / "tests").mkdir()
         (root / "src" / "Fixture.cpp").write_bytes(FIXTURE_SOURCE.read_bytes())
         (root / "tests" / "FixtureTest.cpp").write_bytes(
-            FIXTURE_TEST_SOURCE.read_bytes())
+            FIXTURE_TEST_SOURCE.read_bytes()
+        )
+        # A note is not C++, so the names in it must stay unknown.
         (root / "src" / "notes.md").write_bytes(b"returntrue conststd\n")
         known = source_identifiers(root)
-    plan = json.loads(FIXTURE_PLAN.read_bytes().decode("utf-8"))
-    reported = {(number, rule, token)
-                for number, entry in enumerate(plan["mutations"], start=1)
-                for rule, token in entry_findings(entry, known)}
+    reported = {
+        (number, refusal.rule, refusal.token)
+        for number, entry in enumerate(plan_entries(FIXTURE_PLAN), start=1)
+        for refusal in entry_findings(entry, known)
+    }
     missed = sorted(FIXTURE_FINDINGS - reported)
     extra = sorted(reported - FIXTURE_FINDINGS)
     if missed or extra:
         print(f"self-test FAILED: missed {missed}, extra {extra}")
         return 1
-    print(f"self-test: {len(FIXTURE_FINDINGS)} of {len(FIXTURE_FINDINGS)} "
-          "findings, none missed, none extra")
+    count = len(FIXTURE_FINDINGS)
+    print(f"self-test: {count} of {count} findings, none missed, none extra")
     return 0
 
 
-def main():
-    """Checks the plans the command line names and returns the exit code.
+def main() -> int:
+    """Check the plans the command line names and return the exit code.
 
     Example:
-        main()   # with no arguments, at this commit, prints the totals -> 0
+        >>> sys.argv = ["fused_tokens.py", "--plans", str(DOCS)]
+        >>> main()  # docs/ holds no tests/ or docs/ folder of its own
+        0 entries, 0 refused
+        0
+
     """
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description="Refuse plan entries holding a token no edit meant."
+    )
     parser.add_argument("--plans", help="read the plans under this folder")
-    parser.add_argument("--self-test", action="store_true",
-                        help="check the fixture's exact findings")
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="check the fixture's exact findings",
+    )
     arguments = parser.parse_args()
     if arguments.self_test:
         return self_test()
+
     plans_root = pathlib.Path(arguments.plans) if arguments.plans else ROOT
     found = findings(plans_root, source_identifiers(ROOT))
     for finding in found:
-        print(f"{finding.plan} #{finding.number}  {finding.rule} "
-              f"{finding.token!r}")
-    entries = sum(len(json.loads(path.read_bytes().decode("utf-8"))
-                      ["mutations"]) for path in plan_paths(plans_root))
+        print(
+            f"{finding.plan} #{finding.number}  {finding.refusal.rule} "
+            f"{finding.refusal.token!r}"
+        )
+    entries = sum(len(plan_entries(path)) for path in plan_paths(plans_root))
+    # An entry that breaks two rules is one refused entry.
     refused = len({(finding.plan, finding.number) for finding in found})
     print(f"{entries} entries, {refused} refused")
     return 1 if found else 0

@@ -63,7 +63,7 @@ import pathlib
 import re
 import sys
 
-from long_comments import blank_literals
+from cpp_text import blank
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src"
@@ -82,17 +82,6 @@ FUNCTION_TAIL = re.compile(
 CONSTRUCTOR_TAIL = re.compile(r"\)\s*(?:noexcept\s*)?:\s*[A-Za-z_]")
 FUNCTION_NAME = re.compile(r"((?:\w+::)*)(~?\w+)\s*\(")
 CLASS_HEAD = re.compile(r"\b(?:class|struct)\s+(\w+)\b[^()]*$")
-
-
-def blank(text):
-    """The text with literals and both kinds of comment blanked, same layout.
-
-    Example:
-        blank('a == 1 // b == 2')   # -> 'a == 1          ', the comment spaces
-    """
-    without_literals = blank_literals(text)
-    return re.sub(r"//[^\n]*", lambda match: " " * len(match.group(0)),
-                  without_literals)
 
 
 def line_of(text, offset):

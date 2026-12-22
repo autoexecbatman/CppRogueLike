@@ -68,6 +68,8 @@ import pathlib
 import re
 import sys
 
+from cpp_text import blank_literals
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src"
 LONGEST_ALLOWED = 2
@@ -80,48 +82,6 @@ QUALIFIERS = r"(?:\s*(?:const|noexcept(?:\s*\([^()]*\))?|override|final|mutable|
 FUNCTION_TAIL = re.compile(r"\)" + QUALIFIERS)
 CONSTRUCTOR_TAIL = re.compile(r"\)\s*(?:noexcept\s*)?:\s*[A-Za-z_]")
 LAMBDA_TAIL = re.compile(r"\]\s*$")
-
-
-def blank_literals(text):
-    """Returns the text with string, char and raw-string literals and /* */ comments blanked,
-    and // comments kept, so that lines and columns are unchanged.
-
-    Example:
-        blank_literals('x = "{";')  # -> 'x = "   ";' ... the brace no longer counts
-    """
-    out = []
-    index = 0
-    length = len(text)
-    while index < length:
-        char = text[index]
-        if text.startswith("//", index):
-            end = text.find("\n", index)
-            end = length if end == -1 else end
-            out.append(text[index:end])
-            index = end
-        elif text.startswith("/*", index):
-            end = text.find("*/", index + 2)
-            end = length if end == -1 else end + 2
-            out.append(re.sub(r"[^\n]", " ", text[index:end]))
-            index = end
-        elif char == "R" and index + 1 < length and text[index + 1] == '"':
-            opener = text.find("(", index + 2)
-            delimiter = text[index + 2:opener]
-            end = text.find(")" + delimiter + '"', opener)
-            end = length if end == -1 else end + len(delimiter) + 2
-            out.append('R"' + re.sub(r"[^\n]", " ", text[index + 2:end - 1]) + '"')
-            index = end
-        elif char in "\"'":
-            end = index + 1
-            while end < length and text[end] != char and text[end] != "\n":
-                end += 2 if text[end] == "\\" else 1
-            end = min(end + 1, length)
-            out.append(char + " " * (end - index - 2) + char)
-            index = end
-        else:
-            out.append(char)
-            index += 1
-    return "".join(out)
 
 
 def classify(statement):

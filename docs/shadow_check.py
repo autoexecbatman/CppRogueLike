@@ -1,38 +1,34 @@
-"""Reports Clang -Wshadow warnings in src/, compiled the way the web build compiles them.
+"""Report Clang -Wshadow warnings in src/, compiled as the web build does.
 
-A rename that compiles can change behaviour only by name hiding: a renamed member now hides,
-or is hidden by, a local or a parameter. This is the check that proves a rename, compared on
-the touched files before and after. Each translation unit is compiled through
-build-web-warn/compile_commands.json with the web build's own em++, flags and precompiled
-header, plus -fsyntax-only -Wno-everything -Wshadow, so only shadow warnings print and nothing
-is written. The tree is never reconfigured.
+A rename that compiles can still change behaviour by name hiding: a renamed
+member hides, or is hidden by, a local or a parameter. Comparing this report
+on the touched files before and after a rename shows that none was added.
 
-    python docs/shadow_check.py src/MenuSell.cpp        # those units only
-    python docs/shadow_check.py --all                   # every src/*.cpp in the database
-    python docs/shadow_check.py --self-test             # the planted shadow must give exactly 1
+    python docs/shadow_check.py src/MenuSell.cpp   # those files only
+    python docs/shadow_check.py --all              # every src/*.cpp
+    python docs/shadow_check.py --self-test        # one planted shadow
 
-It prints each warning under src/ once, then the total, and exits 0: it reports and does not
-gate, since the tree carries shadows nobody has fixed. --self-test exits 1 on a wrong count.
-It needs a configured build-web-warn and the emsdk on PATH (source emsdk_env.sh first).
+It needs a configured build-web-warn/ and the emsdk on PATH, so source
+emsdk_env.sh first. Each file is compiled with its own command from
+build-web-warn/compile_commands.json, checking syntax only, so nothing is
+written. Each warning under src/ prints once, then the total. It exits 0
+whatever it finds; --self-test exits 1 on a wrong count. A file missing from
+the database, or one that does not compile, stops it with an error.
 
-Example, the parameter 0274 removed, at the commit before it:
+Example, on a file with one shadow:
 
     $ python docs/shadow_check.py src/MenuSell.cpp
-    E:/repo/C++RogueLike/src/MenuSell.cpp:101:38: warning: declaration shadows a field of 'MenuSell' [-Wshadow]
+    E:/repo/C++RogueLike/src/MenuSell.cpp:101:38: warning: declaration shadows
+    a field of 'MenuSell' [-Wshadow]       (one line, wrapped here)
     1 -Wshadow warning under src/ across 1 unit
 
-FALSIFIED, 2026-10-20. --self-test copies src/TileRefJson.cpp, which carries no shadow, to a
-temporary directory with `{ const int record = 0; (void)record; }` added at the top of
-parse_tile, whose parameter is `record`, and compiles the copy in the original's place. It
-expects exactly that one warning. Its first run read 0, and the fault was in this script: it
-kept only warnings whose path held /src/, and the copy lives elsewhere. A warning in the
-substituted file is now kept by name.
+A caller other than main uses report(entries), with the entries from
+named_entries(names) or source_entries().
 
-FALSIFIED, 2026-10-31. The probe's site is found by PROBE_SIGNATURE with its indent stripped,
-because an anchor written with the indent stopped matching once the namespace bodies were
-indented. On the CppRL tree the self-test gives its 1 warning. With the probe changed to a
-name that shadows nothing, it fails with "expected one warning at line 29, got []". With the
-signature line deleted from TileRefJson.cpp, it fails naming the missing signature.
+FALSIFIED. --self-test plants `const int record` in a copy of a file whose
+function has a parameter named record, and requires exactly that warning.
+With a planted name that shadows nothing, and with the function missing, it
+failed, 2026-10-31.
 """
 
 import argparse
@@ -42,194 +38,302 @@ import shlex
 import subprocess
 import sys
 import tempfile
-import typing
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import TypedDict, cast
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATABASE = ROOT / "build-web-warn" / "compile_commands.json"
-EXTRA = ["-fsyntax-only", "-Wno-everything", "-Wshadow"]
+SHADOW_ONLY = ("-fsyntax-only", "-Wno-everything", "-Wshadow")
 
-# The self-test's planted shadow: a clean file, the function it goes into, and the probe.
+# The self-test's file, the function in it, and the line planted there.
 PROBE_SOURCE = "src/TileRefJson.cpp"
-PROBE_SIGNATURE = "TileRef parse_tile(const json& record)"
-PROBE_LINE = "{ const int record = 0; (void)record; } // planted by shadow_check.py --self-test"
+PROBE_SIGNATURE = "TileRef parse_tile(const nlohmann::json& record)"
+PROBE_LINE = "{ const int record = 0; (void)record; } // planted"
 
 
-class PlantedProbe(typing.NamedTuple):
-    """A copy of PROBE_SOURCE with PROBE_LINE in it, and the 1-based line it sits on."""
+class Entry(TypedDict):
+    """The fields of one compile database entry that this script reads."""
+
+    directory: str
+    file: str
+    command: str
+
+
+@dataclass(frozen=True)
+class PlantedProbe:
+    """A source text with PROBE_LINE planted in it, and that line's number."""
 
     text: str
     line: int
 
 
-def planted_copy(original):
-    """Returns original with PROBE_LINE as the first line of PROBE_SIGNATURE's body, or None.
+def planted_copy(original: str) -> PlantedProbe | None:
+    r"""Return original with PROBE_LINE opening PROBE_SIGNATURE's body.
 
-    The signature is matched with its indent stripped, since the formatter owns the indent,
-    and the probe takes the body brace's indent plus one tab. None means the signature is not
-    on exactly one line, or the line after it is not the body's opening brace.
+    Returns None unless the signature is on exactly one line and the body's
+    brace is alone on the next.
 
     Example:
-        planted_copy("\\tTileRef parse_tile(const json& record)\\n\\t{\\n\\t}\\n")
-        # -> PlantedProbe(text='\\tTileRef parse_tile(const json& record)\\n\\t{\\n
-        #    \\t\\t{ const int record = 0; (void)record; } // planted by ...\\n\\t}\\n', line=3)
-        planted_copy("int unrelated();\\n")   # -> None
+        >>> body = PROBE_SIGNATURE + "\n{\n}\n"
+        >>> planted_copy(body).line
+        3
+        >>> planted_copy("int unrelated();\n")
+
     """
     newline = "\r\n" if "\r\n" in original else "\n"
     lines = original.split(newline)
-    sites = [index for index, line in enumerate(lines) if line.strip() == PROBE_SIGNATURE]
-    if len(sites) != 1 or sites[0] + 1 >= len(lines) or lines[sites[0] + 1].strip() != "{":
+    # The formatter owns the indent, so the signature is matched without it.
+    sites = [
+        index
+        for index, line in enumerate(lines)
+        if line.strip() == PROBE_SIGNATURE
+    ]
+    if len(sites) != 1:
         return None
-    brace = lines[sites[0] + 1]
-    indent = brace[: len(brace) - len(brace.lstrip())]
-    lines.insert(sites[0] + 2, indent + "\t" + PROBE_LINE)
-    # The probe is the line after the brace; sites[0] is 0-based.
-    return PlantedProbe(newline.join(lines), sites[0] + 3)
+    brace_index = sites[0] + 1
+    if brace_index >= len(lines) or lines[brace_index].strip() != "{":
+        return None
+    indent = lines[brace_index].split("{")[0] + "\t"
+    lines.insert(brace_index + 1, indent + PROBE_LINE)
+    # Lines are numbered from 1, so the inserted index is one short.
+    return PlantedProbe(newline.join(lines), brace_index + 2)
 
 
-def normalise(path):
-    """Returns a path with forward slashes and lower case, for comparing database entries.
+def normalise(path: str | pathlib.Path) -> str:
+    r"""Return a path in lower case with forward slashes, for comparing.
 
     Example:
-        normalise("E:\\\\repo\\\\Src\\\\A.cpp")   # -> "e:/repo/src/a.cpp"
+        >>> normalise("E:\\repo\\Src\\A.cpp")
+        'e:/repo/src/a.cpp'
+
     """
     return str(path).replace("\\", "/").lower()
 
 
-def arguments_of(entry):
-    """Returns a database entry's compiler arguments with its -o and output file removed.
-
-    The command is split without POSIX rules, because its Windows paths carry backslashes that
-    POSIX splitting reads as escapes.
+def compiler_arguments(command: str) -> list[str]:
+    r"""Return a database command's arguments, without -o and its file.
 
     Example:
-        arguments_of({"command": "em++ -c a.cpp -o a.o"})   # -> ["em++", "-c", "a.cpp"]
+        >>> compiler_arguments('"C:\\em++" -c a.cpp -o a.o')
+        ['C:\\em++', '-c', 'a.cpp']
+
     """
-    if "arguments" in entry:
-        raw = list(entry["arguments"])
-    else:
-        raw = [token.strip('"') for token in shlex.split(entry["command"], posix=False)]
-    kept = []
-    skip_next = False
-    for argument in raw:
-        # The output path is the argument after -o, and a syntax-only run writes nothing.
-        if skip_next:
-            skip_next = False
-            continue
-        if argument == "-o":
-            skip_next = True
-            continue
-        kept.append(argument)
-    return kept
+    # POSIX splitting would read a Windows path's backslashes as escapes.
+    arguments = [part.strip('"') for part in shlex.split(command, posix=False)]
+    if "-o" in arguments:
+        output = arguments.index("-o")
+        del arguments[output : output + 2]
+    return arguments
 
 
-def shadow_warnings(entry, substitute):
-    """Compiles one database entry with -Wshadow and returns its shadow warnings, slashes forward.
+def compiler_output(entry: Entry, source: pathlib.Path) -> str:
+    """Return what the compiler prints for source, compiled as the entry is.
 
-    With `substitute`, that file is compiled in the entry's place, with src/ on the quoted
-    include path so its includes still resolve; its warnings are kept although it lies outside
-    src/. Raises RuntimeError when the compile itself fails, since a unit that did not compile
-    reported nothing.
+    A compile that fails raises RuntimeError, since it reported nothing.
 
     Example:
-        shadow_warnings(entry_for("src/MenuSell.cpp"), None)
-        # -> ["E:/repo/C++RogueLike/src/MenuSell.cpp:101:38: warning: declaration shadows ..."]
+        >>> entry = named_entries(["src/MenuSell.cpp"])[0]
+        >>> compiler_output(entry, ROOT / "src" / "MenuSell.cpp")
+        ''
+
     """
-    arguments = arguments_of(entry)
-    if substitute is not None:
-        arguments = [str(substitute) if normalise(argument) == normalise(entry["file"]) else argument for argument in arguments]
-        arguments += ["-iquote", str(ROOT / "src")]
-    result = subprocess.run(arguments + EXTRA, cwd=entry["directory"], capture_output=True, text=True)
-    if result.returncode != 0:
-        raise RuntimeError(f"compile failed ({result.returncode}) for {entry['file']}:\n{result.stderr[-2000:]}")
+    arguments = [
+        str(source)
+        if normalise(argument) == normalise(entry["file"])
+        else argument
+        for argument in compiler_arguments(entry["command"])
+    ]
+    # A copy lying outside src/ still finds the headers it includes.
+    arguments += ["-iquote", str(ROOT / "src"), *SHADOW_ONLY]
+    finished = subprocess.run(
+        arguments,
+        cwd=entry["directory"],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if finished.returncode != 0:
+        raise RuntimeError(
+            f"compile failed ({finished.returncode}) for {source}:\n"
+            f"{finished.stderr[-2000:]}"
+        )
+    return finished.stderr
 
-    kept = []
-    for line in result.stderr.splitlines():
-        if "warning:" not in line or "[-Wshadow" not in line:
-            continue
-        forward = line.replace("\\", "/")
-        is_substitute = substitute is not None and normalise(substitute) in normalise(line)
-        if "/src/" in forward or is_substitute:
-            kept.append(forward)
-    return kept
 
-
-def entries_for(names, every):
-    """Returns the database entries for the named src/ files, or for every src/*.cpp.
-
-    Refuses a name the database does not hold, so a misspelt file cannot read as clean.
+def shadow_warnings(printed: str, wanted: str) -> list[str]:
+    r"""Return the shadow warnings whose line names the wanted path part.
 
     Example:
-        len(entries_for(["src/MenuSell.cpp"], False))   # -> 1
-        entries_for(["src/Nope.cpp"], False)            # raises SystemExit: not in the database
+        >>> line = "C:\\src\\A.cpp:3:5: warning: hides x [-Wshadow]"
+        >>> shadow_warnings(line, "/src/")
+        ['C:/src/A.cpp:3:5: warning: hides x [-Wshadow]']
+        >>> shadow_warnings(line, "/tests/")
+        []
+
     """
-    entries = json.loads(DATABASE.read_text(encoding="utf-8"))
-    if every:
-        return [entry for entry in entries if "/src/" in normalise(entry["file"]) and normalise(entry["file"]).endswith(".cpp")]
+    return [
+        line.replace("\\", "/")
+        for line in printed.splitlines()
+        if "warning:" in line
+        and "[-Wshadow" in line
+        and normalise(wanted) in normalise(line)
+    ]
+
+
+def database_entries() -> list[Entry]:
+    """Return every entry of the web build's compile database.
+
+    A tree with no configured build-web-warn/ raises FileNotFoundError.
+
+    Example:
+        >>> sorted(database_entries()[0])
+        ['command', 'directory', 'file', 'output']
+
+    """
+    return cast(
+        "list[Entry]", json.loads(DATABASE.read_text(encoding="utf-8"))
+    )
+
+
+def source_entries() -> list[Entry]:
+    """Return the database entry of every .cpp file under src/.
+
+    Example:
+        >>> all("src" in entry["file"] for entry in source_entries())
+        True
+
+    """
+    return [
+        entry
+        for entry in database_entries()
+        if "/src/" in normalise(entry["file"])
+        and normalise(entry["file"]).endswith(".cpp")
+    ]
+
+
+def named_entries(names: Sequence[str]) -> list[Entry]:
+    """Return the database entry of each file named, relative to the project.
+
+    Exits with an error on a name the database does not hold, so a misspelt
+    file cannot read as clean.
+
+    Example:
+        >>> len(named_entries(["src/MenuSell.cpp"]))
+        1
+        >>> named_entries(["src/Nope.cpp"])
+        Traceback (most recent call last):
+        ...
+        SystemExit: src/Nope.cpp: 0 entries in the database, expected 1
+
+    """
+    entries = database_entries()
     chosen = []
     for name in names:
-        matches = [entry for entry in entries if normalise(entry["file"]) == normalise(ROOT / name)]
+        wanted = normalise(ROOT / name)
+        matches = [
+            entry for entry in entries if normalise(entry["file"]) == wanted
+        ]
         if len(matches) != 1:
-            raise SystemExit(f"{name}: {len(matches)} entries in {DATABASE}, expected 1")
-        chosen.append(matches[0])
+            raise SystemExit(
+                f"{name}: {len(matches)} entries in the database, expected 1"
+            )
+        chosen += matches
     return chosen
 
 
-def report(entries):
-    """Prints each warning once, then the total; a header shadow seen from several units counts once.
+def report(entries: Sequence[Entry]) -> None:
+    """Print each warning under src/ once, then the total.
+
+    A shadow in a header is seen from several files and still prints once.
 
     Example:
-        report(entries_for(["src/MenuSell.cpp"], False))
-        # prints the MenuSell warning, then "1 -Wshadow warning under src/ across 1 unit"
+        >>> report(named_entries(["src/MenuSell.cpp"]))
+        0 -Wshadow warnings under src/ across 1 unit
+
     """
-    seen = []
+    seen = set()
     for entry in entries:
-        for warning in shadow_warnings(entry, None):
+        printed = compiler_output(entry, pathlib.Path(entry["file"]))
+        for warning in shadow_warnings(printed, "/src/"):
             if warning not in seen:
-                seen.append(warning)
+                seen.add(warning)
                 print(warning)
     warning_word = "warning" if len(seen) == 1 else "warnings"
     unit_word = "unit" if len(entries) == 1 else "units"
-    print(f"{len(seen)} -Wshadow {warning_word} under src/ across {len(entries)} {unit_word}")
+    print(
+        f"{len(seen)} -Wshadow {warning_word} under src/ "
+        f"across {len(entries)} {unit_word}"
+    )
 
 
-def self_test():
-    """Plants one shadow in a copy of PROBE_SOURCE and requires exactly that one warning.
+def self_test() -> int:
+    """Return 0 when one planted shadow gives exactly its warning, else 1.
 
     Example:
-        self_test()   # prints "self-test: 1 warning, at the planted line" -> 0
+        >>> self_test()
+        self-test: 1 warning, at the planted line
+        0
+
     """
     original = (ROOT / PROBE_SOURCE).read_bytes().decode("utf-8")
     probe = planted_copy(original)
     if probe is None:
-        print(f"self-test FAILED: {PROBE_SOURCE} has no single '{PROBE_SIGNATURE}' "
-              "with its body's brace on the next line")
+        print(
+            f"self-test FAILED: {PROBE_SOURCE} has no single "
+            f"'{PROBE_SIGNATURE}' with its body's brace on the next line"
+        )
         return 1
 
-    with tempfile.TemporaryDirectory() as scratch_directory:
-        copy = pathlib.Path(scratch_directory) / "shadow_probe.cpp"
+    with tempfile.TemporaryDirectory() as folder:
+        copy = pathlib.Path(folder) / "shadow_probe.cpp"
         copy.write_bytes(probe.text.encode("utf-8"))
-        warnings = shadow_warnings(entries_for([PROBE_SOURCE], False)[0], copy)
+        printed = compiler_output(named_entries([PROBE_SOURCE])[0], copy)
 
-    expected = f"shadow_probe.cpp:{probe.line}:"
-    if len(warnings) != 1 or expected not in warnings[0]:
-        print(f"self-test FAILED: expected one warning at line {probe.line}, got {warnings}")
+    # The copy lies outside src/, so its warnings are found by its name.
+    warnings = shadow_warnings(printed, copy.name)
+    place = f"{copy.name}:{probe.line}:"
+    if len(warnings) != 1 or place not in warnings[0]:
+        print(
+            f"self-test FAILED: expected one warning at line {probe.line}, "
+            f"got {warnings}"
+        )
         return 1
     print("self-test: 1 warning, at the planted line")
     return 0
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("files", nargs="*", help="src/ files to check, relative to the repository")
-    parser.add_argument("--all", action="store_true", help="check every src/*.cpp in the database")
-    parser.add_argument("--self-test", action="store_true", help="plant one shadow and require exactly it")
-    options = parser.parse_args()
+def main() -> int:
+    """Report on the files the command line names; exit 2 when it names none.
 
+    Example:
+        >>> sys.argv = ["shadow_check.py", "src/MenuSell.cpp"]
+        >>> main()
+        0 -Wshadow warnings under src/ across 1 unit
+        0
+
+    """
+    parser = argparse.ArgumentParser(
+        description="Report Clang -Wshadow warnings in src/."
+    )
+    parser.add_argument(
+        "files", nargs="*", help="files to check, such as src/MenuSell.cpp"
+    )
+    parser.add_argument(
+        "--all", action="store_true", help="check every src/*.cpp"
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="plant one shadow and require exactly it",
+    )
+    options = parser.parse_args()
     if options.self_test:
         return self_test()
     if not options.all and not options.files:
         parser.error("name src/ files, or pass --all or --self-test")
-    report(entries_for(options.files, options.all))
+    report(source_entries() if options.all else named_entries(options.files))
     return 0
 
 

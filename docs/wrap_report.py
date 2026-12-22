@@ -107,8 +107,7 @@ import subprocess
 import sys
 import tempfile
 
-from dispatch_audit import blank
-from long_comments import blank_literals
+from cpp_text import blank, blank_literals
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIXTURE = (pathlib.Path(__file__).resolve().parent
