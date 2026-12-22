@@ -1,6 +1,6 @@
 // file: BestiarySheet.h
 //
-// The cell a monster is drawn from. DawnLike/Characters/Bestiary.png is packed
+// The cell a monster is drawn from. assets/Characters/Bestiary.png is packed
 // by tools/monsters/pack.py in 64-pixel cells, one block per monster: 16 idle
 // frames across and 8 facings down, in Facing's row order. A monster's record
 // in monsters.json names its block's top-left cell; this adds the facing and

@@ -91,7 +91,7 @@ namespace CppRL
 		}
 	}
 
-	// The rule depths are read off DawnLike/GUI/Frame.png, whose cell is 64
+	// The rule depths are read off assets/GUI/Frame.png, whose cell is 64
 	// pixels: the top edge paints rows 1 to 28 and the bottom edge rows 33 to
 	// 60. A frame drawn at another tile size scales, so the depths have to
 	// scale with it.

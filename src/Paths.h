@@ -15,12 +15,11 @@ namespace CppRL
 		inline constexpr std::string_view LOG = "clog.txt";
 		inline constexpr std::string_view SAVE_FILE = "saves/game.sav";
 
-		inline constexpr std::string_view DAWNLIKE_DIR = "DawnLike";
+		inline constexpr std::string_view ASSETS_DIR = "assets";
 		// The advance comes from the load size in main.cpp rather than from
 		// anything in the file. This face is condensed, which is what makes a
 		// written-out HUD label fit the stat panel.
-		inline constexpr std::string_view DAWNLIKE_FONT =
-			"DawnLike/GUI/Jersey10.ttf";
+		inline constexpr std::string_view FONT = "assets/GUI/Jersey10.ttf";
 
 		inline constexpr std::string_view PREFABS = "data/prefabs.json";
 		inline constexpr std::string_view CONTENT_TILES =

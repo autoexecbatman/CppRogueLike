@@ -35,7 +35,7 @@ cut into the sword or the shield while he moves.
     blender -b build/human-fighter/equipment/Armed-Fighter.blend --python-exit-code 1 -P tools/fighter/export_human.py
     blender -b build/human-fighter/equipment/Plate-Fighter.blend --python-exit-code 1 -P tools/fighter/export_human.py
 
-The first makes the six `HumanFighter` sheets in `DawnLike/Characters`, the
+The first makes the six `HumanFighter` sheets in `assets/Characters`, the
 second the six `HumanPlate` sheets. To render only some, name them at the end:
 
     ... -P tools/fighter/export_human.py -- Cast OffHand

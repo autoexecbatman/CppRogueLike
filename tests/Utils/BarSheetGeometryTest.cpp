@@ -51,7 +51,7 @@ namespace CppRL
 			BarSheet()
 			{
 				const std::string path =
-					Paths::resolve("DawnLike/GUI/Bars.png").string();
+					Paths::resolve("assets/GUI/Bars.png").string();
 				image = LoadImage(path.c_str());
 			}
 
@@ -141,7 +141,7 @@ namespace CppRL
 	TEST(BarSheetGeometryTest, TheSheetIsTwoCellsAcrossAndThreeDown)
 	{
 		const BarSheet sheet;
-		ASSERT_TRUE(sheet.is_loaded()) << "DawnLike/GUI/Bars.png did not load";
+		ASSERT_TRUE(sheet.is_loaded()) << "assets/GUI/Bars.png did not load";
 		EXPECT_EQ(sheet.width(), 2 * GUI_BARS_CELL_SIZE);
 		EXPECT_EQ(sheet.height(), 3 * GUI_BARS_CELL_SIZE);
 	}
@@ -149,7 +149,7 @@ namespace CppRL
 	TEST(BarSheetGeometryTest, EachEndPlateIsAsWideAsTheTroughIsInset)
 	{
 		const BarSheet sheet;
-		ASSERT_TRUE(sheet.is_loaded()) << "DawnLike/GUI/Bars.png did not load";
+		ASSERT_TRUE(sheet.is_loaded()) << "assets/GUI/Bars.png did not load";
 
 		// A plate wider than the inset covers fill the inset was meant to
 		// clear, which is how a bar with a few percent left draws as an empty
@@ -165,7 +165,7 @@ namespace CppRL
 	TEST(BarSheetGeometryTest, EachEndPlateSitsAgainstItsOwnEndOfTheCell)
 	{
 		const BarSheet sheet;
-		ASSERT_TRUE(sheet.is_loaded()) << "DawnLike/GUI/Bars.png did not load";
+		ASSERT_TRUE(sheet.is_loaded()) << "assets/GUI/Bars.png did not load";
 
 		// The two cells are drawn at the two ends of the bar at their own size,
 		// so the rest of each cell has to be clear or a plate stands over the
@@ -185,7 +185,7 @@ namespace CppRL
 		TheFillPaintsEveryRowTheRimLeavesClearBetweenItsRails)
 	{
 		const BarSheet sheet;
-		ASSERT_TRUE(sheet.is_loaded()) << "DawnLike/GUI/Bars.png did not load";
+		ASSERT_TRUE(sheet.is_loaded()) << "assets/GUI/Bars.png did not load";
 
 		const std::vector<bool> rimRows = sheet.painted_rows(RIM_COL, RIM_ROW);
 		const std::vector<bool> fillRows =

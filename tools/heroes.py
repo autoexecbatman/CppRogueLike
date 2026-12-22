@@ -3,7 +3,7 @@
 Run it inside Blender, from any folder; it takes no arguments:
 
     blender -b -t 6 --python-exit-code 1 -P tools/heroes.py
-    # -> DawnLike/Characters/Adventurer.png, 3060 by 2720 pixels
+    # -> assets/Characters/Adventurer.png, 3060 by 2720 pixels
     # -> build/walk-tunic.png and one more picture for each other layer
 
 A layer is one thing the player can wear or hold, drawn alone, so the game can
@@ -34,7 +34,7 @@ type Point = Vector | tuple[float, float, float]
 
 ROOT = Path(__file__).resolve().parents[1]
 PICTURES = ROOT / "build"
-SHEET = ROOT / "DawnLike/Characters/Adventurer.png"
+SHEET = ROOT / "assets/Characters/Adventurer.png"
 
 POSES = 9
 WALK_POSES = POSES - 1
@@ -1051,7 +1051,7 @@ def main() -> None:
     """Render every layer and write the sheet once all of them are good.
 
     Example:
-        main()  # -> DawnLike/Characters/Adventurer.png, 25 layers
+        main()  # -> assets/Characters/Adventurer.png, 25 layers
 
     """
     prepare_scene()

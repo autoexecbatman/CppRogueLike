@@ -18,6 +18,7 @@
 //   Esc             -- exit Room Editor, return to menu
 
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -131,6 +132,12 @@ namespace CppRL
 	//   // -> nullopt, the prompt keeps the current size
 	//   parse_typed_size("99999999999");   // -> nullopt, does not fit an int
 	[[nodiscard]] std::optional<int> parse_typed_size(std::string_view typed);
+
+	// The sheets the tile picker offers, in the order Tab steps through them.
+	//
+	// Example:
+	//   room_picker_sheets().front();   // -> TileSheet::SHEET_DECOR0
+	[[nodiscard]] std::span<const TileSheet> room_picker_sheets();
 
 	class RoomEditor
 	{

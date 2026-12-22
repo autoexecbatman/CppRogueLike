@@ -105,7 +105,7 @@ namespace CppRL
 		const FighterKit& kit,
 		const FighterMoment& moment);
 
-	// A sheet's file under DawnLike/Characters.
+	// A sheet's file under assets/Characters.
 	//
 	// Example:
 	//   fighter_sheet_file(FighterSheet::SWORDS, false);

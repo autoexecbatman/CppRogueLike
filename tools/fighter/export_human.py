@@ -8,7 +8,7 @@ Usage, from the repository root:
 
 The first draws every sheet of the padded coat, the second of plate mail,
 and the third only HumanFighterCast.png. An unknown name lists the known
-ones and exits. The sheets go to DawnLike/Characters, their strips to
+ones and exits. The sheets go to assets/Characters, their strips to
 build/human-fighter.
 
 A sheet is made of banks, one for each set of held gear. A bank is eight
@@ -138,10 +138,10 @@ class Sheet:
             self.atlas[-1 - bank * FACINGS - facing, :, column] = sprite
 
     def save(self) -> None:
-        """Write the sheet to DawnLike/Characters.
+        """Write the sheet to assets/Characters.
 
         Example:
-            sheet.save()    # DawnLike/Characters/HumanFighterCast.png
+            sheet.save()    # assets/Characters/HumanFighterCast.png
 
         """
         rows, _, columns, _, _ = self.atlas.shape
@@ -155,7 +155,7 @@ class Sheet:
         image.pixels.foreach_set(self.atlas.ravel())
         image.file_format = "PNG"
         image.filepath_raw = str(
-            ROOT / "DawnLike/Characters" / f"{self.name}.png"
+            ROOT / "assets/Characters" / f"{self.name}.png"
         )
         image.save()
 

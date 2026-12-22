@@ -3,7 +3,7 @@
 // file: HiddenRenderer.h
 //
 // A renderer for the tests that ask for one: a hidden raylib window, the game font,
-// the DawnLike tile sheets and a viewport, built by a test and gone when it ends. The
+// the tile sheets and a viewport, built by a test and gone when it ends. The
 // plain MockGameContext keeps ctx.renderer null, by the owner's ruling of 2026-10-17;
 // there is no process-wide window and nothing here is global.
 //
@@ -202,10 +202,9 @@ namespace CppRL
 			}
 
 			renderer.load_font(
-				Paths::resolve(Paths::DAWNLIKE_FONT).string(),
+				Paths::resolve(Paths::FONT).string(),
 				HIDDEN_RENDERER_FONT_SIZE);
-			renderer.load_dawnlike(
-				Paths::resolve(Paths::DAWNLIKE_DIR).string());
+			renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
 
 			// measure_text falls back to raylib's default font when the game
 			// font did not load, so a measure equal to the default's means the

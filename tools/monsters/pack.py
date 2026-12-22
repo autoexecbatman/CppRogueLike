@@ -1,4 +1,4 @@
-"""Pack the rendered monster strips into DawnLike/Characters/Bestiary.png.
+"""Pack the rendered monster strips into assets/Characters/Bestiary.png.
 
 Run it from anywhere, after render.py:
 
@@ -25,7 +25,7 @@ from models import CELL_PIXELS, FACINGS, FRAMES
 
 ROOT = Path(__file__).resolve().parents[2]
 STRIPS = ROOT / "build/monsters"
-SHEET_PATH = ROOT / "DawnLike/Characters/Bestiary.png"
+SHEET_PATH = ROOT / "assets/Characters/Bestiary.png"
 RECORDS_PATH = ROOT / "data/content/monsters.json"
 SHEET_ENUM_PATH = ROOT / "src/TileRef.h"
 # Alpha at or below this is the shadow's faint rim.

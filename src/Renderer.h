@@ -18,7 +18,7 @@ namespace CppRL
 	class TileConfig;
 	class Creature;
 
-	inline constexpr int SPRITE_SIZE = 16; // DawnLike native sprite pixel size
+	inline constexpr int SPRITE_SIZE = 16; // cell of the smaller sheets
 	// Default rendered tile size in pixels
 	inline constexpr int DISPLAY_TILE_SIZE = 64;
 	// The HUD's outer geometry, here rather than in Gui.cpp because two modules
@@ -48,7 +48,7 @@ namespace CppRL
 
 	// A frame edge paints a rule across part of its tile and leaves the rest
 	// transparent, so a panel's interior begins where the rule ends and not
-	// where the tile does. Measured off DawnLike/GUI/Frame.png at its native
+	// where the tile does. Measured off assets/GUI/Frame.png at its native
 	// cell: the top edge paints rows 1 to 28, the bottom edge rows 33 to 60,
 	// the left edge columns 1 to 29, and the divider columns 17 to 46.
 	inline constexpr int GUI_FRAME_NATIVE_CELL = 64;
@@ -235,7 +235,7 @@ namespace CppRL
 		Color background{};
 	};
 
-	// Holds one DawnLike sprite sheet (optionally two frames for animation).
+	// Holds one sprite sheet (optionally two frames for animation).
 	struct SpriteSheet
 	{
 		Texture2D frame0{};
@@ -332,7 +332,7 @@ namespace CppRL
 		void init();
 		void shutdown();
 
-		void load_dawnlike(std::string_view basePath);
+		void load_art(std::string_view basePath);
 		void load_font(std::string_view fontPath, int size);
 
 		// Opens the one frame of a game tick: everything drawn until end_frame
@@ -433,7 +433,7 @@ namespace CppRL
 			std::string_view text,
 			Color color) const;
 
-		// Draw a DawnLike-tiled frame with dark background fill.
+		// Draw a tiled frame with dark background fill.
 		// screenPos = top-left in pixels; wTiles/hTiles = dimensions in tiles.
 		void draw_frame(
 			Vector2D screenPos,
@@ -548,9 +548,8 @@ namespace CppRL
 
 		[[nodiscard]] int get_sheet_cols(TileSheet sheet) const;
 		[[nodiscard]] int get_sheet_rows(TileSheet sheet) const;
-		// Source pixel size of one cell in this sheet: 16 for DawnLike, 64 for
-		// the regenerated sheets. Editors use it to draw tiles at an integer
-		// scale.
+		// Source pixel size of one cell in this sheet, 16 or 64.
+		// Editors use it to draw tiles at an integer scale.
 		[[nodiscard]] int get_sheet_cell_size(TileSheet sheet) const;
 		[[nodiscard]] bool sheet_is_loaded(TileSheet sheet) const;
 		[[nodiscard]] std::string_view get_sheet_name(TileSheet sheet) const;

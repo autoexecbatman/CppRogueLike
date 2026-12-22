@@ -18,7 +18,7 @@ namespace CppRL
 	enum class ParticleShape
 	{
 		CIRCLE, // Raylib filled circle - blood, sparks
-		TILE, // DawnLike sprite - named effects
+		TILE, // one cell of a sheet - named effects
 		PIXEL, // Single DrawPixel - fire, embers
 	};
 

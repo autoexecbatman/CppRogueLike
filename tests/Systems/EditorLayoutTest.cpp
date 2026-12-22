@@ -89,8 +89,7 @@ namespace CppRL
 		[[noreturn]] void a_line_is_as_tall_as_its_font_size()
 		{
 			HiddenRenderer hidden{};
-			const std::string path =
-				Paths::resolve(Paths::DAWNLIKE_FONT).string();
+			const std::string path = Paths::resolve(Paths::FONT).string();
 			for (const int size : { HIDDEN_RENDERER_FONT_SIZE, 16 })
 			{
 				const Font font = LoadFontEx(path.c_str(), size, nullptr, 256);

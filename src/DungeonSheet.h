@@ -1,6 +1,6 @@
 // file: DungeonSheet.h
 //
-// The cell a dungeon tile is drawn from. DawnLike/Objects/Dungeon.png is drawn
+// The cell a dungeon tile is drawn from. assets/Objects/Dungeon.png is drawn
 // by tools/dungeon/generate.py in 64-pixel cells: walls in rows 0-2 as two sets
 // of six columns, floor in rows 3-5 as five sets of three, the corridor in row
 // 6 as 16 variants, and water from row 7, one row per shoreline mask and one

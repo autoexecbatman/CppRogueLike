@@ -5,6 +5,7 @@
 #include <format>
 #include <iterator>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -34,21 +35,23 @@ namespace CppRL
 		// Sheets available in the picker, in Tab-cycle order.
 		constexpr TileSheet PICKER_SHEETS[] = {
 			TileSheet::SHEET_DECOR0,
-			TileSheet::SHEET_DECOR1,
 			TileSheet::SHEET_FLOOR,
 			TileSheet::SHEET_WALL,
 			TileSheet::SHEET_TILE,
 		};
 
-		constexpr int PICKER_SHEET_COUNT = 5;
+		constexpr int PICKER_SHEET_COUNT =
+			static_cast<int>(std::size(PICKER_SHEETS));
 
 		constexpr std::string_view PICKER_SHEET_NAMES[] = {
 			"Decor0",
-			"Decor1",
 			"Floor",
 			"Wall",
 			"Tile",
 		};
+		static_assert(
+			std::size(PICKER_SHEET_NAMES) == std::size(PICKER_SHEETS),
+			"every picker sheet needs its name");
 
 		// The picker's name for a sheet, or its number for a sheet the picker
 		// does not offer.
@@ -111,6 +114,11 @@ namespace CppRL
 		}
 
 	} // namespace
+
+	std::span<const TileSheet> room_picker_sheets()
+	{
+		return PICKER_SHEETS;
+	}
 
 	// -------------------------------------------------------------------------
 	// Prefab list rows

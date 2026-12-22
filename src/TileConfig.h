@@ -66,7 +66,7 @@ namespace CppRL
 				(mask & 1) != 0);
 		}
 
-		// Wall autotile (6-column DawnLike format)
+		// Wall autotile (6-column format)
 		inline constexpr TileOffset WALL_TABLE[16] = {
 			{ 3, 0 }, //  0: ....  Isolated pillar
 			{ 1, 0 }, //  1: ...W  Horizontal (endcap fallback)

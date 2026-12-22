@@ -55,10 +55,10 @@ if(EMSCRIPTEN)
     add_compile_options(-sNO_DISABLE_EXCEPTION_CATCHING)
     # The ability tables are read at src/json/, where Paths::resolve looks for them.
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --preload-file ${CMAKE_SOURCE_DIR}/src/json@src/json")
-    # Copy DawnLike tileset for web build
-    if(EXISTS "${CMAKE_SOURCE_DIR}/DawnLike")
-        file(COPY "${CMAKE_SOURCE_DIR}/DawnLike" DESTINATION "${CMAKE_BINARY_DIR}")
-        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --preload-file DawnLike")
+    # Copy the art for web build
+    if(EXISTS "${CMAKE_SOURCE_DIR}/assets")
+        file(COPY "${CMAKE_SOURCE_DIR}/assets" DESTINATION "${CMAKE_BINARY_DIR}")
+        set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --preload-file assets")
     endif()
 
     # Copy data directory for web build (tile configs, prefabs, content)
@@ -518,8 +518,8 @@ else()
     # Copy the art on every build, so a redrawn sheet needs no C++ relink.
     add_custom_target(copy_art
         COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_SOURCE_DIR}/DawnLike"
-            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/DawnLike"
+            "${CMAKE_SOURCE_DIR}/assets"
+            "$<TARGET_FILE_DIR:${PROJECT_NAME}>/assets"
         VERBATIM)
     add_dependencies(${PROJECT_NAME} copy_art)
 

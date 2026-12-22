@@ -4,7 +4,7 @@ namespace CppRL
 {
 	// file: TileRef.h
 	//
-	// A reference to one DawnLike sprite: which sheet, and the column and row
+	// A reference to one sprite: which sheet, and the column and row
 	// in it. Plain data, with no raylib and no renderer, so anything that only
 	// names a tile - a palette entry, a tile in the config, a decoration - can
 	// hold one without drawing anything.
@@ -16,7 +16,7 @@ namespace CppRL
 	//   TileRef{}.is_valid();
 	//   // -> false, the "no tile" value
 
-	// DawnLike sprite sheet indices.
+	// Sprite sheet indices.
 	// Sheets with 0/1 suffixes are animation frame pairs.
 	enum class TileSheet
 	{

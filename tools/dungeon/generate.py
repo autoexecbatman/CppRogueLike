@@ -1,10 +1,10 @@
-"""Draw the 64px dungeon atlas, DawnLike/Objects/Dungeon.png, from scratch.
+"""Draw the 64px dungeon atlas, assets/Objects/Dungeon.png, from scratch.
 
 Needs numpy, scipy and Pillow. The seed is fixed, so a rerun writes the same
 pixels:
 
     python tools/dungeon/generate.py
-    # -> DawnLike/Objects/Dungeon.png, 2048 by 2496: 32 columns, 39 rows
+    # -> assets/Objects/Dungeon.png, 2048 by 2496: 32 columns, 39 rows
 
 The layout the game reads, kept in src/DungeonSheet.cpp:
 
@@ -35,7 +35,7 @@ CORRIDOR_ROW = 6
 WATER_FIRST_ROW = 7
 SHORELINE_MASKS = 16
 WAVE_FRAMES = 16
-SHEET_PATH = Path("DawnLike/Objects/Dungeon.png")
+SHEET_PATH = Path("assets/Objects/Dungeon.png")
 
 # Pixel centres of one cell, by row and by column.
 PIXEL_Y, PIXEL_X = np.mgrid[:CELL_PIXELS, :CELL_PIXELS] + 0.5

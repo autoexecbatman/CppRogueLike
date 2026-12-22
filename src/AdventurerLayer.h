@@ -1,6 +1,6 @@
 // file: AdventurerLayer.h
 //
-// The layered player sheet, DawnLike/Characters/Adventurer.png, and the armour
+// The layered player sheet, assets/Characters/Adventurer.png, and the armour
 // rule both player renderers share. tools/heroes.py writes the sheet: 25
 // layers, five to a block row, each with a standing pose and eight walking
 // poses across, and eight facing rows down, in cells of 68 pixels.

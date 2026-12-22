@@ -142,10 +142,9 @@ namespace CppRL
 		{
 			game.tileConfig.load(Paths::TILE_CONFIG);
 			game.renderer.load_font(
-				Paths::resolve(Paths::DAWNLIKE_FONT).string(),
+				Paths::resolve(Paths::FONT).string(),
 				HIDDEN_RENDERER_FONT_SIZE);
-			game.renderer.load_dawnlike(
-				Paths::resolve(Paths::DAWNLIKE_DIR).string());
+			game.renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
 		}
 
 		// The player dies inside a menu with another open beneath it: after the

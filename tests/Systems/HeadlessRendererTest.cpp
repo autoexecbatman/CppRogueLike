@@ -1,7 +1,8 @@
 // file: HeadlessRendererTest.cpp
 // Whether the renderer can come up inside the test process: a hidden raylib window, the
-// game's font and the DawnLike tile sheets, and the font measuring text. Menus size their
-// boxes with measure_text, so no menu can be built in a test until this holds.
+// game's font and the tile sheets, and the font measuring text. Menus size
+// their boxes with measure_text, so no menu can be built in a test until
+// this holds.
 //
 // It is the measurement for issues/0141, and it runs in a child process. Without an
 // OpenGL driver - the CI runner has none - raylib's InitWindow does not fail cleanly: it

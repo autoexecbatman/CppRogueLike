@@ -104,13 +104,13 @@ int main()
 	};
 	const auto load_tileset = [&game]()
 	{
-		game->renderer.load_dawnlike(CppRL::Paths::DAWNLIKE_DIR);
+		game->renderer.load_art(CppRL::Paths::ASSETS_DIR);
 	};
 	// The font size sets every HUD width. Jersey10 is an outline face, sized for legibility against the
 	// 32 pixel row pitch rather than a bitmap multiple.
 	const auto load_font = [&game]()
 	{
-		game->renderer.load_font(CppRL::Paths::DAWNLIKE_FONT, 30);
+		game->renderer.load_font(CppRL::Paths::FONT, 30);
 	};
 	const auto load_palette = [&game]()
 	{
@@ -130,7 +130,7 @@ int main()
 		{ "Loading item tiles", load_item_tiles },
 		{ "Initializing world", init_world },
 		{ "Initializing renderer", init_renderer },
-		{ "Loading Dawnlike tileset", load_tileset },
+		{ "Loading art", load_tileset },
 		{ "Loading font", load_font },
 		{ "Loading palette", load_palette },
 		{ "Loading prefabs", load_prefabs },

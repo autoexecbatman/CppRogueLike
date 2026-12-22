@@ -104,8 +104,8 @@ namespace CppRL
 			ANIMATED,
 		};
 
-		// One DawnLike sheet: the id it is drawn by, its name, and where its
-		// image lives under the DawnLike folder. An animated sheet reads
+		// One sheet: the id it is drawn by, its name, and where its
+		// image lives under the assets folder. An animated sheet reads
 		// <path>0.png and <path>1.png; a static one reads <path>.png.
 		struct SheetSource
 		{
@@ -113,7 +113,7 @@ namespace CppRL
 			TileSheet id{ TileSheet::SHEET_FLOOR };
 			// The sheet's own name, as the renderer reports it.
 			std::string_view name{};
-			// The image's path under DawnLike, with no frame digit or
+			// The image's path under assets, with no frame digit or
 			// extension.
 			std::string_view path{};
 			// The side of one tile in the image, in pixels.
@@ -122,10 +122,10 @@ namespace CppRL
 			SheetFrames frames{ SheetFrames::STATIC };
 		};
 
-		// Every sheet load_dawnlike loads, in the order it loads them. A new
+		// Every sheet load_art loads, in the order it loads them. A new
 		// sheet is a new row. The enumerators are named bare only inside this
 		// namespace.
-		namespace dawnlike_sheets
+		namespace sheet_sources
 		{
 			using enum TileSheet;
 			using enum SheetFrames;
@@ -248,7 +248,7 @@ namespace CppRL
 				{ SHEET_FENCE, "Fence", "Objects/Fence", 16, STATIC },
 				{ SHEET_MAP0, "Map0", "Objects/Map", 16, ANIMATED },
 			});
-		} // namespace dawnlike_sheets
+		} // namespace sheet_sources
 
 	} // namespace
 
@@ -259,9 +259,9 @@ namespace CppRL
 		return static_cast<std::size_t>(sheet);
 	}
 
-	// DawnLike uses magenta (255,0,255) as the transparency key.
+	// The sheets use magenta (255,0,255) as the transparency key.
 	// Load a PNG, replace magenta pixels with alpha=0, return as Texture2D.
-	Texture2D load_dawnlike_texture(std::string_view path)
+	Texture2D load_keyed_texture(std::string_view path)
 	{
 		std::string path_str(path);
 		Image image = LoadImage(path_str.c_str());
@@ -371,8 +371,8 @@ namespace CppRL
 		auto& sheet = sheets[sheet_idx(id)];
 		sheet.name = name;
 		sheet.cellSize = cellSize;
-		sheet.frame0 = load_dawnlike_texture(path0);
-		sheet.frame1 = load_dawnlike_texture(path1);
+		sheet.frame0 = load_keyed_texture(path0);
+		sheet.frame1 = load_keyed_texture(path1);
 		sheet.tilesPerRow = sheet.frame0.width / cellSize;
 		sheet.tilesPerCol = sheet.frame0.height / cellSize;
 		sheet.animated = (sheet.frame1.id > 0);
@@ -388,7 +388,7 @@ namespace CppRL
 		auto& sheet = sheets[sheet_idx(id)];
 		sheet.name = name;
 		sheet.cellSize = cellSize;
-		sheet.frame0 = load_dawnlike_texture(path);
+		sheet.frame0 = load_keyed_texture(path);
 		sheet.frame1 = sheet.frame0;
 		sheet.tilesPerRow = sheet.frame0.width / cellSize;
 		sheet.tilesPerCol = sheet.frame0.height / cellSize;
@@ -454,7 +454,7 @@ namespace CppRL
 		return count;
 	}
 
-	void Renderer::load_dawnlike(std::string_view basePath)
+	void Renderer::load_art(std::string_view basePath)
 	{
 		std::string base(basePath);
 		if (!base.empty() && base.back() != '/')
@@ -462,7 +462,7 @@ namespace CppRL
 			base += '/';
 		}
 
-		for (const SheetSource& source : dawnlike_sheets::ALL)
+		for (const SheetSource& source : sheet_sources::ALL)
 		{
 			if (source.frames == SheetFrames::ANIMATED)
 			{
@@ -489,7 +489,7 @@ namespace CppRL
 			}
 		}
 
-		adventurer = load_dawnlike_texture(base + "Characters/Adventurer.png");
+		adventurer = load_keyed_texture(base + "Characters/Adventurer.png");
 		// The fighter's sheets are smooth art, so they mipmap and filter.
 		for (std::size_t index = 0; index < fighterSheets.size(); ++index)
 		{
@@ -833,7 +833,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
@@ -891,7 +891,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_offset: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_offset: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
@@ -942,7 +942,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_static: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_static: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
@@ -990,7 +990,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_screen: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1039,7 +1039,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_color: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_screen_color: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1083,7 +1083,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_color_sized: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_screen_color_sized: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1128,7 +1128,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_color_rect: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_screen_color_rect: called before load_art loaded the sheets");
 		if (!tile.is_valid() || width <= 0 || height <= 0)
 		{
 			return;
@@ -1170,7 +1170,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_sized: called before load_dawnlike loaded the sheets");
+			"Renderer::draw_tile_screen_sized: called before load_art loaded the sheets");
 		if (!tile.is_valid())
 		{
 			return;
