@@ -83,15 +83,14 @@ def documentation_by_stem():
     Imported from api_surface so "required" and "documented" mean here exactly
     what they mean in the coverage check that already exists.
     """
-    from api_surface import collect
+    from api_surface import CACHE_PATH, collect, coverage
 
     counts = {}
-    for entry in collect(ROOT / "src"):
-        stem = pathlib.Path(entry["file"]).stem
-        required = [d for d in entry["declarations"] if d["required"]]
-        documented = sum(1 for d in required if d["comment"])
+    for file in collect(ROOT / "src", ROOT / CACHE_PATH):
+        stem = pathlib.Path(file.name).stem
+        documented, required = coverage([file])
         written, total = counts.get(stem, (0, 0))
-        counts[stem] = (written + documented, total + len(required))
+        counts[stem] = (written + documented, total + required)
     return counts
 
 
@@ -158,9 +157,8 @@ def main():
     # api_surface counts every header; this attributes declarations to the .cpp
     # beside them, so header-only files are named apart and the two totals add up
     # rather than appearing to disagree.
-    from api_surface import collect
-    everyRequired = sum(1 for entry in collect(ROOT / "src")
-                        for declaration in entry["declarations"] if declaration["required"])
+    from api_surface import CACHE_PATH, collect, coverage
+    everyRequired = coverage(collect(ROOT / "src", ROOT / CACHE_PATH))[1]
 
     print(f"\n{len(everything)} source files: {noPlan} with no mutation plan, "
           f"{noProbe} holding unprobed asserts, {written} of {required} declarations documented")

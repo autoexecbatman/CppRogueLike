@@ -1,387 +1,381 @@
-"""Index every file in src/ by the documentation block it already carries.
+"""Index every C++ file in a directory by the comment block it opens with.
 
-The convention here is that a file opens with a comment block saying what it is and how
-to use it. That block is good and it is invisible: reading it means opening 69 files.
-This collects them into one page, so the map exists without a second copy of the prose
-that could drift from it.
+A file here opens with a comment saying what it is and how to use it. This
+puts those blocks on one page, and lists the files that have none.
 
-It is also a coverage check. A file with no block is a finding and the script exits
-non-zero, the way docs/analyze.ps1 and docs/check_headers.ps1 do. What it can measure is
-presence - whether a block exists, whether it shows usage. Whether the block is any good
-is a thing only reading it settles, and no tool here claims otherwise.
+    python docs/build_index.py                   writes docs/src_index.html
+    python docs/build_index.py --out other.html  writes it elsewhere
+    python docs/build_index.py --check           reports, writes nothing
+    python docs/build_index.py --source other    reads another directory
 
-The output is generated, so it is not tracked: regenerate it rather than reading a copy
-that stopped being true three commits ago.
+Exit codes: 0 every file has a block, 1 one has none or there is nothing to
+read.
 
-Usage:
+Example, a directory of two files:
 
-    python docs/build_index.py                  # writes docs/src_index.html
-    python docs/build_index.py --out other.html # elsewhere
-    python docs/build_index.py --check          # report coverage, write nothing
+    $ python docs/build_index.py --check --source trial
+      Loot.cpp                         no documentation block
+    1 of 2 documented, 1 show usage
 
-Exit codes: 0 every file carries a block, 1 at least one does not.
+Entry points for callers:
+    extract_block   the opening block of one file's text, markers removed
+    source_files    the C++ files a page covers, which api_surface shares
+    collect         every file with its block
+    render          the page
+
+WHAT IT CANNOT SEE. Presence is all it measures: a block with a wrong example
+counts the same as a good one.
 """
 
 import argparse
 import html
 import sys
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import doc_page
 
-# Lines that may precede a file's documentation block without ending the search for it.
-# Anything else - a declaration, a namespace, a using - means the file has no block.
-SKIPPABLE_PREFIXES = ("#pragma", "#include", "#ifndef", "#define", "#endif")
+EMPTY_NOTE = "no documentation block"
 
 
-def is_skippable(line):
-    """Whether a line may sit above the documentation block without being code.
+@dataclass(frozen=True)
+class SourceFile:
+    """One file and its opening block, comment markers removed.
 
     Example:
+        >>> file = SourceFile("Map.h", 40, ("What it is.", "Usage:"))
+        >>> file.has_usage
+        True
 
-        is_skippable("#pragma once")     # True
-        is_skippable("")                 # True  - blank lines separate the block
-        is_skippable("class Foo")        # False - a declaration ends the search
+    """
 
-    Args:
-        line: one source line, without its newline.
+    name: str
+    line_count: int
+    block: tuple[str, ...]
+
+    @property
+    def has_usage(self) -> bool:
+        """Whether a line of the block opens with Usage or Example.
+
+        Example:
+            >>> SourceFile("Map.h", 9, ("Usage, from Game.cpp:",)).has_usage
+            True
+            >>> SourceFile("Map.h", 9, ("What it is.",)).has_usage
+            False
+
+        """
+        return any(
+            line.startswith(("Usage", "Example")) for line in self.block
+        )
+
+
+@dataclass(frozen=True)
+class Module:
+    """A header and the .cpp of the same name, None when there is none.
+
+    Example:
+        >>> Module(SourceFile("Map.h", 9, ()), None).source is None
+        True
+
+    """
+
+    header: SourceFile
+    source: SourceFile | None
+
+
+def is_skippable(line: str) -> bool:
+    """Return whether a line may stand above the opening block.
+
+    Blank lines and preprocessor lines may. Anything else is code.
+
+    Example:
+        >>> is_skippable("#pragma once"), is_skippable("")
+        (True, True)
+        >>> is_skippable("class Foo;")
+        False
+
     """
     stripped = line.strip()
-    # A blank line separates the includes from the block and is not code.
-    if not stripped:
-        return True
-    return stripped.startswith(SKIPPABLE_PREFIXES)
+    return not stripped or stripped.startswith("#")
 
 
-def strip_marker(line):
-    """One comment line with its `//` removed and its indentation kept.
-
-    The single space after the marker is the separator, not indentation - stripping the
-    whole leading run instead would flatten every example into the prose.
+def strip_marker(line: str) -> str:
+    """Return a // comment line without its marker, indentation kept.
 
     Example:
+        >>> strip_marker("// What it is.")
+        'What it is.'
+        >>> strip_marker("//     call();")
+        '    call();'
 
-        strip_marker("// What it is.")       # 'What it is.'
-        strip_marker("//     call();")       # '    call();'
-
-    Args:
-        line: a source line beginning with `//`.
     """
-    body = line[2:]
-    if body.startswith(" "):
-        body = body[1:]
-    return body.rstrip()
+    return line.removeprefix("//").removeprefix(" ").rstrip()
 
 
-def extract_block(text):
-    """Return the file's documentation block as a list of comment lines, or an empty list.
+def extract_block(text: str) -> list[str]:
+    r"""Return the lines of a file's opening comment, or none.
 
-    The block is the first run of column-zero `//` lines that appears before any
-    declaration. Indented comments are ignored: those are step comments inside a body,
-    and treating one as a file header would put a sentence about one branch at the top of
-    the page.
+    It is the first run of // lines starting in the first column, with no
+    code above it. An indented comment belongs to code, so it is not one.
 
     Example:
+        >>> extract_block("#pragma once\n\n// What.\n// More.\nclass Foo;")
+        ['What.', 'More.']
+        >>> extract_block("// What.\n\n// About Foo.\nclass Foo;")
+        ['What.']
+        >>> extract_block("class Foo;\n// Too late.")
+        []
 
-        extract_block("#pragma once\\n\\n// What this is.\\n// More.\\nclass Foo;")
-        # ['What this is.', 'More.']
-
-        extract_block("class Foo;\\n// too late to be a header\\n")
-        # []
-
-    Args:
-        text: the whole file, already decoded.
     """
-    block = []
+    block: list[str] = []
     for line in text.splitlines():
-        # Inside the block: keep taking comment lines until one is not.
-        if block:
-            if line.startswith("//"):
-                block.append(strip_marker(line))
-                continue
-            break
-        # Before the block: a column-zero comment opens it.
         if line.startswith("//"):
             block.append(strip_marker(line))
-            continue
-        # Anything that is not a comment and not skippable means there is no block.
-        if not is_skippable(line):
+        elif block or not is_skippable(line):
             break
     return block
 
 
-def first_paragraph(block):
-    """The block's opening paragraph, joined into one line.
+def source_files(source_directory: Path, suffix: str) -> list[Path]:
+    """Return the files with a suffix, sorted, at any depth.
+
+    Leaves out Visual Studio's Debug output and .test.cpp files, which no
+    build compiles.
 
     Example:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     (Path(folder) / "Debug").mkdir()
+        ...     for name in ("b.cpp", "a.cpp", "a.test.cpp", "Debug/c.cpp"):
+        ...         (Path(folder) / name).touch()
+        ...     [path.name for path in source_files(Path(folder), ".cpp")]
+        ['a.cpp', 'b.cpp']
 
-        first_paragraph(["What it is.", "", "Usage:", "    call()"])
-        # 'What it is.'
-
-    Args:
-        block: the comment lines returned by extract_block.
     """
-    paragraph = []
-    for line in block:
-        # A blank comment line ends the paragraph.
-        if not line:
-            break
-        paragraph.append(line)
-    return " ".join(paragraph)
-
-
-def has_usage(block):
-    """Whether the block shows a caller how to use the file.
-
-    Presence only. A block whose usage section is one stale line still counts here, which
-    is the limit of what any documentation tool can check.
-
-    Example:
-
-        has_usage(["What it is.", "", "Usage:", "    Thing thing(1);"])   # True
-        has_usage(["What it is.", "", "Usage, from mcts.cpp:", "    f();"])  # True
-        has_usage(["What it is."])                                       # False
-
-    Args:
-        block: the comment lines returned by extract_block.
-    """
-    for line in block:
-        # The colon is not part of the convention: "Usage, from az_trainer.cpp:" and
-        # "Usage - starts from scratch:" are both in use, and matching "Usage:" alone
-        # missed five of the twelve blocks that carry one.
-        if line.startswith("Usage") or line.startswith("Example"):
-            return True
-    return False
-
-
-def collect(source_directory):
-    """Every source file paired with what its documentation block says.
-
-    Walks recursively, so a subdirectory added later is walked rather than silently
-    missed. Build output under src/Debug is skipped, which is not source.
-
-    Sorted by name within each group so the page is stable between runs and a diff of two
-    runs shows a real change rather than a reordering.
-
-    Example:
-
-        entries = collect(Path("src"))
-        entries[0]["name"]        # 'az_coverage.cpp'
-        entries[0]["documented"]  # True
-
-    Args:
-        source_directory: the directory to walk, recursively.
-    """
-    entries = []
-    for path in sorted(source_directory.rglob("*.h")) + sorted(source_directory.rglob("*.cpp")):
-        # src/Debug holds Visual Studio build output, not source.
-        if "Debug" in path.parts:
-            continue
-        # A .cpp.test.cpp is in no CMakeLists and is not built.
-        if path.name.endswith(".test.cpp"):
-            continue
-        text = path.read_text(encoding="utf-8-sig")
-        block = extract_block(text)
-        entries.append(
-            {
-                "name": path.name,
-                "lines": len(text.splitlines()),
-                "block": block,
-                "summary": first_paragraph(block),
-                "usage": has_usage(block),
-                "documented": bool(block),
-                "is_test": path.name.endswith("_test.cpp"),
-            }
-        )
-    return entries
-
-
-def pair_up(entries):
-    """Group the files into modules, standalone programs and tests.
-
-    A module is a header and the .cpp that implements it. Listing the two in separate
-    sections put mcts.h twenty rows away from mcts.cpp, which are one thing read two
-    ways - the header says what the module promises and the source says how it keeps
-    the promise, and a reader wants both at once.
-
-    A .cpp with no matching header is a program: one main(), nothing to declare.
-
-    Example:
-
-        modules, programs, tests = pair_up(collect(Path("src")))
-        modules[0]["stem"]                    # 'az_network'
-        modules[0]["header"]["name"]          # 'az_network.h'
-        modules[0]["source"]["name"]          # 'az_network.cpp'
-        programs[0]["name"]                   # 'az_coverage.cpp'
-
-    Args:
-        entries: records from collect.
-    """
-    by_name = {entry["name"]: entry for entry in entries}
-    tests = [entry for entry in entries if entry["is_test"]]
-
-    modules = []
-    paired_sources = set()
-    for entry in entries:
-        if not entry["name"].endswith(".h"):
-            continue
-        stem = entry["name"][:-2]
-        source = by_name.get(stem + ".cpp")
-        if source is not None:
-            paired_sources.add(source["name"])
-        modules.append({"stem": stem, "header": entry, "source": source})
-
-    # Whatever is left: a .cpp that implements no header of its own, which in this
-    # repository means a program with a main().
-    programs = [
-        entry
-        for entry in entries
-        if entry["name"].endswith(".cpp")
-        and not entry["is_test"]
-        and entry["name"] not in paired_sources
+    return [
+        path
+        for path in sorted(source_directory.rglob(f"*{suffix}"))
+        if "Debug" not in path.parts and not path.name.endswith(".test.cpp")
     ]
-    return modules, programs, tests
 
 
-def side(entry, role):
-    """One half of a module: its file name, what it says, and how long it is.
-
-    A header with no implementation still gets both halves rendered, with the missing
-    side saying so - an absent panel would read as a layout bug rather than as a
-    header-only module, which several here legitimately are.
+def collect(source_directory: Path) -> list[SourceFile]:
+    """Return every header, then every .cpp, with its opening block.
 
     Example:
+        >>> files = collect(Path("src"))
+        >>> next(file.name for file in files if file.name == "Map.h")
+        'Map.h'
 
-        side({"name": "evaluator.h", "summary": "What the search needs.",
-              "lines": 44, "usage": False}, "header")
-        # '<div class="side"><div class="role">header</div>...'
+    """
+    files = []
+    for suffix in (".h", ".cpp"):
+        for path in source_files(source_directory, suffix):
+            # Some files open with a byte order mark, which utf-8-sig drops.
+            text = path.read_text(encoding="utf-8-sig")
+            block = tuple(extract_block(text))
+            files.append(SourceFile(path.name, len(text.splitlines()), block))
+    return files
+
+
+def pair_up(
+    files: Sequence[SourceFile],
+) -> tuple[list[Module], list[SourceFile]]:
+    """Return the modules, and the .cpp files that have no header.
+
+    Example:
+        >>> names = ("Map.h", "Map.cpp", "main.cpp")
+        >>> modules, programs = pair_up([SourceFile(n, 1, ()) for n in names])
+        >>> [(m.header.name, m.source.name) for m in modules]
+        [('Map.h', 'Map.cpp')]
+        >>> [file.name for file in programs]
+        ['main.cpp']
+
+    """
+    sources = {
+        file.name.removesuffix(".cpp"): file
+        for file in files
+        if file.name.endswith(".cpp")
+    }
+    modules = [
+        Module(file, sources.pop(file.name.removesuffix(".h"), None))
+        for file in files
+        if file.name.endswith(".h")
+    ]
+    return modules, list(sources.values())
+
+
+def block_html(file: SourceFile) -> str:
+    """Return a file's block as HTML, or the note that it has none.
+
+    Example:
+        >>> block_html(SourceFile("Map.h", 9, ("What it is.",)))
+        '<p>What it is.</p>'
+        >>> block_html(SourceFile("Map.h", 9, ()))
+        '<span class="missing">no documentation block</span>'
+
+    """
+    return doc_page.render_comment(
+        doc_page.segments_from_lines(file.block), EMPTY_NOTE
+    )
+
+
+def side(file: SourceFile | None, role: str) -> str:
+    """Return one half of a module as HTML.
+
+    A missing file still gets its half, which says so.
+
+    Example:
+        >>> 'href="src_api.html#Map.h"' in side(
+        ...     SourceFile("Map.h", 9, ()), "header")
+        True
+        >>> "the header stands alone" in side(None, "implementation")
+        True
 
     Args:
-        entry: one record from collect, or None where the file does not exist.
-        role: what to label this half, "header" or "implementation".
+        file: the file, or None when it does not exist.
+        role: what to label the half, "header" or "implementation".
+
     """
-    if entry is None:
+    if file is None:
         return (
             f'<div class="side empty"><div class="role">{role}</div>'
             '<p class="missing">none - the header stands alone</p></div>'
         )
-    # Linked only where the declarations page has a section: a .cpp never does, and
-    # neither does a header clang could not parse.
-    name_cell = (
-        f'<a href="src_api.html#{html.escape(entry["name"])}">'
-        f'<code>{html.escape(entry["name"])}</code></a>'
-        if doc_page.anchor_exists(entry["name"])
-        else f'<code>{html.escape(entry["name"])}</code>'
-    )
-    summary = doc_page.render_comment(
-        doc_page.segments_from_lines(entry["block"]), "no documentation block"
-    )
-    usage = ' <span class="tag">usage</span>' if entry["usage"] else ""
-    # Why a name is not a link, said out loud. Silence here reads as a broken link:
-    # the reader cannot tell a header the declarations page could not parse from one
-    # the generator forgot.
+    name = html.escape(file.name)
+    label = f"<code>{name}</code>"
+    if doc_page.anchor_exists(file.name):
+        label = f'<a href="src_api.html#{name}">{label}</a>'
+    usage = ' <span class="tag">usage</span>' if file.has_usage else ""
     return (
         f'<div class="side"><div class="role">{role}</div>'
-        f'<div class="filename">{name_cell}'
-        f'<span class="num">{entry["lines"]} lines</span>{usage}</div>'
-        f"<p>{summary}</p></div>"
+        f'<div class="filename">{label}'
+        f'<span class="num">{file.line_count} lines</span>{usage}</div>'
+        f"<div>{block_html(file)}</div></div>"
     )
 
 
-def render(entries, source_label):
-    """The whole page, as one self-contained HTML string.
+def programs_table(files: Iterable[SourceFile]) -> str:
+    """Return the table of .cpp files that have no header.
 
     Example:
+        >>> table = programs_table([SourceFile("main.cpp", 80, ("Usage",))])
+        >>> "<code>main.cpp</code>" in table, ">yes</td>" in table
+        (True, True)
 
-        page = render(collect(Path("src")), "src")
-        page.startswith("<!DOCTYPE html>")   # True
+    """
+    rows = "\n".join(
+        f"<tr><td><code>{html.escape(file.name)}</code></td>"
+        f"<td>{block_html(file)}</td>"
+        f'<td class="num">{file.line_count}</td>'
+        f'<td class="num">{"yes" if file.has_usage else "-"}</td></tr>'
+        for file in files
+    )
+    return (
+        '<div class="scroll"><table><thead><tr>'
+        "<th>File</th><th>What it is</th><th>Lines</th><th>Usage</th>"
+        f"</tr></thead><tbody>\n{rows}\n</tbody></table></div>"
+    )
+
+
+def render(files: Sequence[SourceFile], label: str, stamp: str) -> str:
+    """Return the whole page.
+
+    Example:
+        >>> page = render([SourceFile("Map.h", 9, ("What.",))], "src", "")
+        >>> "1 files. 1 carry a documentation block, 0 show usage." in page
+        True
+        >>> "<h2>Programs" in page
+        False
 
     Args:
-        entries: records from collect.
-        source_label: what to call the directory in the page heading.
+        files: what collect returned.
+        label: what the heading calls the directory.
+        stamp: what doc_page.source_stamp returned, or empty.
+
     """
-    documented = sum(1 for entry in entries if entry["documented"])
-    with_usage = sum(1 for entry in entries if entry["usage"])
+    documented = sum(1 for file in files if file.block)
+    with_usage = sum(1 for file in files if file.has_usage)
+    modules, programs = pair_up(files)
     parts = [
-        doc_page.head(f"{source_label} index", "files", doc_page.source_stamp(Path("src"))),
-        f"<h1>{html.escape(source_label)}</h1>",
-        f'<p class="sub">{len(entries)} files. {documented} carry a documentation block, '
-        f"{with_usage} show usage. Generated - regenerate rather than edit.</p>",
+        doc_page.head(f"{label} index", "files", stamp),
+        f"<h1>{html.escape(label)}</h1>",
+        f'<p class="sub">{len(files)} files. {documented} carry a '
+        f"documentation block, {with_usage} show usage. Generated - "
+        "regenerate rather than edit.</p>",
+        f'<h2>Modules <span class="meta">({len(modules)})</span></h2>',
+        '<p class="meta">Header and implementation together: what the module '
+        "promises, and how it keeps the promise. Every header name links to "
+        "its declarations.</p>",
     ]
-    modules, programs, tests = pair_up(entries)
-
-    parts.append(f"<h2>Modules <span class='meta'>({len(modules)})</span></h2>")
-    parts.append(
-        '<p class="meta">Header and implementation together: what the module promises, '
-        "and how it keeps the promise. Every header name links to its declarations.</p>"
-    )
     for module in modules:
-        parts.append('<div class="pair">')
-        parts.append(side(module["header"], "header"))
-        parts.append(side(module["source"], "implementation"))
-        parts.append("</div>")
-
-    for title, rows in (("Programs", programs), ("Tests", tests)):
-        if not rows:
-            continue
-        parts.append(f"<h2>{title} <span class='meta'>({len(rows)})</span></h2>")
-        parts.append('<div class="scroll"><table><thead><tr>')
-        parts.append("<th>File</th><th>What it is</th><th>Lines</th><th>Usage</th>")
-        parts.append("</tr></thead><tbody>")
-        for entry in rows:
-            summary = doc_page.render_comment(
-                doc_page.segments_from_lines(entry["block"]), "no documentation block"
-            )
-            parts.append(
-                f'<tr><td><code>{html.escape(entry["name"])}</code></td>'
-                f"<td>{summary}</td>"
-                f'<td class="num">{entry["lines"]}</td>'
-                f'<td class="num">{"yes" if entry["usage"] else "-"}</td></tr>'
-            )
-        parts.append("</tbody></table></div>")
+        header = side(module.header, "header")
+        source = side(module.source, "implementation")
+        parts.append(f'<div class="pair">\n{header}\n{source}\n</div>')
+    if programs:
+        count = f'<span class="meta">({len(programs)})</span>'
+        parts.append(f"<h2>Programs {count}</h2>")
+        parts.append(programs_table(programs))
     parts.append(
         doc_page.foot(
-            "Presence is all this measures. Whether a block is any good is settled by "
-            "reading it. Header names link to what they declare."
+            "Presence is all this measures. Whether a block is any good is "
+            "settled by reading it. Header names link to what they declare."
         )
     )
     return "\n".join(parts)
 
 
-def main():
-    """Build the index, or just report coverage, and exit non-zero on an undocumented file."""
-    parser = argparse.ArgumentParser(description="Index src/ by its documentation blocks.")
+def main() -> int:
+    """Write the page unless only checking, and return the exit code.
+
+    Example:
+        >>> sys.argv = ["build_index.py", "--source", "no_such_directory"]
+        >>> main()
+        no such directory: no_such_directory
+        1
+
+    """
+    parser = argparse.ArgumentParser(
+        description="Index C++ files by the comment block they open with."
+    )
     parser.add_argument("--source", default="src", help="directory to index")
-    parser.add_argument("--out", default="docs/src_index.html", help="page to write")
-    parser.add_argument("--check", action="store_true", help="report only, write nothing")
+    parser.add_argument(
+        "--out", default="docs/src_index.html", help="page to write"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="report, write nothing"
+    )
     arguments = parser.parse_args()
 
     source_directory = Path(arguments.source)
     if not source_directory.is_dir():
-        print(f"no such directory: {source_directory}")
+        print(f"no such directory: {arguments.source}")
+        return 1
+    files = collect(source_directory)
+    if not files:
+        print(f"no sources found in {arguments.source}")
         return 1
 
-    entries = collect(source_directory)
-    if not entries:
-        print(f"no sources found in {source_directory}")
-        return 1
-
-    # The finding, printed before the summary so it is not scrolled past.
-    undocumented = [entry["name"] for entry in entries if not entry["documented"]]
-    for name in undocumented:
-        print(f"  {name:<32} no documentation block")
+    # The findings come first, so the summary line cannot hide them.
+    bare = [file.name for file in files if not file.block]
+    for name in bare:
+        print(f"  {name:<32} {EMPTY_NOTE}")
 
     if not arguments.check:
+        stamp = doc_page.source_stamp(source_directory)
         out_path = Path(arguments.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        # CRLF, as everything in this repository is.
-        out_path.write_text(render(entries, arguments.source), encoding="utf-8", newline="\r\n")
-        print(f"wrote {out_path}")
+        page = render(files, arguments.source, stamp)
+        out_path.write_text(page, encoding="utf-8", newline="\r\n")
+        print(f"wrote {arguments.out}")
 
-    documented = len(entries) - len(undocumented)
-    with_usage = sum(1 for entry in entries if entry["usage"])
-    print(f"{documented} of {len(entries)} documented, {with_usage} show usage")
-    return 1 if undocumented else 0
+    with_usage = sum(1 for file in files if file.has_usage)
+    print(
+        f"{len(files) - len(bare)} of {len(files)} documented, "
+        f"{with_usage} show usage"
+    )
+    return 1 if bare else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,436 @@
+/* The stylesheet of the two generated documentation pages.
+
+   doc_page.head() copies it into each page, so a page stands alone. The
+   markup it expects is what build_index.py and api_surface.py write: nav
+   above main, .pair of two .side halves, details.file, details.internal and
+   table.decls. Colours are the variables on :root, light then dark. */
+
+details.internal {
+  margin: 18px 0 26px;
+  padding-left: 14px;
+  border-left: 2px solid var(--rule);
+}
+
+details.internal > summary {
+  font-size: 13px;
+  color: var(--dim);
+  cursor: pointer;
+  list-style: none;
+  padding: 4px 0;
+  user-select: none;
+}
+
+details.internal > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.internal > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-left: 5px solid var(--dim);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform .12s;
+}
+
+details.internal[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+details.internal > summary:hover {
+  color: var(--ink);
+}
+
+details.internal > .scroll {
+  margin-top: 8px;
+}
+
+details.file {
+  margin: 2.25rem 0 0;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 4rem;
+}
+
+details.file > summary {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  padding: .6rem 0 .4rem;
+  user-select: none;
+}
+
+details.file > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.file > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-left: 5px solid var(--dim);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform .12s;
+}
+
+details.file[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+details.file > summary:hover {
+  color: var(--link);
+}
+
+details.file > summary .back {
+  font-size: .75rem;
+  font-weight: 400;
+  margin-left: .6rem;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+details.file > summary .back:hover {
+  text-decoration: underline;
+}
+
+details > summary .tag {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--dim);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.fileblock {
+  margin: 0 0 22px;
+  padding: 14px 18px;
+  background: var(--panel);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.fileblock > *:first-child {
+  margin-top: 0;
+}
+
+.fileblock > *:last-child {
+  margin-bottom: 0;
+}
+
+.stamp {
+  color: #7c8798;
+  font-size: 11px;
+  margin: 0 0 18px;
+  font-family: ui-monospace, monospace;
+}
+
+:root {
+  --ink: #1a1c1e;
+  --dim: #5b6167;
+  --rule: #d8dce0;
+  --panel: #f5f6f8;
+  --bad: #9a3324;
+  --link: #1f5c8b;
+  --bg: #ffffff;
+  --code-bg: #1b1f24;
+  --code-ink: #e3e8ee;
+  --code-rule: #2c3239;
+}
+
+@media(prefers-color-scheme:dark) {
+  :root {
+    --ink: #e6e8ea;
+    --dim: #a0a6ac;
+    --rule: #33383d;
+    --panel: #1c1f22;
+    --bad: #e08475;
+    --link: #79b3dd;
+    --bg: #131517;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+main {
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 5rem;
+  max-width: 84rem;
+}
+
+a {
+  color: var(--link);
+}
+
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+}
+
+nav .strip {
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  max-width: 84rem;
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 3rem;
+  flex-wrap: wrap;
+}
+
+nav .brand {
+  font-weight: 600;
+  margin-right: .75rem;
+}
+
+nav a,
+nav span.current {
+  display: inline-block;
+  padding: .35rem .7rem;
+  border-radius: .3rem;
+  text-decoration: none;
+  font-size: .92rem;
+}
+
+nav a {
+  color: var(--dim);
+}
+
+nav a:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+nav span.current {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 1.7rem;
+  margin: 1.25rem 0 .25rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 2.25rem 0 .4rem;
+  padding-top: .6rem;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 4rem;
+}
+
+h2 a {
+  text-decoration: none;
+  color: inherit;
+}
+
+h2 .back {
+  font-size: .75rem;
+  font-weight: 400;
+  margin-left: .6rem;
+  color: var(--dim);
+}
+
+.sub {
+  color: var(--dim);
+  margin: 0 0 1.5rem;
+}
+
+.scroll {
+  overflow-x: auto;
+  margin: .6rem 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .87rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: .38rem .6rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+thead th {
+  border-bottom: 2px solid var(--rule);
+}
+
+td.num {
+  text-align: right;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: var(--panel);
+}
+
+code {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: .9em;
+}
+
+.missing {
+  color: var(--bad);
+  font-style: italic;
+}
+
+.meta {
+  color: var(--dim);
+  font-size: .85rem;
+}
+
+.owner {
+  color: var(--dim);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 1rem 0;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  overflow: hidden;
+}
+
+@media(max-width:44rem) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+.side {
+  background: var(--bg);
+  padding: .7rem .9rem;
+}
+
+.side.empty {
+  background: var(--panel);
+}
+
+.side .role {
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--dim);
+  margin-bottom: .3rem;
+}
+
+.side .filename {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-bottom: .35rem;
+}
+
+.side .num {
+  color: var(--dim);
+  font-size: .78rem;
+}
+
+.side .tag {
+  font-size: .7rem;
+  color: var(--dim);
+  border: 1px solid var(--rule);
+  border-radius: .2rem;
+  padding: 0 .3rem;
+}
+
+.side p {
+  margin: 0;
+  font-size: .87rem;
+}
+
+.decls {
+  table-layout: fixed;
+}
+
+.decls td:nth-child(1),
+.decls th:nth-child(1) {
+  width: 22%;
+}
+
+.decls td:nth-child(2),
+.decls th:nth-child(2) {
+  width: 20%;
+}
+
+.decls td code {
+  overflow-wrap: anywhere;
+}
+
+td p,
+.side p {
+  margin: 0 0 .5rem;
+}
+
+td p:last-child,
+.side p:last-child {
+  margin-bottom: 0;
+}
+
+td pre,
+.side pre,
+.fileblock pre {
+  margin: .5rem 0;
+  padding: .6rem .85rem;
+  background: var(--code-bg);
+  border: 1px solid var(--code-rule);
+  border-radius: .3rem;
+  max-width: 100%;
+}
+
+td pre code,
+.side pre code,
+.fileblock pre code {
+  font-size: .68rem;
+  line-height: 1.5;
+  color: var(--code-ink);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 2;
+}
+
+.jump {
+  margin: 1rem 0;
+  padding: .75rem 1rem;
+  background: var(--panel);
+  border-radius: .35rem;
+}
+
+.jump a {
+  display: inline-block;
+  margin: .15rem .5rem .15rem 0;
+  font-size: .85rem;
+  font-family: "Cascadia Mono", Consolas, monospace;
+}

@@ -1,745 +1,966 @@
-"""List every class and function a header in src/ declares, with the comment above it.
+"""List what every C++ file declares, with the comment above each declaration.
 
-Clang parses the headers, so this reads real declarations rather than guessing at them
-with a regular expression - templates, defaulted members, deleted operators and
-multi-line signatures all arrive resolved, and access and deletedness are answered by the
-compiler rather than inferred.
+libclang parses the files, so templates, access and deleted members come from
+the compiler. A header gives its public declarations. A .cpp gives only what
+nothing outside it can reach: its static and unnamed-namespace definitions.
+A declaration with no comment is a finding. A forward declaration is left
+out, because its comment stands where the type is defined.
 
-It uses libclang's cursor traversal, which is lazy. The JSON route was tried first in
-the project this was ported from and abandoned on a measurement: `clang -ast-dump=json`
-on a header pulling in a large dependency emitted 6.35 GB in 68 seconds, which no Python
-process can load. The same header through a cursor took 9.4 seconds at constant memory.
-Do not go back to the JSON dump.
+Run it from the repository root:
 
-`-fparse-all-comments` is what makes clang attach the plain `//` blocks this repository
-writes. Doxygen ignores every one of them, which is why it is not used here.
+    python docs/api_surface.py                    writes docs/src_api.html
+    python docs/api_surface.py --check            reports, writes no page
+    python docs/api_surface.py --only Creature.h  prints one file, ! for a gap
+    python docs/api_surface.py --source other     reads another directory
 
-Coverage is reported per file, and a declaration with no comment is a finding. Presence
-is the whole of what it measures. Whether a comment says anything worth reading is
-settled by reading it.
+Exit codes: 0 every declaration has a comment, 1 one has none, 2 libclang
+cannot be loaded (pip install libclang), there is nothing to read, or a file
+does not compile.
 
-Usage:
+Example, a directory of two files:
 
-    python docs/api_surface.py                     # writes docs/src_api.html
-    python docs/api_surface.py --check             # report only, write nothing
-    python docs/api_surface.py --only Creature.h   # one file, printed to the terminal
+    $ python docs/api_surface.py --check --source trial
+      Loot.h                     Loot::gems                     no comment
+    2 of 3 required declarations documented, 2 files parsed
 
-Exit codes: 0 every required declaration carries a comment, 1 at least one does not,
-2 libclang is missing or a header could not be parsed at all.
+Entry points for callers:
+    collect   every file with its declarations, as coverage_gaps uses it
+    render    the page
+
+A run keeps its results in build/api_surface_cache.json and parses again only
+the files that changed. A first run takes minutes.
+
+WHAT IT CANNOT SEE. Presence is all it measures: a comment that says nothing
+counts. A file is parsed again when it changes itself, so a type renamed in a
+header it includes shows its old name until the cache file is deleted.
+
+DO NOT USE clang -ast-dump=json for this. It wrote 6.35 GB for one header
+that pulls in a large library.
 """
 
 import argparse
-import io
+import hashlib
 import html
+import json
 import sys
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import build_index
 import doc_page
+from doc_page import Segment
 
-try:
-    import clang.cindex as cindex
-except ImportError:  # reported by main rather than raised at import
-    cindex = None
-
-# The libclang bundled with the Python binding is older than this MSVC standard
-# library accepts: every parse dies on `error STL1000: Unexpected compiler version,
-# expected Clang 20 or newer`, and the translation unit never loads. Visual Studio
-# ships a current one, so point the binding at that. Checked 2026-09-08: clang
-# 22.1.3 parses Creature.h with zero fatal diagnostics where the bundled build
-# produced twenty and then failed to build a translation unit at all.
-VISUAL_STUDIO_LIBCLANG = (
-    "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/x64/bin/libclang.dll"
+# Visual Studio's libclang. The one bundled with the Python package is older
+# than this standard library accepts and stops on error STL1000.
+LIBCLANG = Path(
+    "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/"
+    "x64/bin/libclang.dll"
 )
-if cindex is not None and Path(VISUAL_STUDIO_LIBCLANG).exists():
-    cindex.Config.set_library_file(VISUAL_STUDIO_LIBCLANG)
+
+# src, and vcpkg for raylib and nlohmann_json. -fparse-all-comments attaches
+# the plain // comments this project writes.
+CLANG_ARGUMENTS = (
+    "-std=c++23",
+    "-x",
+    "c++",
+    "-fparse-all-comments",
+    "-w",
+    "-Isrc",
+    "-IE:/dev/vcpkg/installed/x64-windows/include",
+)
+
+TYPE_KINDS = frozenset(
+    {"STRUCT_DECL", "CLASS_DECL", "ENUM_DECL", "CLASS_TEMPLATE"}
+)
+METHOD_KINDS = frozenset({"CXX_METHOD", "CONSTRUCTOR"})
+VARIABLE_KINDS = frozenset({"FIELD_DECL", "VAR_DECL"})
+LISTED_KINDS = (
+    TYPE_KINDS
+    | METHOD_KINDS
+    | VARIABLE_KINDS
+    | {"FUNCTION_DECL", "FUNCTION_TEMPLATE"}
+)
+CLASS_KINDS = TYPE_KINDS - {"ENUM_DECL"}
+# A declaration anywhere else is a local of a function.
+SCOPE_KINDS = CLASS_KINDS | {"TRANSLATION_UNIT", "NAMESPACE"}
+HIDDEN = frozenset({"PRIVATE", "PROTECTED"})
+
+COMMENT_MARKERS = ("///", "//!", "//", "/**", "/*", "*/", "*")
+CACHE_PATH = Path("build/api_surface_cache.json")
+NO_COMMENT = "no comment"
 
 
-def tolerate_unknown_enum_ids():
-    """Stop the Python binding rejecting enum values its libclang is newer than.
-
-    The binding is libclang 18.1.1 - the newest on PyPI - and the DLL above is
-    22.1.3. The pairing is forced: an 18-era DLL cannot parse this MSVC standard
-    library at all, dying on `error STL1000: Unexpected compiler version, expected
-    Clang 20 or newer` before a translation unit exists. So the DLL reports kinds
-    the binding's tables do not list, and BaseEnumeration.from_id raises rather
-    than returning one.
-
-    The raise is on BaseEnumeration, shared by every enum, and its message is
-    hardcoded to "Unknown template argument kind" whatever the class - so the text
-    names the wrong enum. The real one here is CursorKind: newer clang emits
-    cursor kinds 18 has no entry for.
-
-    An unknown id becomes a synthesized member of the right class, named
-    UNKNOWN_<id>. Traversal continues, and because the name matches nothing in
-    LISTED_KINDS the declaration is skipped rather than misreported.
+@dataclass(frozen=True)
+class Declaration:
+    """One declaration and its comment.
 
     Example:
+        >>> gold = Declaration("gold", "int", "Loot", False, "// Coins.")
+        >>> gold.qualified_name, gold.is_undocumented
+        ('Loot::gold', False)
 
-        tolerate_unknown_enum_ids()
-        cindex.CursorKind.from_id(155).name    # -> 'UNKNOWN_155'
-        cindex.CursorKind.from_id(5).name      # -> 'STRUCT_DECL'
+    """
+
+    name: str
+    signature: str
+    enclosing: str
+    is_deleted: bool
+    comment: str
+
+    @property
+    def qualified_name(self) -> str:
+        """The name, after the class it is a member of.
+
+        Example:
+            >>> Declaration("roll", "int ()", "", False, "").qualified_name
+            'roll'
+
+        """
+        return (
+            f"{self.enclosing}::{self.name}" if self.enclosing else self.name
+        )
+
+    @property
+    def segments(self) -> list[Segment]:
+        r"""The comment as paragraphs and examples.
+
+        Example:
+            >>> text = "// Example:\n//   add();"
+            >>> gold = Declaration("gold", "int", "", False, text)
+            >>> [segment.text for segment in gold.segments]
+            ['Example:', 'add();']
+
+        """
+        return doc_page.segments_from_lines(comment_lines(self.comment))
+
+    @property
+    def is_undocumented(self) -> bool:
+        """Whether a comment is required and holds no prose.
+
+        A deleted member needs none: one comment covers the group it is in.
+
+        Example:
+            >>> Declaration("Map", "", "Map", True, "").is_undocumented
+            False
+            >>> only_code = "//   add();"
+            >>> Declaration("a", "", "", False, only_code).is_undocumented
+            True
+
+        """
+        return not self.is_deleted and not any(
+            segment.kind == "prose" for segment in self.segments
+        )
+
+
+@dataclass(frozen=True)
+class ParsedFile:
+    """One file, its opening block and what it declares.
+
+    Example:
+        >>> ParsedFile("Map.cpp", (), ()).is_internal
+        True
+
+    """
+
+    name: str
+    block: tuple[Segment, ...]
+    declarations: tuple[Declaration, ...]
+
+    @property
+    def is_internal(self) -> bool:
+        """Whether nothing outside the file can reach what it lists.
+
+        Example:
+            >>> ParsedFile("Map.h", (), ()).is_internal
+            False
+
+        """
+        return self.name.endswith(".cpp")
+
+    @property
+    def is_folded(self) -> bool:
+        """Whether the page folds it under its header.
+
+        Example:
+            >>> ParsedFile("main.cpp", (), ()).is_folded
+            False
+
+        """
+        return self.is_internal and bool(self.declarations)
+
+
+def load_clang() -> Any:
+    """Return clang.cindex, set to use Visual Studio's library when present.
+
+    Example:
+        >>> load_clang().CursorKind.from_id(4).name
+        'CLASS_DECL'
+        >>> from unittest import mock
+        >>> broken = ImportError("not a library")
+        >>> with mock.patch(f"{__name__}.open_library", side_effect=broken):
+        ...     load_clang()
+        Traceback (most recent call last):
+        ImportError: not a library
+
+    Raises:
+        ImportError: the package is not installed, or its library fails.
+
+    """
+    import clang.cindex as cindex  # type: ignore[import-untyped]
+
+    if not cindex.Config.loaded and LIBCLANG.exists():
+        cindex.Config.set_library_file(str(LIBCLANG))
+    open_library(cindex, cindex.conf)
+    accept_new_kinds(cindex)
+    return cindex
+
+
+def open_library(cindex: Any, config: Any) -> None:
+    """Load the library a configuration names.
+
+    Example:
+        >>> cindex = load_clang()
+        >>> config = cindex.Config()
+        >>> config.get_filename = lambda: "docs/doc_page.css"
+        >>> try:
+        ...     open_library(cindex, config)
+        ... except ImportError:
+        ...     "refused"
+        'refused'
+
+    Raises:
+        ImportError: the file is missing or is no libclang.
+
+    """
+    try:
+        config.lib
+    except cindex.LibclangError as error:
+        raise ImportError(str(error)) from error
+
+
+def accept_new_kinds(cindex: Any) -> None:
+    """Make the package accept enum values newer than itself.
+
+    The package is older than the library, so the library reports kinds it
+    does not know. Each becomes a member named UNKNOWN_ and its number, which
+    is in no list here and so is skipped.
+
+    Example:
+        >>> load_clang().CursorKind.from_id(155).name
+        'UNKNOWN_155'
+
+        A second call changes nothing.
+
+        >>> first = load_clang().BaseEnumeration.from_id.__func__
+        >>> load_clang().BaseEnumeration.from_id.__func__ is first
+        True
+
     """
     base = cindex.BaseEnumeration
     original = base.from_id.__func__
+    if original.__name__ == "from_any_id":
+        return
 
-    def from_id(cls, id):
+    def from_any_id(cls: Any, number: int) -> Any:
         try:
-            return original(cls, id)
+            return original(cls, number)
         except ValueError:
-            # Build the member directly: __init__ would refuse a second load, and
-            # _name_map is rebuilt lazily from the class dict, so name it there.
+            # The constructor refuses a value outside the package's table.
             member = cls.__new__(cls)
-            member.value = id
-            while len(cls._kinds) <= id:
-                cls._kinds.append(None)
-            cls._kinds[id] = member
-            setattr(cls, f"UNKNOWN_{id}", member)
+            member.value = number
+            missing = number + 1 - len(cls._kinds)
+            cls._kinds.extend([None] * missing)
+            cls._kinds[number] = member
+            setattr(cls, f"UNKNOWN_{number}", member)
+            # The package rebuilds this table of names when it is None.
             cls._name_map = None
             return member
 
-    base.from_id = classmethod(from_id)
+    base.from_id = classmethod(from_any_id)
 
 
-if cindex is not None:
-    tolerate_unknown_enum_ids()
-
-# Where the project's headers and its dependencies live. raylib and nlohmann_json come
-# from vcpkg for the native build; the path is repeated here because clang is being run
-# directly rather than through the build. The Emscripten build fetches its own copies
-# into build-web-warn/_deps, which this does not read.
-INCLUDE_PATHS = (
-    "src",
-    "E:/dev/vcpkg/installed/x64-windows/include",
-)
-
-# What appears on the page. A typedef or a friend declaration is not something a caller
-# documents, and listing it would dilute the coverage number.
-LISTED_KINDS = frozenset(
-    {
-        "STRUCT_DECL",
-        "CLASS_DECL",
-        "ENUM_DECL",
-        "FUNCTION_DECL",
-        "CXX_METHOD",
-        "CONSTRUCTOR",
-        "FIELD_DECL",
-        "VAR_DECL",
-    }
-)
-
-# What a missing comment is a finding on: everything listed. A constant carries a
-# meaning its name and value do not give - which colour is the head and which the tail -
-# so a group commented once leaves the rest of the group unexplained.
-REQUIRES_COMMENT = LISTED_KINDS
-
-# Where a definition can have linkage of its own. Anything declared inside a function
-# body is a local: it has no linkage, so it is not this page's business.
-SCOPES_WITH_LINKAGE = frozenset(
-    {"TRANSLATION_UNIT", "NAMESPACE", "STRUCT_DECL", "CLASS_DECL"}
-)
-
-# The kinds that can be = delete.
-METHOD_KINDS = frozenset({"CXX_METHOD", "CONSTRUCTOR"})
-
-
-def signature_of(cursor):
-    """The declaration's type, with constexpr restored when the source said so.
-
-    A constexpr variable has a const type, so clang reports `constexpr int CELL = 22`
-    as `const int` and the page cannot tell a compile-time constant from a runtime one.
-    The keyword is recovered from the declaration's own tokens.
+class Parser:
+    r"""Parses files with one libclang index, loaded on first use.
 
     Example:
+        >>> text = "class Map;\n// Gold.\ninline int gold;"
+        >>> found = Parser().declarations(Path("Loot.h"), text)
+        >>> [(entry.name, entry.signature) for entry in found]
+        [('gold', 'int')]
 
-        signature_of(cursor_for("constexpr int CELL = 22;"))
-        # 'constexpr int'
-
-    Args:
-        cursor: any declaration cursor.
     """
-    # A cursor with no type at all - a namespace, say - has no signature to show.
-    if cursor.type is None:
-        return ""
-    spelling = cursor.type.spelling
-    # Only a variable or field can be constexpr in a way the type hides.
-    if cursor.kind.name not in {"VAR_DECL", "FIELD_DECL"}:
+
+    def __init__(self) -> None:
+        """Start with no index.
+
+        Example:
+            >>> Parser().index is None
+            True
+
+        """
+        self.index: Any = None
+
+    def declarations(
+        self, path: Path, text: str | None
+    ) -> tuple[Declaration, ...]:
+        r"""Return what a file declares, in order.
+
+        Example:
+            >>> text = "namespace {\nint twice(int a) { return a; }\n}\n"
+            >>> source = text + "int shown() { return 1; }"
+            >>> found = Parser().declarations(Path("Loot.cpp"), source)
+            >>> [entry.name for entry in found]
+            ['twice']
+            >>> Parser().declarations(Path("Loot.h"), '#include "no.h"')
+            Traceback (most recent call last):
+            RuntimeError: cannot parse Loot.h: 'no.h' file not found
+            >>> Parser().declarations(Path("Loot.h"), "Missing gold;")
+            Traceback (most recent call last):
+            RuntimeError: cannot parse Loot.h: unknown type name 'Missing'
+
+        Args:
+            path: the file; a .cpp lists only its file-local definitions.
+            text: what to read in its place, or None to read the file.
+
+        Raises:
+            RuntimeError: the file does not compile.
+
+        """
+        if self.index is None:
+            self.index = load_clang().Index.create()
+        unsaved = None if text is None else [(str(path), text)]
+        unit = self.index.parse(
+            str(path), args=list(CLANG_ARGUMENTS), unsaved_files=unsaved
+        )
+        # After an error clang guesses: it reads an unknown type as int.
+        for problem in unit.diagnostics:
+            if problem.severity >= problem.Error:
+                raise RuntimeError(f"cannot parse {path}: {problem.spelling}")
+        is_wanted = is_internal if path.suffix == ".cpp" else is_public
+        return tuple(
+            declaration_of(cursor)
+            for cursor in listed_cursors(unit, path.name)
+            if is_wanted(cursor)
+        )
+
+
+def listed_cursors(unit: Any, file_name: str) -> Iterator[Any]:
+    r"""Yield the listed declarations a file makes itself, outside functions.
+
+    Example:
+        >>> index = load_clang().Index.create()
+        >>> text = '#include "src/AttackRate.h"\nstruct A { int : 3; };\n'
+        >>> text += "int f() { int local; return 1; }"
+        >>> files = [("a.cpp", text)]
+        >>> unit = index.parse("a.cpp", unsaved_files=files)
+        >>> [cursor.spelling for cursor in listed_cursors(unit, "a.cpp")]
+        ['A', 'f']
+
+    """
+    for cursor in unit.cursor.walk_preorder():
+        origin = cursor.location.file
+        if origin is None or Path(origin.name).name != file_name:
+            continue
+        if cursor.kind.name not in LISTED_KINDS or not cursor.spelling:
+            continue
+        # A guide restates a constructor of the class it is for.
+        if cursor.spelling.startswith("<deduction guide"):
+            continue
+        parent = cursor.semantic_parent
+        if parent is not None and parent.kind.name in SCOPE_KINDS:
+            yield cursor
+
+
+def scopes_of(cursor: Any) -> Iterator[Any]:
+    """Yield the scopes around a cursor, innermost first.
+
+    Example:
+        >>> index = load_clang().Index.create()
+        >>> source = [("a.h", "namespace n { struct Map { int a; }; }")]
+        >>> unit = index.parse("a.h", args=["-xc++"], unsaved_files=source)
+        >>> member = list(listed_cursors(unit, "a.h"))[1]
+        >>> [scope.spelling for scope in scopes_of(member)]
+        ['Map', 'n', 'a.h']
+
+    """
+    scope = cursor.semantic_parent
+    while scope is not None:
+        yield scope
+        scope = scope.semantic_parent
+
+
+def is_public(cursor: Any) -> bool:
+    r"""Return whether code outside can use a header's declaration.
+
+    A member is hidden by any private type around it. A type declared here
+    and defined elsewhere is refused.
+
+    Example:
+        >>> text = "class A {\n struct B { struct C { int d; }; };\n"
+        >>> text += "public:\n int e;\n};\nclass F;"
+        >>> found = Parser().declarations(Path("Loot.h"), text)
+        >>> [entry.name for entry in found]
+        ['A', 'e']
+        >>> text = "template <class T> struct Box { T held; };\n"
+        >>> text += "template <class T> Box(T) -> Box<T>;\n"
+        >>> text += "template <class T> T twice(T a);"
+        >>> found = Parser().declarations(Path("Loot.h"), text)
+        >>> [entry.qualified_name for entry in found]
+        ['Box', 'Box::held', 'twice']
+
+    """
+    if cursor.kind.name in TYPE_KINDS and not cursor.is_definition():
+        return False
+    return not any(
+        scope.access_specifier.name in HIDDEN
+        for scope in (cursor, *scopes_of(cursor))
+    )
+
+
+def is_internal(cursor: Any) -> bool:
+    r"""Return whether a .cpp's definition is unreachable from outside.
+
+    It is when it is static or sits in an unnamed namespace.
+
+    Example:
+        >>> text = "static int a;\nint b;\nnamespace { int c; }\n"
+        >>> text += "static int declared_only();"
+        >>> found = Parser().declarations(Path("Loot.cpp"), text)
+        >>> [entry.name for entry in found]
+        ['a', 'c']
+
+    """
+    if not cursor.is_definition():
+        return False
+    storage = cursor.storage_class
+    if storage is not None and storage.name == "STATIC":
+        return True
+    return any(
+        scope.kind.name == "NAMESPACE" and not scope.spelling
+        for scope in scopes_of(cursor)
+    )
+
+
+def declaration_of(cursor: Any) -> Declaration:
+    r"""Return one cursor as a Declaration.
+
+    Example:
+        >>> text = "struct Map {\n // Copies.\n Map(const Map&) = delete;\n"
+        >>> text += " Map();\n};"
+        >>> found = Parser().declarations(Path("Loot.h"), text)
+        >>> found[1].qualified_name, found[1].is_deleted, found[1].comment
+        ('Map::Map', True, '// Copies.')
+        >>> found[2].is_deleted, found[2].comment
+        (False, '')
+
+    """
+    parent = cursor.semantic_parent
+    is_member = parent is not None and parent.kind.name in CLASS_KINDS
+    return Declaration(
+        name=cursor.spelling,
+        signature=signature_of(cursor),
+        enclosing=parent.spelling if is_member else "",
+        is_deleted=cursor.kind.name in METHOD_KINDS
+        and cursor.is_deleted_method(),
+        comment=cursor.raw_comment or "",
+    )
+
+
+def signature_of(cursor: Any) -> str:
+    r"""Return a declaration's type, with constexpr where the source has it.
+
+    Clang gives the type of a constexpr variable as const.
+
+    Example:
+        >>> text = "constexpr int CELL = 22;\n"
+        >>> text += "const int ROW = []{ constexpr int a = 1; return a; }();"
+        >>> found = Parser().declarations(Path("Loot.h"), text)
+        >>> [entry.signature for entry in found]
+        ['constexpr int', 'const int']
+        >>> text = "constexpr const char* NAMES[] = {nullptr};\n"
+        >>> text += "constexpr const int& CELL = 1;"
+        >>> found = Parser().declarations(Path("Loot.h"), text)
+        >>> [entry.signature for entry in found]
+        ['constexpr const char *[1]', 'constexpr const int &']
+
+    """
+    spelling: str = cursor.type.spelling
+    if cursor.kind.name not in VARIABLE_KINDS:
         return spelling
-    # Read the declaration's own tokens; the keyword precedes the type.
     for token in cursor.get_tokens():
         if token.spelling == "constexpr":
-            return "constexpr " + spelling[len("const "):] if spelling.startswith("const ") else "constexpr " + spelling
-        # Stop at the name: anything after it belongs to the initialiser.
+            return f"constexpr {without_own_const(cursor.type)}"
+        # What follows the name is its value.
         if token.spelling == cursor.spelling:
             break
     return spelling
 
-def clang_arguments():
-    """The command line clang is given for every header.
 
-    Warnings are off. C++23 rather than 20: this project uses std::expected and
-    deducing this, and parsing it as C++20 misreads what the headers declare. The
-    libclang being driven is Visual Studio's, not the one bundled with the Python
-    binding - see VISUAL_STUDIO_LIBCLANG above for why.
+def without_own_const(kind: Any) -> str:
+    r"""Return a type's text without the const on the variable itself.
+
+    A const on what a pointer or a reference leads to stays.
 
     Example:
+        >>> text = "const char* const A = 0; const int& B = 1;\n"
+        >>> text += "typedef char* Text; const Text C = 0;\n"
+        >>> text += "template <class T> struct Box {};\n"
+        >>> text += "const Box<char* const> D{};"
+        >>> index = load_clang().Index.create()
+        >>> source = [("a.h", text)]
+        >>> unit = index.parse("a.h", args=["-xc++"], unsaved_files=source)
+        >>> cursors = listed_cursors(unit, "a.h")
+        >>> found = [without_own_const(cursor.type) for cursor in cursors]
+        >>> found[0], found[1], found[2], found[4]
+        ('const char *', 'const int &', 'Text', 'Box<char *const>')
 
-        "-std=c++23" in clang_arguments()          # True
-        any(a.startswith("-Isrc") for a in clang_arguments())   # True
     """
-    arguments = ["-std=c++23", "-x", "c++", "-fparse-all-comments", "-w"]
-    arguments.extend(f"-I{path}" for path in INCLUDE_PATHS)
-    return arguments
+    text: str = kind.spelling
+    element = kind.get_canonical()
+    while element.kind.name == "CONSTANTARRAY":
+        element = element.element_type
+    if "REFERENCE" in element.kind.name:
+        return text
+    # A pointer's own const follows its star, before any array size.
+    if element.kind.name == "POINTER" and "*const" in text:
+        before, _, after = text.rpartition("*const")
+        return f"{before}*{after}"
+    return text.removeprefix("const ")
 
 
-def comment_segments(raw):
-    """A raw comment split into prose paragraphs and code blocks, in order.
-
-    Only the marker stripping is here: clang hands back raw_comment with its `//` intact,
-    and what to do with the stripped lines is doc_page's, because the file index renders
-    the same blocks.
+def comment_lines(raw: str) -> list[str]:
+    r"""Return a comment's lines without markers, indentation kept.
 
     Example:
+        >>> comment_lines("// Sum.\n//\n//   add();")
+        ['Sum.', '', '  add();']
+        >>> comment_lines("")
+        []
 
-        comment_segments("// What it is." + chr(10) + "//" + chr(10) + "//     call();")
-        # [('prose', 'What it is.'), ('code', 'call();')]
-
-        comment_segments(None)   # []
-
-    Args:
-        raw: cursor.raw_comment, which is None where no comment attaches.
     """
-    if not raw:
-        return []
     lines = []
     for line in raw.splitlines():
-        stripped = line.lstrip()
-        # Every marker this codebase, or a stray Doxygen block, might use.
-        for marker in ("///", "//!", "//", "/**", "/*", "*/"):
-            if stripped.startswith(marker):
-                stripped = stripped[len(marker) :]
+        text = line.lstrip()
+        for marker in COMMENT_MARKERS:
+            if text.startswith(marker):
+                text = text.removeprefix(marker)
                 break
-        else:
-            if stripped.startswith("*"):
-                stripped = stripped[1:]
-        # One space after the marker is the separator, not indentation.
-        if stripped.startswith(" "):
-            stripped = stripped[1:]
-        lines.append(stripped.rstrip())
-    return doc_page.segments_from_lines(lines)
+        # One space separates the marker from the text.
+        lines.append(text.removeprefix(" ").rstrip())
+    return lines
 
 
-def flatten(segments):
-    """The prose of a comment as one line, for a terminal report and an emptiness test.
+class Cache:
+    """The results of earlier runs, kept in a file.
 
     Example:
+        >>> cache = Cache(Path("no_such_file.json"))
+        >>> cache.find(Path("src/Map.h")) is None
+        True
+        >>> cache.store(Path("src/Map.h"), ())
+        >>> cache.find(Path("src/Map.h"))
+        ()
 
-        flatten([('prose', 'What it is.'), ('code', 'call();')])   # 'What it is.'
-        flatten([])                                                # ''
-
-    Args:
-        segments: what comment_segments returned.
     """
-    return " ".join(body for kind, body in segments if kind == "prose").strip()
+
+    def __init__(self, path: Path) -> None:
+        """Read the file; one that is missing or damaged counts as empty.
+
+        Example:
+            >>> Cache(Path("no_such_file.json")).entries
+            {}
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as folder:
+            ...     damaged = Path(folder) / "cache.json"
+            ...     _ = damaged.write_text("[]")
+            ...     Cache(damaged).entries
+            {}
+
+        """
+        self.path = path
+        # Changing what this script looks for makes every old result stale.
+        code = Path(__file__).read_bytes()
+        self.reader = hashlib.sha256(code).hexdigest()[:12]
+        self.entries: dict[str, Any] = {}
+        try:
+            stored = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if isinstance(stored, dict):
+            self.entries = stored
+
+    def key(self, source: Path) -> str:
+        """Return what identifies a file's contents and the code reading it.
+
+        Example:
+            >>> cache = Cache(Path("no_such_file.json"))
+            >>> cache.key(Path("src/Map.h")).startswith(cache.reader)
+            True
+
+        """
+        status = source.stat()
+        return f"{self.reader}:{status.st_size}:{status.st_mtime_ns}"
+
+    def find(self, source: Path) -> tuple[Declaration, ...] | None:
+        """Return a file's stored declarations, or None when none are current.
+
+        Example:
+            >>> cache = Cache(Path("no_such_file.json"))
+            >>> cache.store(Path("src/Map.h"), ())
+            >>> cache.reader = "changed"
+            >>> cache.find(Path("src/Map.h")) is None
+            True
+
+        """
+        entry = self.entries.get(source.resolve().as_posix())
+        if entry is None or entry["key"] != self.key(source):
+            return None
+        return tuple(Declaration(**stored) for stored in entry["declarations"])
+
+    def store(self, source: Path, found: Iterable[Declaration]) -> None:
+        """Keep a file's declarations for the next run.
+
+        Example:
+            >>> cache = Cache(Path("no_such_file.json"))
+            >>> cache.store(Path("src/Map.h"), ())
+            >>> [Path(name).name for name in cache.entries]
+            ['Map.h']
+
+        """
+        self.entries[source.resolve().as_posix()] = {
+            "key": self.key(source),
+            "declarations": [asdict(declaration) for declaration in found],
+        }
+
+    def save(self) -> None:
+        """Write the results back, without files that no longer exist.
+
+        Example:
+            >>> import tempfile
+            >>> with tempfile.TemporaryDirectory() as folder:
+            ...     cache = Cache(Path(folder) / "build" / "cache.json")
+            ...     cache.store(Path("src/Map.h"), ())
+            ...     cache.entries["src/Gone.h"] = {}
+            ...     cache.save()
+            ...     [Path(name).name for name in Cache(cache.path).entries]
+            ['Map.h']
+
+        """
+        kept = {
+            name: entry
+            for name, entry in self.entries.items()
+            if Path(name).exists()
+        }
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(kept), encoding="utf-8")
 
 
-def declarations_in(header, index):
-    """Every listed declaration the header itself introduces, with its comment.
-
-    Only public declarations are kept. A private or protected member is implementation,
-    and a private nested type's own members are public by the struct default, so without
-    the parent check the walk would climb back out of the hiding and list them.
+def file_block(path: Path) -> tuple[Segment, ...]:
+    """Return a file's opening block, empty when it has none.
 
     Example:
+        >>> file_block(Path("src/AttackRate.h"))[0].kind
+        'prose'
 
-        found = declarations_in(Path("src/value_range.h"), cindex.Index.create())
-        [entry["name"] for entry in found]
-        # ['ValueRange', 'observe', 'normalize', 'isEstablished']
-
-    Args:
-        header: path to the header to parse.
-        index: a clang Index, reused across headers so the library loads once.
     """
-    unit = index.parse(str(header), args=clang_arguments())
-    if unit is None:
-        raise RuntimeError(f"libclang could not parse {header}")
-
-    target = header.name
-    found = []
-    for cursor in unit.cursor.walk_preorder():
-        location = cursor.location.file
-        # A declaration from an include is not this header's surface.
-        if location is None or Path(location.name).name != target:
-            continue
-        kind = cursor.kind.name
-        if kind not in LISTED_KINDS or not cursor.spelling:
-            continue
-        # INVALID is what clang reports at namespace scope, where access does not apply.
-        if cursor.access_specifier.name not in ("PUBLIC", "INVALID"):
-            continue
-        parent = cursor.semantic_parent
-        # A local inside an inline function body is not the header's surface.
-        if parent is None or parent.kind.name not in SCOPES_WITH_LINKAGE:
-            continue
-        # A hidden enclosing type takes its members with it.
-        if parent.access_specifier.name in ("PRIVATE", "PROTECTED"):
-            continue
-        # A deleted member is one of a block written under a single comment - "this type
-        # has no value semantics" is said once, not five times.
-        deleted = kind in METHOD_KINDS and cursor.is_deleted_method()
-        enclosing = ""
-        if parent is not None and parent.kind.name in ("STRUCT_DECL", "CLASS_DECL"):
-            enclosing = parent.spelling
-        found.append(
-            {
-                "kind": kind,
-                "name": cursor.spelling,
-                "signature": signature_of(cursor),
-                "segments": comment_segments(cursor.raw_comment),
-                "comment": flatten(comment_segments(cursor.raw_comment)),
-                "line": cursor.location.line,
-                "required": kind in REQUIRES_COMMENT and not deleted,
-                "deleted": deleted,
-                "enclosing": enclosing,
-            }
-        )
-    return found
+    lines = build_index.extract_block(path.read_text(encoding="utf-8-sig"))
+    return tuple(doc_page.segments_from_lines(lines))
 
 
-def is_internal(cursor):
-    """Whether this definition is visible only inside its own translation unit.
+def collect(source_directory: Path, cache_path: Path) -> list[ParsedFile]:
+    """Return every file with its declarations, a .cpp after its header.
 
-    Two ways a definition gets internal linkage, and both are asked of clang rather than
-    of the text: the `static` keyword, and sitting inside an unnamed namespace, which
-    clang reports as a namespace whose spelling is empty.
+    Reading src with nothing saved from an earlier run takes minutes. What
+    was read is saved even when a later file cannot be.
 
     Example:
-
-        is_internal(cursor_for("namespace { void helper() {} }"))   # True
-        is_internal(cursor_for("void drawBoard() {}"))              # False
-
-    Args:
-        cursor: any definition cursor.
-    """
-    # The static keyword, on a free function or a variable.
-    if cursor.storage_class is not None and cursor.storage_class.name == "STATIC":
-        return True
-    # Otherwise walk out through the enclosing scopes looking for an unnamed namespace.
-    parent = cursor.semantic_parent
-    while parent is not None:
-        if parent.kind.name == "NAMESPACE" and not parent.spelling:
-            return True
-        parent = parent.semantic_parent
-    return False
-
-
-def internal_definitions_in(source, index):
-    """Every internal-linkage definition a .cpp file introduces, with its comment.
-
-    These are not API surface - nothing outside the file can call them - so they are
-    listed apart from the headers. They are still required to carry a comment: a
-    file-local helper's contract exists nowhere but in its own body, which is the one
-    place a caller reading the header will never look.
-
-    Example:
-
-        found = internal_definitions_in(Path("src/board_render.cpp"), cindex.Index.create())
-        [entry["name"] for entry in found]
-        # ['loadOne', 'unloadOne', 'cellRect']
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     header = Path(folder) / "Loot.h"
+        ...     _ = header.write_text("int gold;")
+        ...     _ = (Path(folder) / "Zoo.h").write_text('#include "no.h"')
+        ...     saved = Path(folder) / "cache.json"
+        ...     try:
+        ...         collect(Path(folder), saved)
+        ...     except RuntimeError:
+        ...         Cache(saved).find(header)[0].name
+        'gold'
+        >>> collect(Path("no_such_directory"), CACHE_PATH)
+        []
 
     Args:
-        source: path to the .cpp file to parse.
-        index: a clang Index, reused across files so the library loads once.
+        source_directory: what to read, at any depth.
+        cache_path: where results are kept between runs.
+
+    Raises:
+        RuntimeError: a file could not be parsed.
+        ImportError: libclang is needed and cannot be loaded.
+
     """
-    unit = index.parse(str(source), args=clang_arguments())
-    if unit is None:
-        raise RuntimeError(f"libclang could not parse {source}")
-
-    target = source.name
-    found = []
-    for cursor in unit.cursor.walk_preorder():
-        location = cursor.location.file
-        # A definition pulled in from a header belongs to that header's section.
-        if location is None or Path(location.name).name != target:
-            continue
-        kind = cursor.kind.name
-        if kind not in LISTED_KINDS or not cursor.spelling:
-            continue
-        # A declaration with no body is the header's business, not this file's.
-        if not cursor.is_definition():
-            continue
-        if not is_internal(cursor):
-            continue
-        parent = cursor.semantic_parent
-        # A local inside a function body has no linkage at all, and the walk out of it
-        # would find the enclosing unnamed namespace and call it internal.
-        if parent is None or parent.kind.name not in SCOPES_WITH_LINKAGE:
-            continue
-        enclosing = ""
-        if parent is not None and parent.kind.name in ("STRUCT_DECL", "CLASS_DECL"):
-            enclosing = parent.spelling
-        found.append(
-            {
-                "kind": kind,
-                "name": cursor.spelling,
-                "signature": signature_of(cursor),
-                "segments": comment_segments(cursor.raw_comment),
-                "comment": flatten(comment_segments(cursor.raw_comment)),
-                "line": cursor.location.line,
-                "required": kind in REQUIRES_COMMENT,
-                "deleted": False,
-                "enclosing": enclosing,
-            }
-        )
-    return found
-
-
-# Where parsed results are kept between runs. Not committed: it is derived, and a stale
-# one is invisible in a diff.
-CACHE_PATH = Path("build/api_surface_cache.json")
-
-
-def cache_key(source):
-    """What identifies one file's parse, including the parser that produced it.
-
-    Size and modification time catch an edit to the source. The digest of this module
-    is in the key as well, so changing what the parser looks for invalidates every
-    entry - a cache that outlived its parser would serve findings the current code
-    would no longer report, which is the one failure a cache must not have.
-
-    Example:
-
-        cache_key(Path("src/Creature.h"))
-        # '5f2a1c...:18422:1755800000'
-
-    Args:
-        source: the header or .cpp being parsed.
-    """
-    import hashlib
-
-    stat = source.stat()
-    parser = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
-    return f"{parser}:{stat.st_size}:{int(stat.st_mtime)}"
-
-
-def load_cache():
-    """The stored parses, or an empty mapping when there is no usable cache.
-
-    A corrupt or unreadable cache is not an error worth stopping for - it means the
-    next run reparses everything, which is what would have happened without it.
-
-    Example:
-
-        load_cache()          # {'Creature.h': {'key': '5f2a...', 'declarations': [...]}}
-
-    Args:
-        none.
-    """
-    import json
-
+    cache = Cache(cache_path)
+    parser = Parser()
+    parsed = []
+    paths = [
+        path
+        for suffix in (".h", ".cpp")
+        for path in build_index.source_files(source_directory, suffix)
+    ]
     try:
-        return json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def save_cache(cache):
-    """Writes the parses back, creating the directory if it is not there.
-
-    Example:
-
-        save_cache({"Creature.h": {"key": "5f2a...", "declarations": []}})
-
-    Args:
-        cache: the mapping load_cache would read.
-    """
-    import json
-
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CACHE_PATH.write_text(json.dumps(cache), encoding="utf-8")
-
-
-def parse_with_cache(source, index, cache, read):
-    """One file's declarations, from the cache when its key still matches.
-
-    Example:
-
-        parse_with_cache(Path("src/Creature.h"), index, {}, declarations_in)[0]["name"]
-        # 'MonteCarloSearch'
-
-    Args:
-        source: the file to parse.
-        index: a clang Index, created only when something must actually be parsed.
-        cache: the mapping from load_cache, updated in place.
-        read: declarations_in for a header, internal_definitions_in for a .cpp.
-    """
-    key = cache_key(source)
-    stored = cache.get(source.name)
-    if stored is not None and stored["key"] == key:
-        # Segments come back from JSON as lists; the renderer unpacks pairs either way.
-        return stored["declarations"]
-    found = read(source, index())
-    cache[source.name] = {"key": key, "declarations": found}
-    return found
-
-
-def file_block(path):
-    """The file's opening documentation block, as renderable segments.
-
-    Empty for a file that opens with no block - which the index page already reports as a
-    finding, so this stays silent rather than counting the same gap twice.
-
-    Example:
-
-        file_block(Path("src/az_coverage.cpp"))[0][0]
-        # 'prose'
-
-    Args:
-        path: the header or .cpp to read.
-    """
-    # utf-8-sig, as build_index reads them: several files here carry a BOM, and it
-    # lands on the first line so the leading "//" no longer starts the line.
-    source = path.read_text(encoding="utf-8-sig")
-    lines = build_index.extract_block(source)
-    if not lines:
-        return []
-    # extract_block has already removed the markers; stripping again eats two
-    # characters of the first word.
-    return doc_page.segments_from_lines(lines)
-
-
-def collect(source_directory):
-    """Every header paired with the declarations it introduces.
-
-    Example:
-
-        parsed = collect(Path("src"))
-        parsed[0]["file"]                # 'az_network.h'
-        len(parsed[0]["declarations"])   # 22
-
-    Args:
-        source_directory: directory of headers and sources to parse, non-recursively.
-    """
-    cache = load_cache()
-    # Created on first use, so a fully cached run never loads libclang at all.
-    made = []
-
-    def index():
-        if not made:
-            made.append(cindex.Index.create())
-        return made[0]
-
-    # Recursive, so a subdirectory added later is walked rather than silently missed.
-    # src/Debug is Visual Studio build output, which is not source.
-    def sources(pattern):
-        return [
-            path for path in sorted(source_directory.rglob(pattern))
-            if "Debug" not in path.parts and not path.name.endswith(".test.cpp")
-        ]
-
-    parsed = [
-        {"file": header.name, "internal": False, "block": file_block(header),
-         "declarations": parse_with_cache(header, index, cache, declarations_in)}
-        for header in sources("*.h")
-    ]
-    # A .cpp contributes only what nothing outside it can reach.
-    parsed.extend(
-        {"file": source.name, "internal": True, "block": file_block(source),
-         "declarations": parse_with_cache(source, index, cache, internal_definitions_in)}
-        for source in sources("*.cpp")
+        for path in paths:
+            found = cache.find(path)
+            if found is None:
+                found = parser.declarations(path, None)
+                cache.store(path, found)
+            parsed.append(ParsedFile(path.name, file_block(path), found))
+    finally:
+        if parsed:
+            cache.save()
+    return sorted(
+        parsed, key=lambda file: (Path(file.name).stem, file.is_internal)
     )
-    save_cache(cache)
-    # A file's internals belong beside its own header, not in a block of sources at the
-    # end - reading one unit should not mean scrolling past every other.
-    return sorted(parsed, key=lambda entry: (Path(entry["file"]).stem, entry["internal"]))
 
 
-def render(parsed):
-    """The whole page, as one self-contained HTML string.
+def declaration_row(declaration: Declaration) -> str:
+    """Return one declaration as a table row.
 
     Example:
+        >>> gone = Declaration("Map", "void ()", "Map", True, "")
+        >>> '<span class="tag">deleted</span>' in declaration_row(gone)
+        True
+        >>> "no comment" in declaration_row(gone)
+        False
+        >>> held = Declaration("held", "std::vector<int>", "", False, "")
+        >>> "std::vector&lt;int&gt;" in declaration_row(held)
+        True
 
-        page = render(collect(Path("src")))
-        page.startswith("<!DOCTYPE html>")   # True
+    """
+    owner = ""
+    if declaration.enclosing:
+        owner = html.escape(declaration.enclosing)
+        owner = f'<span class="owner">{owner}::</span>'
+    said = '<span class="tag">deleted</span>' if declaration.is_deleted else ""
+    said += doc_page.render_comment(
+        declaration.segments, "" if declaration.is_deleted else NO_COMMENT
+    )
+    return (
+        f"<tr><td><code>{owner}{html.escape(declaration.name)}</code></td>"
+        f"<td><code>{html.escape(declaration.signature)}</code></td>"
+        f"<td>{said}</td></tr>"
+    )
+
+
+def section(file: ParsedFile) -> str:
+    """Return one file's part of the page, folded shut.
+
+    Example:
+        >>> gold = Declaration("gold", "int", "", False, "")
+        >>> html_text = section(ParsedFile("Loot.h", (), (gold,)))
+        >>> '<span class="tag">1 declaration</span>' in html_text
+        True
+
+    """
+    name = html.escape(file.name)
+    count = len(file.declarations)
+    if file.is_folded:
+        parts = [
+            f'<details class="internal" id="{name}"><summary>{name}'
+            f'<span class="tag">{count} file-local</span></summary>'
+        ]
+    else:
+        plural = "" if count == 1 else "s"
+        tag = f'<span class="tag">{count} declaration{plural}</span>'
+        parts = [
+            f'<details class="file" id="{name}"><summary>{name}'
+            f"{tag if count else ''}"
+            '<a class="back" href="src_index.html">what it is for</a>'
+            "</summary>"
+        ]
+    if file.block:
+        block = doc_page.render_comment(file.block, "")
+        parts.append(f'<div class="fileblock">\n{block}\n</div>')
+    if count:
+        parts.append(
+            '<div class="scroll"><table class="decls"><thead><tr>\n'
+            "<th>Declaration</th><th>Type</th><th>What it is</th>\n"
+            "</tr></thead><tbody>"
+        )
+        parts.extend(map(declaration_row, file.declarations))
+        parts.append("</tbody></table></div>")
+    return "\n".join([*parts, "</details>"])
+
+
+def render(parsed: Sequence[ParsedFile], stamp: str) -> str:
+    """Return the whole page.
+
+    Example:
+        >>> gold = Declaration("gold", "int", "", False, "")
+        >>> page = render([ParsedFile("Loot.h", (), (gold,))], "")
+        >>> "1 declarations across 1 files. 0 of 1 carry a comment." in page
+        True
 
     Args:
-        parsed: records from collect.
+        parsed: what collect returned.
+        stamp: what doc_page.source_stamp returned, or empty.
+
     """
-    total = sum(len(entry["declarations"]) for entry in parsed)
-    required = [
-        declaration
-        for entry in parsed
-        for declaration in entry["declarations"]
-        if declaration["required"]
-    ]
-    documented = sum(1 for declaration in required if declaration["comment"])
+    total = sum(len(file.declarations) for file in parsed)
+    documented, required = coverage(parsed)
+    # A file with neither a declaration nor a block has nothing to show.
+    listed = [file for file in parsed if file.declarations or file.block]
+    names = [html.escape(file.name) for file in listed if not file.is_folded]
     parts = [
-        doc_page.head("src api surface", "api", doc_page.source_stamp(Path("src"))),
+        doc_page.head("src api surface", "api", stamp),
         "<h1>src, declaration by declaration</h1>",
         f'<p class="sub">{total} declarations across {len(parsed)} files. '
-        f"{documented} of {len(required)} carry a comment. Headers give the API surface; "
-        "a .cpp gives only its internal-linkage definitions, which nothing outside the "
-        "file can call and whose contract is nowhere else. Parsed by libclang, not by "
-        "pattern matching. Generated - regenerate rather than edit.</p>",
-    ]
-    # A file earns a section by having either declarations or a block. A program
-    # whose only function is main has no declarations and still has to appear.
-    listed = [entry for entry in parsed if entry["declarations"] or entry["block"]]
-    parts.append('<div class="jump">')
-    parts.extend(
-        f'<a href="#{html.escape(entry["file"])}">{html.escape(entry["file"])}</a>'
-        for entry in listed
-        # The same rule the headings use: a folded section sits under its own header and
-        # listing it here would double the list.
-        if not (entry["internal"] and entry["declarations"])
-    )
-    parts.append("</div>")
-    for entry in listed:
-        # The id is the file name, which is unique and is what a reader would type. The
-        # back link goes to the other page rather than up this one.
-        # Folded only when there is something to fold: a .cpp with no file-local
-        # declarations has nothing behind the summary, so it gets a plain heading.
-        folded = entry["internal"] and entry["declarations"]
-        if folded:
-            # Folded shut. These are subordinate to the header above them, and open by
-            # default they bury it - a reader looking for the module's surface would
-            # scroll past every private helper to reach the next one.
-            count = len(entry["declarations"])
-            parts.append(
-                f'<details class="internal" id="{html.escape(entry["file"])}">'
-                f"<summary>{html.escape(entry['file'])}"
-                f'<span class="tag">{count} file-local</span></summary>'
-            )
-        else:
-            # The whole section folds, heading included. Shut by default, so the page
-            # opens as an index of files and a reader opens the one they came for
-            # rather than scrolling past 800 declarations to reach it.
-            count = len(entry["declarations"])
-            tag = (
-                f'<span class="tag">{count} declaration{"" if count == 1 else "s"}</span>'
-                if count
-                else ""
-            )
-            parts.append(
-                f'<details class="file" id="{html.escape(entry["file"])}">'
-                f'<summary>{html.escape(entry["file"])}{tag}'
-                f'<a class="back" href="src_index.html">what it is for</a></summary>'
-            )
-        # What the file is, above the list of what it declares.
-        if entry["block"]:
-            parts.append('<div class="fileblock">')
-            parts.append(doc_page.render_comment(entry["block"], ""))
-            parts.append("</div>")
-        # A file with only a block has no table to draw, but its fold still closes.
-        if not entry["declarations"]:
-            parts.append("</details>")
-            continue
-        # Fixed layout: an example inside a cell would otherwise size the column to its
-        # longest line and push the prose column off the page.
-        parts.append('<div class="scroll"><table class="decls"><thead><tr>')
-        parts.append("<th>Declaration</th><th>Type</th><th>What it is</th>")
-        parts.append("</tr></thead><tbody>")
-        for declaration in entry["declarations"]:
-            owner = (
-                f'<span class="owner">{html.escape(declaration["enclosing"])}::</span>'
-                if declaration["enclosing"]
-                else ""
-            )
-            # A deleted member is not undocumented, it is removed from the interface.
-            # Saying "no comment" of one reads as an omission somebody should fix.
-            if declaration["deleted"]:
-                empty_note = ""
-            else:
-                empty_note = "no comment"
-            said = doc_page.render_comment(declaration["segments"], empty_note)
-            if declaration["deleted"]:
-                said = '<span class="tag">deleted</span>' + (said if said else "")
-            parts.append(
-                f"<tr><td><code>{owner}{html.escape(declaration['name'])}</code></td>"
-                f'<td><code>{html.escape(declaration["signature"])}</code></td>'
-                f"<td>{said}</td></tr>"
-            )
-        parts.append("</tbody></table></div>")
-        parts.append("</details>")
-    parts.append(
+        f"{documented} of {required} carry a comment. Headers give the API "
+        "surface; a .cpp gives only its internal-linkage definitions, which "
+        "nothing outside the file can call and whose contract is nowhere "
+        "else. Parsed by libclang, not by pattern matching. Generated - "
+        "regenerate rather than edit.</p>",
+        '<div class="jump">',
+        *(f'<a href="#{name}">{name}</a>' for name in names),
+        "</div>",
+        *map(section, listed),
         doc_page.foot(
-            "Presence is all this measures. Whether a comment says anything worth "
-            "reading is settled by reading it."
-        )
-    )
+            "Presence is all this measures. Whether a comment says anything "
+            "worth reading is settled by reading it."
+        ),
+    ]
     return "\n".join(parts)
 
 
-def main():
-    """Parse the headers, report comment coverage, and write the page unless checking."""
-    parser = argparse.ArgumentParser(description="List src/ declarations and their comments.")
-    parser.add_argument("--source", default="src", help="directory of headers")
-    parser.add_argument("--out", default="docs/src_api.html", help="page to write")
-    parser.add_argument("--check", action="store_true", help="report only, write nothing")
-    parser.add_argument("--only", default="", help="parse one header or .cpp and print it")
-    arguments = parser.parse_args()
+def coverage(parsed: Iterable[ParsedFile]) -> tuple[int, int]:
+    """Return how many declarations have a comment, and how many need one.
 
-    if cindex is None:
-        print("libclang is not installed: pip install libclang")
+    Example:
+        >>> gold = Declaration("gold", "int", "", False, "")
+        >>> gone = Declaration("Map", "void ()", "Map", True, "")
+        >>> coverage([ParsedFile("Loot.h", (), (gold, gone))])
+        (0, 1)
+
+    """
+    needed = [
+        declaration
+        for file in parsed
+        for declaration in file.declarations
+        if not declaration.is_deleted
+    ]
+    bare = sum(1 for declaration in needed if declaration.is_undocumented)
+    return len(needed) - bare, len(needed)
+
+
+def print_one(source_directory: Path, name: str) -> int:
+    """Print one file's declarations, and return the exit code.
+
+    Example:
+        >>> print_one(Path("src"), "NoSuchFile.h")
+        no file named NoSuchFile.h in src
+        2
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     _ = (Path(folder) / "Loot.h").write_text("int gold;")
+        ...     print_one(Path(folder), "Loot.h")
+        ! gold                               int
+        1
+
+    """
+    paths = [
+        path
+        for path in build_index.source_files(
+            source_directory, Path(name).suffix
+        )
+        if path.name == name
+    ]
+    if not paths:
+        print(f"no file named {name} in {source_directory}")
         return 2
+    found = Parser().declarations(paths[0], None)
+    for declaration in found:
+        mark = "!" if declaration.is_undocumented else " "
+        label = declaration.qualified_name
+        print(f"{mark} {label:<34} {declaration.signature}".rstrip())
+    return int(any(declaration.is_undocumented for declaration in found))
+
+
+def report(parsed: Sequence[ParsedFile]) -> int:
+    """Print the gaps and then the totals, and return the exit code.
+
+    Example:
+        >>> gold = Declaration("gold", "int", "Loot", False, "")
+        >>> report([ParsedFile("Loot.h", (), (gold,))])
+          Loot.h                     Loot::gold                     no comment
+        0 of 1 required declarations documented, 1 files parsed
+        1
+
+    """
+    for file in parsed:
+        for declaration in file.declarations:
+            if declaration.is_undocumented:
+                name = declaration.qualified_name
+                print(f"  {file.name:<26} {name:<30} {NO_COMMENT}")
+    documented, required = coverage(parsed)
+    print(
+        f"{documented} of {required} required declarations documented, "
+        f"{len(parsed)} files parsed"
+    )
+    return int(documented < required)
+
+
+def main() -> int:
+    """Report the gaps, write the page unless only checking.
+
+    Example:
+        >>> sys.argv = ["api_surface.py", "--source", "no_such_directory"]
+        >>> main()
+        no sources found in no_such_directory
+        2
+        >>> from unittest import mock
+        >>> sys.argv = ["api_surface.py", "--only", "Map.h"]
+        >>> broken = ImportError("no library")
+        >>> with mock.patch(f"{__name__}.load_clang", side_effect=broken):
+        ...     main()
+        libclang cannot be loaded: no library
+        2
+
+    """
+    parser = argparse.ArgumentParser(
+        description="List C++ declarations and the comment above each."
+    )
+    parser.add_argument("--source", default="src", help="directory to read")
+    parser.add_argument(
+        "--out", default="docs/src_api.html", help="page to write"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="report, write no page"
+    )
+    parser.add_argument("--only", help="print one file, named without a path")
+    arguments = parser.parse_args()
 
     source_directory = Path(arguments.source)
     try:
-        # One header at a time when asked, so a parse failure is readable.
         if arguments.only:
-            # src/ is nested here, so a bare name is searched for rather than
-            # joined: --only Creature.h finds src/Creature.h.
-            direct = source_directory / arguments.only
-            if direct.exists():
-                chosen = direct
-            else:
-                found = [p for p in source_directory.rglob(arguments.only)
-                         if "Debug" not in p.parts]
-                if not found:
-                    print(f"no file named {arguments.only} under {source_directory}")
-                    return 2
-                chosen = found[0]
-            read = internal_definitions_in if chosen.suffix == ".cpp" else declarations_in
-            for declaration in read(chosen, cindex.Index.create()):
-                missing = declaration["required"] and not declaration["comment"]
-                owner = f'{declaration["enclosing"]}::' if declaration["enclosing"] else ""
-                mark = "! " if missing else "  "
-                print(f'{mark}{owner}{declaration["name"]:<34} {declaration["signature"]}')
-            return 0
-        parsed = collect(source_directory)
+            return print_one(source_directory, arguments.only)
+        parsed = collect(source_directory, CACHE_PATH)
+    except ImportError as error:
+        print(f"libclang cannot be loaded: {error}")
+        return 2
     except (RuntimeError, OSError) as error:
         print(error)
         return 2
+    if not parsed:
+        print(f"no sources found in {arguments.source}")
+        return 2
 
-    # The findings first, so they are not below a summary line that reads as a pass.
-    undocumented = [
-        (entry["file"], declaration)
-        for entry in parsed
-        for declaration in entry["declarations"]
-        if declaration["required"] and not declaration["comment"]
-    ]
-    for file_name, declaration in undocumented:
-        owner = f'{declaration["enclosing"]}::' if declaration["enclosing"] else ""
-        print(f'  {file_name:<26} {owner}{declaration["name"]:<30} no comment')
-
+    exit_code = report(parsed)
     if not arguments.check:
         out_path = Path(arguments.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        # CRLF, as everything in this repository is.
-        out_path.write_text(render(parsed), encoding="utf-8", newline="\r\n")
-        print(f"wrote {out_path}")
-
-    total = len(
-        [
-            declaration
-            for entry in parsed
-            for declaration in entry["declarations"]
-            if declaration["required"]
-        ]
-    )
-    print(f"{total - len(undocumented)} of {total} required declarations documented, ", end="")
-    print(f"{len(parsed)} files parsed")
-    return 1 if undocumented else 0
+        page = render(parsed, doc_page.source_stamp(source_directory))
+        out_path.write_text(page, encoding="utf-8", newline="\r\n")
+        print(f"wrote {arguments.out}")
+    return exit_code
 
 
 if __name__ == "__main__":
