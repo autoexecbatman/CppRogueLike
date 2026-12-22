@@ -3,11 +3,11 @@
 #include <array>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include <raylib.h>
 
 #include "Colors.h"
+#include "FighterSheet.h"
 #include "PlayerMotion.h"
 #include "TileRef.h"
 #include "Vector2D.h"
@@ -260,42 +260,30 @@ namespace CppRL
 		float shakeTrauma{ 0.0f };
 		Vector2D shakeOffset{};
 
-		// One painted fighter sheet and its file under DawnLike/Characters.
-		struct PaintedSheet
-		{
-			Texture2D* texture{ nullptr };
-			std::string_view file{};
-		};
-
 		RenderTexture2D lightMask{};
 		bool lightMaskLoaded{ false };
 		// The layered sheet every class draws from; see AdventurerLayer.h.
 		Texture2D adventurer{};
 		// The player's facing, walk and current action.
 		PlayerMotion motion{};
-		// The painted fighter sheets, which painted_sheets lists.
-		Texture2D fighterBody{};
-		Texture2D fighterArms{};
-		Texture2D fighterWeapons{};
-		Texture2D humanFighter{};
-		Texture2D humanPlate{};
-		Texture2D humanCast{};
-		Texture2D plateCast{};
-		Texture2D humanHafted{};
-		Texture2D plateHafted{};
-		// Every painted sheet with its file, the one list load_dawnlike
-		// loads and shutdown unloads.
+		// The fighter's sheets in FighterSheet's order, first the padded
+		// coat's and then plate mail's; fighter_texture reads them.
+		std::array<Texture2D, 2 * FIGHTER_SHEET_COUNT> fighterSheets{};
+		// The loaded sheet for the armour worn.
 		//
 		// Example:
-		//   painted_sheets().front().file;   // -> "FighterBody.png"
-		[[nodiscard]] std::vector<PaintedSheet> painted_sheets();
-		// Draws a human or dwarf fighter from the painted sheets into
-		// destination, the figure's tile: its walk, swing, shot or cast,
-		// and what it wears. draw_adventurer calls it; see FighterSprite.cpp.
+		//   fighter_texture(FighterSheet::CAST, true);
+		//   // -> the texture of HumanPlateCast.png
+		[[nodiscard]] const Texture2D& fighter_texture(
+			FighterSheet sheet,
+			bool isPlate) const;
+		// Draws a human or dwarf fighter into destination, the figure's
+		// tile: its walk, swing, shot or cast, and what it wears.
+		// draw_adventurer calls it; see FighterSprite.cpp.
 		//
 		// Example, a human fighter in plate with a sword, facing east:
 		//   draw_fighter(player, tileRectangle, WalkFrame{}, GetTime());
-		//   // -> the plate sheet's standing pose, 1.5 tiles wide, centred
+		//   // -> the plate sheet's standing pose, two tiles wide, centred
 		void draw_fighter(
 			const Creature& player,
 			Rectangle destination,

@@ -6,7 +6,6 @@
 #include <format>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include <raylib.h>
 
@@ -21,6 +20,7 @@
 #include "DungeonSheet.h"
 #include "EquipmentSlot.h"
 #include "Facing.h"
+#include "FighterSheet.h"
 #include "Item.h"
 #include "ItemClassification.h"
 #include "PlayerMotion.h"
@@ -315,12 +315,12 @@ namespace CppRL
 
 	void Renderer::shutdown()
 	{
-		for (const PaintedSheet& painted : painted_sheets())
+		for (Texture2D& texture : fighterSheets)
 		{
-			if (painted.texture->id)
+			if (texture.id)
 			{
-				UnloadTexture(*painted.texture);
-				*painted.texture = {};
+				UnloadTexture(texture);
+				texture = {};
 			}
 		}
 		if (adventurer.id)
@@ -490,16 +490,19 @@ namespace CppRL
 		}
 
 		adventurer = load_dawnlike_texture(base + "Characters/Adventurer.png");
-		// The painted sheets are smooth art, so they mipmap and filter.
-		for (const PaintedSheet& painted : painted_sheets())
+		// The fighter's sheets are smooth art, so they mipmap and filter.
+		for (std::size_t index = 0; index < fighterSheets.size(); ++index)
 		{
-			const std::string path =
-				base + "Characters/" + std::string(painted.file);
-			*painted.texture = LoadTexture(path.c_str());
-			if (painted.texture->id)
+			const auto sheet =
+				static_cast<FighterSheet>(index % FIGHTER_SHEET_COUNT);
+			const std::string path = base + "Characters/" +
+				fighter_sheet_file(sheet, index >= FIGHTER_SHEET_COUNT);
+			Texture2D& texture = fighterSheets.at(index);
+			texture = LoadTexture(path.c_str());
+			if (texture.id)
 			{
-				GenTextureMipmaps(painted.texture);
-				SetTextureFilter(*painted.texture, TEXTURE_FILTER_TRILINEAR);
+				GenTextureMipmaps(&texture);
+				SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
 			}
 		}
 		motion = {};
@@ -613,19 +616,12 @@ namespace CppRL
 		return motion;
 	}
 
-	std::vector<Renderer::PaintedSheet> Renderer::painted_sheets()
+	const Texture2D& Renderer::fighter_texture(
+		FighterSheet sheet,
+		bool isPlate) const
 	{
-		return {
-			{ &fighterBody, "FighterBody.png" },
-			{ &fighterArms, "FighterArms.png" },
-			{ &fighterWeapons, "FighterWeapons.png" },
-			{ &humanFighter, "HumanFighter.png" },
-			{ &humanPlate, "HumanPlate.png" },
-			{ &humanCast, "HumanFighterCast.png" },
-			{ &plateCast, "HumanPlateCast.png" },
-			{ &humanHafted, "HumanFighterHafted.png" },
-			{ &plateHafted, "HumanPlateHafted.png" },
-		};
+		const std::size_t first = isPlate ? FIGHTER_SHEET_COUNT : 0;
+		return fighterSheets.at(first + static_cast<std::size_t>(sheet));
 	}
 
 	bool Renderer::draw_adventurer(const Creature& player)
@@ -656,8 +652,11 @@ namespace CppRL
 			size * SHADOW_HALF_HEIGHT_TILES,
 			SHADOW_COLOUR);
 
-		if (tile.col == 0 && fighterBody.id && fighterArms.id &&
-			fighterWeapons.id)
+		// With a sheet missing, the fighter draws in layers like the rest.
+		const bool isFighterLoaded = std::ranges::all_of(
+			fighterSheets,
+			[](const Texture2D& texture) { return texture.id != 0; });
+		if (tile.col == 0 && isFighterLoaded)
 		{
 			draw_fighter(player, dest, walk, now);
 			return true;

@@ -1,0 +1,83 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=FighterSheetTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "return weapon && weapon->is_two_handed();",
+      "mutated": "return false;",
+      "catches": "a great axe draws as a hand axe"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "SWORD_BANK + swordsShield };",
+      "mutated": "SWORD_BANK };",
+      "catches": "a shield beside a sword is not drawn"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "HAMMER_BANK + shield };",
+      "mutated": "HAMMER_BANK };",
+      "catches": "a shield beside a hammer is not drawn"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "constexpr int STOWED_BOW_COLUMNS{ 15 };",
+      "mutated": "constexpr int STOWED_BOW_COLUMNS{ 14 };",
+      "catches": "a bow on the back shifts every pose by one"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "BOW_SHOT_FIRST_COLUMN + frame % BOW_SHOT_FRAMES_PER_BANK,",
+      "mutated": "BOW_SHOT_FIRST_COLUMN + frame,",
+      "catches": "a bow shot runs off the sheet"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "SLING_FIRST_COLUMN + frame,",
+      "mutated": "CROSSBOW_FIRST_COLUMN + frame,",
+      "catches": "a sling shot draws the crossbow"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "{ FighterSheet::CAST, hasShield ? CAST_SHIELD_BANK : 0 },",
+      "mutated": "{ FighterSheet::CAST, kit.leftHand ? CAST_SHIELD_BANK : 0 },",
+      "catches": "a cast with a dagger in the left hand draws a shield"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "(place.bank * FACING_COUNT + facing.row()) * cell,",
+      "mutated": "place.bank * FACING_COUNT * cell,",
+      "catches": "every facing draws the southern row"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "place.sheet == FighterSheet::CAST ||",
+      "mutated": "",
+      "catches": "a cast is cut at the narrow cell size"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "bank = OFF_HAND_MACE_BANK;",
+      "mutated": "bank = OFF_HAND_AXE_BANK;",
+      "catches": "a club in the left hand draws an axe"
+    },
+    {
+      "file": "src/FighterSheet.cpp",
+      "original": "if (moment.action == PlayerAction::SHOOT ||\n\t\t\tmoment.action == PlayerAction::CAST)",
+      "mutated": "if (moment.action == PlayerAction::CAST)",
+      "catches": "the left hand's weapon floats over a shot"
+    }
+  ]
+}

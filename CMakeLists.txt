@@ -91,6 +91,8 @@ set(SOURCE_FILES # Add Source Files Here !
 
     # Renderer (raylib)
     ${PROJECT_SOURCE_DIR}/Renderer.cpp
+    ${PROJECT_SOURCE_DIR}/FighterSheet.cpp
+    ${PROJECT_SOURCE_DIR}/FighterSheet.h
     ${PROJECT_SOURCE_DIR}/FighterSprite.cpp
     ${PROJECT_SOURCE_DIR}/AdventurerLayer.cpp
     ${PROJECT_SOURCE_DIR}/AdventurerLayer.h

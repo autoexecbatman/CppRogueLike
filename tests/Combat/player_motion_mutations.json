@@ -15,8 +15,8 @@
   "mutations": [
     {
       "file": "src/PlayerMotion.cpp",
-      "original": "constexpr HandPosition SLING_HAND{ -10.0, 17.0, -17.0 };",
-      "mutated": "constexpr HandPosition SLING_HAND{ 5.0, 20.0, -16.0 };",
+      "original": "constexpr HandPosition SLING_HAND{ -6.4, 17.9, -16.7 };",
+      "mutated": "constexpr HandPosition SLING_HAND{ 5.0, 20.0, -15.4 };",
       "catches": "a sling stone leaves the bow hand"
     },
     {

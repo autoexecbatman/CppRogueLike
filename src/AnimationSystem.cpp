@@ -41,8 +41,8 @@ namespace CppRL
 		constexpr float FLETCHING_MIN_SHAFT_WIDTHS{ 7.0f };
 		constexpr float FLETCHING_LENGTH_WIDTHS{ 4.0f };
 		constexpr float FLETCHING_HALF_SPAN_WIDTHS{ 1.4f };
-		// A sling stone fills the pouch render.py draws on the sling, 4 by 3
-		// of its pixels: about 1.75 render pixels in radius.
+		// The stone in tools/fighter/shots.py's sling is 0.055 m in radius,
+		// about 1.75 of the sheet's pixels at 32 to the metre.
 		constexpr float STONE_RADIUS_RENDER_PIXELS{ 1.75f };
 
 		constexpr Color SHAFT_OUTLINE{ 53, 31, 17, 255 };

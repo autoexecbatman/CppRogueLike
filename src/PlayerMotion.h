@@ -17,7 +17,7 @@
 //   motion.duration();                        // -> 0.32 seconds
 //
 //   PlayerMotion::release({ 4, 0 }, false, false);   // a human shoots east
-//   // -> across 0.3125, down -0.270312, delay 0.16, look ARROW
+//   // -> across 0.3125, down -0.260938, delay 0.16, look ARROW
 #pragma once
 
 #include "Facing.h"
@@ -28,7 +28,8 @@ namespace CppRL
 {
 	// Frames in one walk step; a walk cycle is two steps, one for each foot.
 	inline constexpr int WALK_FRAMES_PER_STEP{ 4 };
-	// A figure's width in tools/fighter/render.py's pixels; it fills a tile.
+	// A tile in the pixels of tools/fighter/export_human.py's sheets, which
+	// draw 32 to the metre.
 	inline constexpr float FIGURE_RENDER_PIXELS{ 64.0f };
 	// A dwarf's drawn height as a fraction of a human's, feet on the floor.
 	inline constexpr float DWARF_SPRITE_HEIGHT{ 0.84f };
@@ -134,11 +135,11 @@ namespace CppRL
 		//
 		// Example:
 		//   PlayerMotion::release({ 4, 0 }, false, false);   // human, east
-		//   // -> across 0.3125, down -0.270312, delay 0.16, look ARROW
+		//   // -> across 0.3125, down -0.260938, delay 0.16, look ARROW
 		//   PlayerMotion::release({ 0, -3 }, true, false);   // dwarf, north
-		//   // -> across -0.078125, down -0.19825, delay 0.16, look ARROW
+		//   // -> across -0.078125, down -0.190375, delay 0.16, look ARROW
 		//   PlayerMotion::release({ 0, -3 }, false, true);   // sling, north
-		//   // -> across 0.15625, down -0.334688, delay 0.16, look STONE
+		//   // -> across 0.1, down -0.333656, delay 0.16, look STONE
 		static ProjectileLaunch release(
 			Vector2D delta,
 			bool isDwarf,

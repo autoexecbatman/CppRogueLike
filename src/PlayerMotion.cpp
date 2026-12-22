@@ -34,13 +34,14 @@ namespace CppRL
 		constexpr double STEP_SECONDS{ 0.20 };
 		// The arrow leaves at shot frame three of six, halfway through.
 		constexpr double RELEASE_FRACTION{ 0.5 };
-		// Copied from tools/fighter/render.py, which owns these three: the
+		// Copied from tools/fighter's scripts, which own these three: the
 		// share of a distance toward the viewer that shows as screen height.
 		constexpr double CAMERA_SLANT{ 0.26 };
-		// The left hand bracing a bow or crossbow, at shot frame three.
-		constexpr HandPosition STAVE_HAND{ 5.0, 20.0, -16.0 };
-		// The right hand swinging a sling, at shot frame three.
-		constexpr HandPosition SLING_HAND{ -10.0, 17.0, -17.0 };
+		// Where the arrow rests on the bow, at archery.py's shot frame three;
+		// a crossbow bolt starts there too.
+		constexpr HandPosition STAVE_HAND{ 5.0, 20.0, -15.4 };
+		// The hand swinging the sling, at shots.py's shot frame three.
+		constexpr HandPosition SLING_HAND{ -6.4, 17.9, -16.7 };
 		// A tile's centre, in tiles from its top or left edge.
 		constexpr double HALF_TILE{ 0.5 };
 	} // namespace

@@ -2,11 +2,12 @@
 // The player's animation state: where a shot leaves the hand, which way the
 // figure turns, how long an action shows and how a step plays.
 //
-// Expected launch points are derived here from tools/fighter/render.py's
-// numbers, the same projection the render uses: a hand at (across, forward,
-// up) in the figure's frame lands at across * cos + forward * sin to the
-// right and up + slant * (forward * cos - across * sin) down the screen, in
-// render pixels, with the angle measured from south. The timings are the
+// Expected launch points are derived here from the poses in tools/fighter,
+// in metres, and export_human.py's camera: 32 pixels a metre, looking down
+// from 3.55 m, ten metres away, at a point 0.88 m up. A hand at (across,
+// forward, up) in the figure's frame lands at across * cos + forward * sin to
+// the right and up + slant * (forward * cos - across * sin) down the screen,
+// with the angle measured from south. The timings are the
 // design's: a shot shows for 0.32 seconds, a cast for 0.44, and a step plays
 // four frames in 0.2 seconds.
 //
@@ -31,23 +32,35 @@ namespace CppRL
 {
 	namespace
 	{
-		// tools/fighter/render.py: the figure's width in render pixels.
-		constexpr float FIGURE_PIXELS{ 64.0f };
-		// tools/fighter/render.py: screen height per pixel toward the viewer.
-		constexpr float CAMERA_SLANT{ 0.26f };
-		// The left hand on a bow or crossbow at shot frame three, from
-		// render.py's shooting_hand: across, forward, up.
-		constexpr float STAVE_ACROSS{ 5.0f };
-		constexpr float STAVE_FORWARD{ 20.0f };
-		constexpr float STAVE_UP{ -16.0f };
-		// The right hand swinging a sling at shot frame three.
-		constexpr float SLING_ACROSS{ -10.0f };
-		constexpr float SLING_FORWARD{ 17.0f };
-		constexpr float SLING_UP{ -17.0f };
+		// export_human.py's scale: a tile is two metres.
+		constexpr float PIXELS_PER_METRE{ 32.0f };
+		constexpr float FIGURE_PIXELS{ 2.0f * PIXELS_PER_METRE };
+		// Its camera drops 3.55 - 0.88 m over ten; these are that slope's
+		// sine and cosine.
+		constexpr float CAMERA_SLANT{ 0.258f };
+		constexpr float CAMERA_UPRIGHT{ 0.966f };
+		constexpr float CAMERA_HEIGHT{ 0.88f };
+
+		// How far above the tile's centre a height in metres shows; up the
+		// screen is negative.
+		constexpr float up_screen(float height)
+		{
+			return (CAMERA_HEIGHT - height) * PIXELS_PER_METRE * CAMERA_UPRIGHT;
+		}
+
+		// The arrow's rest at shot frame three: archery.py's bow hand at
+		// (0.156, -0.625, 1.325), and 0.052 along a bow that leans 0.15.
+		constexpr float STAVE_ACROSS{ 0.156f * PIXELS_PER_METRE };
+		constexpr float STAVE_FORWARD{ 0.625f * PIXELS_PER_METRE };
+		constexpr float STAVE_UP{ up_screen(1.325f + 0.052f) };
+		// shots.py's throwing hand at (-0.20, -0.56, 1.42), at frame three.
+		constexpr float SLING_ACROSS{ -0.20f * PIXELS_PER_METRE };
+		constexpr float SLING_FORWARD{ 0.56f * PIXELS_PER_METRE };
+		constexpr float SLING_UP{ up_screen(1.42f) };
 		// A dwarf is drawn this fraction of a human's height, feet down.
 		constexpr float DWARF_SCALE{ 0.84f };
-		// A launch point's tolerance in tiles: a fifteenth of a render pixel.
-		constexpr float LAUNCH_TOLERANCE{ 0.001f };
+		// A launch point's tolerance in tiles: an eighth of a sheet pixel.
+		constexpr float LAUNCH_TOLERANCE{ 0.002f };
 
 		// Seconds a shot and a cast show; a shot releases halfway through.
 		constexpr double SHOT_SECONDS{ 0.32 };

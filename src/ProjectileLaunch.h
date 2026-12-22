@@ -12,7 +12,7 @@
 //
 //   const ProjectileLaunch shot =
 //       PlayerMotion::release({ 4, 0 }, false, false);   // shoot east
-//   // -> across 0.3125, down -0.270312, delay 0.16, look ARROW
+//   // -> across 0.3125, down -0.260938, delay 0.16, look ARROW
 #pragma once
 
 namespace CppRL
