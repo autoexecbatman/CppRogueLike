@@ -1,51 +1,64 @@
-"""Drive the published web build with keystrokes and save what each screen looks like.
+"""Drive the web build with keys and save a picture of each screen.
 
-The game renders to a WebGL canvas, so nothing about how it looks can be read out
-of the source. This loads the page in a headless browser, sends a scripted key
-sequence, and writes one PNG per step for a human - or a model - to look at.
+The game draws to a WebGL canvas, so its source does not show how it looks.
+This opens the page in a headless browser, sends the keys a step file lists,
+and writes one PNG a step to look at.
 
-The hard part is not the screenshot, it is knowing the screen actually changed.
-The game animates: torches flicker and sprite sheets alternate frames, so some
-pixels differ between any two captures whether or not a key did anything. Every
-step therefore measures that screen's own noise floor first, with no input, and
-reports the fraction of pixels the keys then moved against it. A step below its
-floor did nothing, and says so instead of writing a picture of the previous
-screen.
+The game animates, so pixels differ between two captures whether or not a key
+did anything. Each step first measures how much its screen moves by itself,
+the floor, and counts as changed only when its keys moved more than that.
 
-Run it:
+Serve the local build from build-web-warn/bin, then run from the repository
+root:
 
-    python docs/shoot_game.py https://autoexecbatman.github.io/CppRogueLike/ docs/steps.json shots --width 1280 --height 900
+    python -m http.server 8765
+    python docs/shoot_game.py http://127.0.0.1:8765/ docs/steps_minimap.json \
+shots --width 1280 --height 900
 
-      00_main_menu           moved 0.0000  floor 0.0000  baseline, no keys sent
-      01_new_game            moved 0.0024  floor 0.0000  changed
+That printed:
 
-And the refusal, from the run that found the frame-boundary problem below:
+      00_main_menu                 moved 0.0000  floor 0.0000  no keys sent
+      01_select_gender             moved 0.0253  floor 0.0000  changed
+      02_select_race               moved 0.0690  floor 0.0000  changed
+      03_select_class              moved 0.0523  floor 0.0000  changed
+      04_allocate_opened           moved 0.4051  floor 0.0000  changed
+      05_allocate_die_on_strength  moved 0.0023  floor 0.0000  changed
+      06_enter_name                moved 0.2859  floor 0.0000  changed
+      07_in_game                   moved 0.6608  floor 0.0000  changed
+      08_minimap                   moved 0.1421  floor 0.0033  changed
 
-      01_confirm_1           moved 0.0000  floor 0.0000  UNCHANGED - the keys reached nothing
+"UNCHANGED - the keys reached nothing" marks a step whose keys moved no more
+than the floor. Its picture is written too, and shows where the game stuck.
 
-The PNG is written either way, so a reader can see what the screen was stuck on,
-but no step ever claims a transition that did not happen.
+Exit codes: 0 every step was captured, changed or not, 2 the step file is
+malformed, the page did not open, the game drew nothing, the canvas changed
+size, or Playwright knows no such key.
 
-Two things this gets wrong if you write them yourself, both found by measurement
-rather than by reading the source. A key must be held across a frame boundary or
-the game never polls it. And the canvas must be focused rather than clicked - a
-click is real mouse input, and one at the canvas centre lands on a menu row.
-
-The step file is a JSON list. Each entry needs a `label` and a `keys` list of
-Playwright key names, pressed in order:
+A step file is a JSON list. Each step has a label, which names its picture,
+and its keys, as Playwright names them:
 
     [
       {"label": "main_menu", "keys": []},
-      {"label": "new_game",  "keys": ["Enter"]},
-      {"label": "char_sheet", "keys": ["Shift+2"]}
+      {"label": "new_game", "keys": ["Enter"]},
+      {"label": "character_sheet", "keys": ["Shift+2"]}
     ]
 
-A key may be written as a chord, modifiers first: "Shift+2" holds Shift across
-the press. That is the only way to send a shifted command, because the game reads
-the shift state itself rather than taking the browser's character.
+"Shift+2" holds Shift around the key. The game works out a shifted character
+from the shift state it reads itself, so a bare "@" arrives as a 2.
 
-Needs playwright and Pillow. Refuses a step file that is not a list of objects
-carrying both fields, and a page whose loading overlay never clears.
+Entry points:
+
+    load_steps          read and check a step file
+    wait_for_game       block until the game has drawn its first screen
+    run_step            send one step's keys and capture the result
+    changed_fraction    how much of the canvas differs between two captures
+    painted_fraction    how much of a capture carries content
+
+WHAT IT CANNOT SEE. A key that changes less than the animation does reads as
+unchanged. A step is captured at its first change, which may be part way
+through a transition. Pictures from an earlier run stay in the directory.
+
+Needs playwright with its Chromium, and Pillow.
 """
 
 import argparse
@@ -53,131 +66,174 @@ import io
 import json
 import sys
 import time
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as BrowserError
+from playwright.sync_api import Page, sync_playwright
 
-# How long to wait for the wasm bundle to download and the first frame to draw.
+# How long the page may take to load, and then to draw.
 LOAD_TIMEOUT_SECONDS = 90
-# How long to keep re-capturing after a keypress before calling the screen settled.
+# How long a screen may take to answer a key.
 SETTLE_TIMEOUT_SECONDS = 6
-# Gap between captures while waiting for a screen to change.
 CAPTURE_INTERVAL_SECONDS = 0.35
-# How long each key is held down. The game polls input once per rendered frame, so a
-# keydown and keyup delivered in the same frame are never seen - measured here, a 0ms
-# hold changes nothing and 50ms onward always registers. A human holds a key far
-# longer than this; only a synthetic press is ever fast enough to disappear.
+# The game polls once a frame and misses a key released within one. A hold of
+# 50 ms always registered.
 KEY_HOLD_SECONDS = 0.12
-# Extra captures taken when measuring a screen's noise floor. One pair is not
-# enough: the animation toggles on a timer, so a single pair can straddle nothing.
+# Animation runs on a timer, so one pair of captures can miss it.
 NOISE_FLOOR_SAMPLES = 4
-# How much of the canvas must carry something other than its own background before
-# a frame counts as drawn. Measured here: an undrawn canvas reads 0.0038 and holds
-# four near-black shades, so "more than one colour" accepts it; the main menu reads
-# 0.2178. This sits between them, five times the empty frame and a tenth of the
-# real one.
+# An undrawn canvas measured 0.0038 and the main menu 0.2178.
 MINIMUM_PAINTED_FRACTION = 0.02
 
 
-def canvas_shot(page):
-    """Capture the game canvas as PNG bytes.
-
-    Shoots the element rather than the viewport, so the black page margin around
-    the canvas cannot dilute the change measurement below.
+@dataclass(frozen=True)
+class Step:
+    """One screen to capture, and the keys that lead to it.
 
     Example:
-        data = canvas_shot(page)
-        len(data)                      # -> 6521
-        data[:4]                       # -> PNG magic
+        >>> Step("new_game", ("Enter",)).keys
+        ('Enter',)
 
-    Args:
-        page: a Playwright page with the game already loaded.
     """
-    # The canvas carries id="canvas"; the loading overlay is a sibling and is
-    # excluded by shooting the element rather than the page.
-    return page.locator("#canvas").screenshot(type="png")
+
+    label: str
+    keys: tuple[str, ...]
 
 
-def changed_fraction(before, after):
-    """Fraction of pixels that differ between two PNG captures, in [0, 1].
-
-    Any non-zero channel difference counts as a changed pixel, so a one-shade
-    flicker weighs the same as a full repaint. That is deliberate: the question
-    is how much of the screen moved, not by how much.
+@dataclass(frozen=True)
+class Capture:
+    """What a step's keys moved, against what moves by itself.
 
     Example:
-        changed_fraction(menu_png, menu_png)        # -> 0.0
-        changed_fraction(menu_png, character_png)   # -> 0.9083
+        >>> Capture(fraction=0.139, floor=0.006).has_moved
+        True
+        >>> Capture(fraction=0.006, floor=0.006).has_moved
+        False
 
-    Args:
-        before: PNG bytes captured first.
-        after: PNG bytes captured second.
+    """
+
+    fraction: float
+    floor: float
+
+    @property
+    def has_moved(self) -> bool:
+        """Whether the keys moved more than the animation does.
+
+        Example:
+            >>> Capture(fraction=0.0, floor=0.0).has_moved
+            False
+
+        """
+        return self.fraction > self.floor
+
+
+def canvas_shot(page: Page) -> Image.Image:
+    """Return the game's canvas as an RGB picture.
+
+    The page around the canvas is left out, so it cannot dilute a measure.
+
+    Example:
+        >>> from unittest import mock
+        >>> stored = io.BytesIO()
+        >>> Image.new("RGBA", (4, 2)).save(stored, "PNG")
+        >>> page = mock.Mock()
+        >>> page.locator("#canvas").screenshot.return_value = stored.getvalue()
+        >>> shot = canvas_shot(page)
+        >>> shot.size, shot.mode
+        ((4, 2), 'RGB')
+
+    """
+    data = page.locator("#canvas").screenshot(type="png")
+    return Image.open(io.BytesIO(data)).convert("RGB")
+
+
+def changed_fraction(before: Image.Image, after: Image.Image) -> float:
+    """Return the share of pixels that differ, from 0 to 1.
+
+    A pixel counts once, however far it moved.
+
+    Example:
+        >>> black = Image.new("RGB", (4, 1))
+        >>> after = black.copy()
+        >>> after.putpixel((0, 0), (0, 0, 1))
+        >>> after.putpixel((1, 0), (255, 255, 255))
+        >>> changed_fraction(black, after), changed_fraction(black, black)
+        (0.5, 0.0)
+        >>> changed_fraction(black, Image.new("RGB", (8, 1)))
+        Traceback (most recent call last):
+        ValueError: canvas resized between captures: (4, 1) then (8, 1)
 
     Raises:
-        ValueError: the two captures are different sizes, which means the canvas
-            was resized between them and no comparison is meaningful.
+        ValueError: the captures differ in size.
+
     """
-    # Both are decoded to RGB so an alpha channel cannot register as a change.
-    first = Image.open(io.BytesIO(before)).convert("RGB")
-    second = Image.open(io.BytesIO(after)).convert("RGB")
-    if first.size != second.size:
-        raise ValueError(f"canvas resized between captures: {first.size} then {second.size}")
+    if before.size != after.size:
+        raise ValueError(
+            f"canvas resized between captures: {before.size} then {after.size}"
+        )
+    red, green, blue = ImageChops.difference(before, after).split()
+    # A grey conversion would round a one-shade change to nothing.
+    largest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    total = before.width * before.height
+    return (total - largest.histogram()[0]) / total
 
-    # A pixel counts as changed when any channel moved at all.
-    difference = ImageChops.difference(first, second).convert("L")
-    changed = sum(count for value, count in difference.getcolors(maxcolors=256) if value != 0)
-    return changed / (first.size[0] * first.size[1])
 
+def painted_fraction(shot: Image.Image) -> float:
+    """Return the share of pixels outside the most common colour.
 
-def painted_fraction(data):
-    """Fraction of the canvas that is not its single most common colour, in [0, 1].
-
-    How much of the surface carries content. A canvas the game has not drawn to is
-    its clear colour almost everywhere, whatever stray shades the compositor leaves
-    in it, so this separates a drawn frame from an empty one where a colour count
-    does not.
+    An undrawn canvas is almost all one colour. It holds a few stray shades,
+    so counting colours cannot tell it from a drawn one.
 
     Example:
-        painted_fraction(dead_canvas)   # -> 0.003802
-        painted_fraction(main_menu)     # -> 0.217787
+        >>> shot = Image.new("RGB", (4, 1))
+        >>> painted_fraction(shot)
+        0.0
+        >>> shot.putpixel((0, 0), (0, 0, 9))
+        >>> painted_fraction(shot)
+        0.25
 
-    Args:
-        data: PNG bytes of a canvas capture.
     """
-    image = Image.open(io.BytesIO(data)).convert("RGB")
-    total = image.size[0] * image.size[1]
-
-    # getcolors returns (count, colour) pairs, so the largest pair is the dominant
-    # colour by count.
-    dominant = max(image.getcolors(maxcolors=total))[0]
-    return 1.0 - dominant / total
+    total = shot.width * shot.height
+    colours = shot.getcolors(maxcolors=total)
+    assert colours is not None, "painted_fraction: more colours than pixels"
+    return 1.0 - max(count for count, _ in colours) / total
 
 
-def wait_for_game(page, timeout_seconds):
-    """Block until the loading overlay clears and the game has drawn a real frame.
-
-    A capture taken before this returns is a picture of an empty canvas, which
-    looks exactly like a game that renders nothing - and every later step then
-    reports UNCHANGED, which reads as a dead build rather than an early start.
+def wait_for_game(page: Page, timeout_seconds: float) -> None:
+    """Block until the loading overlay is gone and the game has drawn.
 
     Example:
-        wait_for_game(page, 90)   # returns None once the menu is on screen
+        >>> from unittest import mock
+        >>> page = mock.Mock()
+        >>> blank, drawn = Image.new("RGB", (4, 1)), Image.new("RGB", (4, 1))
+        >>> drawn.putpixel((0, 0), (9, 9, 9))
+        >>> shots = mock.patch(f"{__name__}.canvas_shot")
+        >>> with mock.patch("time.sleep"), shots as shot:
+        ...     shot.side_effect = [blank, drawn]
+        ...     wait_for_game(page, 90)
+        ...     shot.call_count
+        2
+        >>> clock = mock.patch("time.monotonic", side_effect=[0, 1, 91])
+        >>> with mock.patch("time.sleep"), clock, shots as shot:
+        ...     shot.return_value = blank
+        ...     wait_for_game(page, 90)
+        Traceback (most recent call last):
+        TimeoutError: the canvas was still blank after 90s: 0.0000 painted
 
     Args:
-        page: a Playwright page that has already navigated to the game.
-        timeout_seconds: how long to wait before giving up.
+        page: a page that has gone to the game's address.
+        timeout_seconds: the limit for the overlay, and again for the drawing.
 
     Raises:
-        TimeoutError: the overlay never cleared, or the canvas never carried more
-            than MINIMUM_PAINTED_FRACTION of content.
-    """
-    # Emscripten's shell hides this overlay once the bundle has run.
-    page.wait_for_selector("#loading-overlay", state="hidden", timeout=timeout_seconds * 1000)
+        TimeoutError: the canvas stayed blank.
+        BrowserError: the overlay stayed up.
 
-    # A hidden overlay is not a drawn frame. Wait for content rather than for the
-    # canvas to stop being flat: an undrawn one here is not flat, it holds four
-    # near-black shades, which is why the flat test passed on it.
+    """
+    page.wait_for_selector(
+        "#loading-overlay", state="hidden", timeout=timeout_seconds * 1000
+    )
     deadline = time.monotonic() + timeout_seconds
     painted = 0.0
     while time.monotonic() < deadline:
@@ -185,170 +241,305 @@ def wait_for_game(page, timeout_seconds):
         if painted >= MINIMUM_PAINTED_FRACTION:
             return
         time.sleep(CAPTURE_INTERVAL_SECONDS)
-
     raise TimeoutError(
-        f"canvas was still blank after {timeout_seconds}s: "
-        f"{painted:.6f} of it carries content, below the {MINIMUM_PAINTED_FRACTION} a drawn frame needs"
+        f"the canvas was still blank after {timeout_seconds}s: "
+        f"{painted:.4f} painted"
     )
 
 
-def measure_noise_floor(page):
-    """Fraction of pixels that move on their own, with no input sent.
-
-    This is the threshold every step is read against. Animation puts a floor under
-    the measurement, and an effect below it is invisible rather than absent - the
-    two are not the same finding.
-
-    Sampled across several captures and reported as the largest gap seen, because
-    the animation toggles on a timer: two captures a third of a second apart can
-    both land inside the same frame and report a floor of zero on a screen that
-    plainly moves.
+def measure_noise_floor(page: Page, before: Image.Image) -> float:
+    """Return the most a screen moves by itself over several captures.
 
     Example:
-        measure_noise_floor(page)    # -> 0.0 on the static main menu
-        measure_noise_floor(page)    # -> 0.0063 in the dungeon
+        >>> from unittest import mock
+        >>> still, lit = Image.new("RGB", (4, 1)), Image.new("RGB", (4, 1))
+        >>> lit.putpixel((0, 0), (9, 9, 9))
+        >>> shots = [still, lit, still, still]
+        >>> with mock.patch("time.sleep"), mock.patch(
+        ...     f"{__name__}.canvas_shot", side_effect=shots
+        ... ):
+        ...     measure_noise_floor(mock.Mock(), still)
+        0.25
 
     Args:
-        page: a Playwright page with the game loaded and settled.
+        page: the page the game runs in.
+        before: the capture the others are compared with.
+
     """
-    # A window wide enough to contain at least one animation toggle.
-    captures = [canvas_shot(page)]
+    floor = 0.0
     for _ in range(NOISE_FLOOR_SAMPLES):
         time.sleep(CAPTURE_INTERVAL_SECONDS)
-        captures.append(canvas_shot(page))
+        floor = max(floor, changed_fraction(before, canvas_shot(page)))
+    return floor
 
-    return max(changed_fraction(captures[0], later) for later in captures[1:])
 
-
-def run_step(page, step, destination):
-    """Send one step's keys, wait for the screen to settle, and write the PNG.
-
-    Re-captures until the screen has moved by more than this screen's own noise
-    floor, or the settle timeout expires. Writes the last capture either way and
-    reports which happened - a step whose keys did nothing is a result, not a
-    failure.
-
-    The floor is measured per step rather than once for the run. Menus are static
-    and the dungeon is not: torches flicker and sprites alternate frames, so a
-    floor taken on the main menu is 0.0000 and makes every later in-game step read
-    as changed whether or not its keys arrived. That is how a dead key went
-    unnoticed here.
+def split_chord(key: str) -> tuple[list[str], str]:
+    """Return the modifiers a key is held with, and the key.
 
     Example:
-        run_step(page, {"label": "new_game", "keys": ["Enter"]}, path)
-        # -> {'label': 'new_game', 'fraction': 0.9083, 'floor': 0.0, 'moved': True}
+        >>> split_chord("Control+Shift+2")
+        (['Control', 'Shift'], '2')
+        >>> split_chord("+"), split_chord("Shift++")
+        (([], '+'), (['Shift'], '+'))
 
-    Args:
-        page: a Playwright page with the game loaded.
-        step: dict carrying `label` and a `keys` list of Playwright key names.
-        destination: Path to write the PNG to.
     """
-    # What this screen does on its own, before anything is pressed.
-    noise_floor = measure_noise_floor(page)
+    # The last character is part of the key, even when it is a plus.
+    held, _, start = key[:-1].rpartition("+")
+    return held.split("+") if held else [], start + key[-1]
 
-    # The frame this step starts from, for the comparison below.
+
+def press(page: Page, key: str) -> None:
+    """Hold a key, inside its modifiers, long enough for the game to see it.
+
+    Example:
+        >>> from unittest import mock
+        >>> page = mock.Mock()
+        >>> with mock.patch("time.sleep", page.wait):
+        ...     press(page, "Shift+2")
+        >>> [(call[0], call[1][0]) for call in page.mock_calls]
+        ... # doctest: +NORMALIZE_WHITESPACE
+        [('keyboard.down', 'Shift'), ('keyboard.down', '2'), ('wait', 0.12),
+         ('keyboard.up', '2'), ('keyboard.up', 'Shift')]
+
+    """
+    modifiers, final = split_chord(key)
+    for modifier in modifiers:
+        page.keyboard.down(modifier)
+    page.keyboard.down(final)
+    time.sleep(KEY_HOLD_SECONDS)
+    page.keyboard.up(final)
+    for modifier in reversed(modifiers):
+        page.keyboard.up(modifier)
+
+
+def run_step(page: Page, step: Step, destination: Path) -> Capture:
+    """Send a step's keys, write the picture, and return what moved.
+
+    It captures until the screen has moved more than its floor, or the time
+    for that runs out. The last capture is written either way.
+
+    Example:
+        >>> import tempfile
+        >>> from unittest import mock
+        >>> still = Image.new("RGB", (4, 1))
+        >>> flicker, menu = still.copy(), still.copy()
+        >>> flicker.putpixel((0, 0), (9, 9, 9))
+        >>> menu.paste((5, 5, 5), (0, 0, 2, 1))
+        >>> shots = [still, flicker, still, still, still, flicker, menu]
+        >>> shots += [still] * 5
+        >>> with (
+        ...     tempfile.TemporaryDirectory() as folder,
+        ...     mock.patch("time.sleep"),
+        ...     mock.patch(f"{__name__}.canvas_shot", side_effect=shots),
+        ... ):
+        ...     path = Path(folder) / "menu.png"
+        ...     run_step(mock.Mock(), Step("menu", ("Enter",)), path)
+        ...     Image.open(path).convert("RGB").getpixel((0, 0))
+        ...     run_step(mock.Mock(), Step("menu", ()), path)
+        Capture(fraction=0.5, floor=0.25)
+        (5, 5, 5)
+        Capture(fraction=0.0, floor=0.0)
+
+    """
     before = canvas_shot(page)
+    # Measured on every screen: menus stand still and the dungeon does not.
+    floor = measure_noise_floor(page, before)
+    for key in step.keys:
+        press(page, key)
 
-    # Keys go to the focused canvas, in the order written, each held long enough to
-    # survive to the next polled frame. page.keyboard.press() does not do this.
-    for key in step["keys"]:
-        # A chord holds its modifiers down around the key. The game derives a
-        # shifted character from the key plus the shift state it reads itself, so
-        # a bare "@" arrives as an unshifted 2 and reaches nothing.
-        parts = key.split("+") if len(key) > 1 else [key]
-        modifiers, final = parts[:-1], parts[-1]
-        for modifier in modifiers:
-            page.keyboard.down(modifier)
-        page.keyboard.down(final)
-        time.sleep(KEY_HOLD_SECONDS)
-        page.keyboard.up(final)
-        for modifier in reversed(modifiers):
-            page.keyboard.up(modifier)
-
-    # Re-capture until the screen has moved further than animation alone would.
     after = before
-    fraction = 0.0
+    capture = Capture(0.0, floor)
     deadline = time.monotonic() + SETTLE_TIMEOUT_SECONDS
-    while time.monotonic() < deadline:
+    # With no keys there is nothing to wait for.
+    while step.keys and not capture.has_moved and time.monotonic() < deadline:
         time.sleep(CAPTURE_INTERVAL_SECONDS)
         after = canvas_shot(page)
-        fraction = changed_fraction(before, after)
-        if fraction > noise_floor:
-            break
-
-    destination.write_bytes(after)
-    return {
-        "label": step["label"],
-        "fraction": fraction,
-        "floor": noise_floor,
-        "moved": fraction > noise_floor
-    }
+        capture = Capture(changed_fraction(before, after), floor)
+    after.save(destination)
+    return capture
 
 
-def load_steps(path):
-    """Read and validate the step file.
+def verdict(step: Step, capture: Capture) -> str:
+    """Return what a step's measure means, in words.
 
     Example:
-        load_steps(Path("docs/steps.json"))
-        # -> [{'label': 'main_menu', 'keys': []}, {'label': 'new_game', 'keys': ['Enter']}]
+        >>> verdict(Step("menu", ()), Capture(0.0, 0.0))
+        'no keys sent'
+        >>> verdict(Step("menu", ("Enter",)), Capture(0.2, 0.0))
+        'changed'
+        >>> verdict(Step("menu", ("Enter",)), Capture(0.0, 0.0))
+        'UNCHANGED - the keys reached nothing'
 
-    Args:
-        path: Path to a JSON file holding a list of step objects.
+    """
+    if not step.keys:
+        return "no keys sent"
+    if capture.has_moved:
+        return "changed"
+    return "UNCHANGED - the keys reached nothing"
+
+
+def is_step(entry: object) -> bool:
+    """Return whether a JSON value is a step that can be run.
+
+    A label names a file, so it holds letters, digits, "_" and "-" only.
+
+    Example:
+        >>> is_step({"label": "main_menu", "keys": []})
+        True
+        >>> is_step({"label": "a/b", "keys": []}), is_step(["main_menu"])
+        (False, False)
+        >>> is_step({"label": "menu", "keys": "Enter"})
+        False
+        >>> is_step({"label": "menu", "keys": [""]})
+        False
+
+    """
+    if not isinstance(entry, dict):
+        return False
+    label, keys = entry.get("label"), entry.get("keys")
+    return (
+        isinstance(label, str)
+        and label.replace("_", "").replace("-", "").isalnum()
+        and isinstance(keys, list)
+        and all(isinstance(key, str) and key for key in keys)
+    )
+
+
+def load_steps(path: Path) -> list[Step]:
+    r"""Return a step file's steps, or refuse the whole file.
+
+    Example:
+        >>> load_steps(Path("docs/steps.json"))[1]
+        Step(label='select_gender', keys=('Enter',))
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = Path(folder) / "steps.json"
+        ...     for text in ('[{"label": "menu"}]', "[]"):
+        ...         _ = path.write_text(text)
+        ...         try:
+        ...             load_steps(path)
+        ...         except ValueError as error:
+        ...             str(error).replace(folder, "").strip("/\\")
+        'steps.json: step 0 needs a label and a list of keys'
+        'steps.json holds no list of steps'
 
     Raises:
-        ValueError: the file is not a list, or a step is missing `label` or `keys`.
+        ValueError: the file is not JSON, holds no steps, or one is malformed.
+        OSError: the file cannot be read.
+
     """
-    steps = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(steps, list):
-        raise ValueError(f"{path} must hold a JSON list of steps")
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(entries, list) or not entries:
+        raise ValueError(f"{path} holds no list of steps")
+    for index, entry in enumerate(entries):
+        if not is_step(entry):
+            raise ValueError(
+                f"{path}: step {index} needs a label and a list of keys"
+            )
+    return [Step(entry["label"], tuple(entry["keys"])) for entry in entries]
 
-    # Checked up front: a malformed step found halfway through leaves a part-written
-    # run that reads like a complete one.
-    for index, step in enumerate(steps):
-        if not isinstance(step, dict) or "label" not in step or "keys" not in step:
-            raise ValueError(f"step {index} in {path} needs both 'label' and 'keys'")
-    return steps
 
+def shoot(
+    url: str,
+    steps: Sequence[Step],
+    directory: Path,
+    width: int,
+    height: int,
+) -> None:
+    """Open the game, run every step, and print what each one moved.
 
-def main():
-    """Walk the step file, writing one PNG per step, and report what moved."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("url", help="the published game, e.g. https://autoexecbatman.github.io/CppRogueLike/")
-    parser.add_argument("steps", help="JSON file listing the steps to walk")
-    parser.add_argument("out_dir", help="directory to write the PNGs into")
-    parser.add_argument("--width", type=int, required=True, help="browser viewport width in pixels")
-    parser.add_argument("--height", type=int, required=True, help="browser viewport height in pixels")
-    arguments = parser.parse_args()
+    Example:
+        >>> import tempfile
+        >>> game = '''<p id="loading-overlay" hidden></p>
+        ... <canvas id="canvas" tabindex="0"></canvas><script>
+        ... const brush = canvas.getContext("2d");
+        ... brush.fillRect(0, 0, 150, 150);
+        ... canvas.onkeydown = (event) => {
+        ...     if (event.key === "a") brush.clearRect(0, 0, 75, 150);
+        ... };</script>'''
+        >>> steps = [Step("start", ()), Step("half_of_canvas_cleared", ("a",))]
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     page = Path(folder) / "game.html"
+        ...     _ = page.write_text(game)
+        ...     shoot(page.as_uri(), steps, Path(folder), 640, 480)
+        ...     sorted(path.name for path in Path(folder).glob("*.png"))
+          00_start                   moved 0.0000  floor 0.0000  no keys sent
+          01_half_of_canvas_cleared  moved 0.2434  floor 0.0000  changed
+        ['00_start.png', '01_half_of_canvas_cleared.png']
 
-    steps = load_steps(Path(arguments.steps))
-    out_dir = Path(arguments.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    Args:
+        url: the address the game is served at.
+        steps: what to run, in order.
+        directory: where the pictures go; it has to exist.
+        width: the browser window's width in pixels.
+        height: the browser window's height in pixels.
 
+    Raises:
+        TimeoutError: the game drew nothing.
+        ValueError: the canvas changed size.
+        BrowserError: the page did not open, or a key has no such name.
+
+    """
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        page = browser.new_page(viewport={"width": arguments.width, "height": arguments.height})
-        page.goto(arguments.url, wait_until="domcontentloaded")
+        page = browser.new_page(viewport={"width": width, "height": height})
+        page.goto(url, wait_until="domcontentloaded")
         wait_for_game(page, LOAD_TIMEOUT_SECONDS)
-
-        # The canvas carries tabindex=0, so it takes focus without a click. Do not
-        # click it: the game reads mouse input, and a click at the canvas centre
-        # lands on a menu row and moves the cursor before the first step runs.
+        # A click would reach the game as a click on whatever is under it.
         page.locator("#canvas").focus()
-
-        for index, step in enumerate(steps):
-            destination = out_dir / f"{index:02d}_{step['label']}.png"
-            result = run_step(page, step, destination)
-            # A step that sends nothing is a baseline capture; only a step that
-            # pressed something and moved nothing is reporting a problem.
-            if not step["keys"]:
-                verdict = "baseline, no keys sent"
-            elif result["moved"]:
-                verdict = "changed"
-            else:
-                verdict = "UNCHANGED - the keys reached nothing"
-            print(f"  {index:02d}_{step['label']:22} moved {result['fraction']:.4f}  floor {result['floor']:.4f}  {verdict}")
-
+        names = [
+            f"{index:02d}_{step.label}" for index, step in enumerate(steps)
+        ]
+        width_of_names = max(map(len, names), default=0)
+        for name, step in zip(names, steps, strict=True):
+            capture = run_step(page, step, directory / f"{name}.png")
+            print(
+                f"  {name:<{width_of_names}}  moved {capture.fraction:.4f}  "
+                f"floor {capture.floor:.4f}  {verdict(step, capture)}",
+                flush=True,
+            )
         browser.close()
+
+
+def main() -> int:
+    """Run a step file against the game, and return the exit code.
+
+    Example:
+        >>> size = ["--width", "640", "--height", "480"]
+        >>> sys.argv = ["shoot_game.py", "http://127.0.0.1:1/", "no.json"]
+        >>> sys.argv += ["shots", *size]
+        >>> main()
+        [Errno 2] No such file or directory: 'no.json'
+        2
+
+    """
+    parser = argparse.ArgumentParser(
+        description="Drive the web build and save a picture of each screen."
+    )
+    parser.add_argument("url", help="the address the game is served at")
+    parser.add_argument("steps", help="JSON file listing the steps")
+    parser.add_argument("directory", help="where to write the pictures")
+    parser.add_argument(
+        "--width", type=int, required=True, help="window width in pixels"
+    )
+    parser.add_argument(
+        "--height", type=int, required=True, help="window height in pixels"
+    )
+    arguments = parser.parse_args()
+    try:
+        steps = load_steps(Path(arguments.steps))
+        directory = Path(arguments.directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        shoot(
+            arguments.url,
+            steps,
+            directory,
+            arguments.width,
+            arguments.height,
+        )
+    except (BrowserError, OSError, ValueError) as error:
+        print(error)
+        return 2
     return 0
 
 
