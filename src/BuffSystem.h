@@ -67,6 +67,19 @@ namespace CppRL
 		void add_buff_until_broken(Creature& creature, BuffType type) noexcept;
 		void remove_buff(Creature& creature, BuffType type) noexcept;
 
+		// Makes a running buff end no later than the given clock reading. An
+		// ending already as near stays, a buff with no ending gets this one,
+		// and a creature without the buff is left alone.
+		//
+		// Example, a goblin asleep until 600:
+		//   end_buff_by(goblin, BuffType::SLEEP, 240); // -> MOVED_NEARER
+		//   end_buff_by(goblin, BuffType::SLEEP, 360);
+		//   // -> UNCHANGED, still 240
+		BuffEnding end_buff_by(
+			Creature& creature,
+			BuffType type,
+			int latestEnd) noexcept;
+
 		// Retires whatever the clock has passed, clearing the states those
 		// buffs imposed. Called at the top of every creature's update, which is
 		// once per action: it reads the clock rather than counting, so being

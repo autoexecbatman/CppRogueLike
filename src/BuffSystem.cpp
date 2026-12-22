@@ -58,6 +58,21 @@ namespace CppRL
 			// etc.
 		};
 
+		// The test for one type of buff, to hand to a search of a creature's
+		// list.
+		//
+		// Example:
+		//   std::ranges::any_of(
+		//       goblin.activeBuffs,
+		//       is_of_type(BuffType::SLEEP));   // -> true, it is asleep
+		auto is_of_type(BuffType type) noexcept
+		{
+			return [type](const Buff& buff)
+			{
+				return buff.type == type;
+			};
+		}
+
 	} // namespace
 
 	bool BuffSystem::is_buff_imposed(ActorState state) noexcept
@@ -136,12 +151,8 @@ namespace CppRL
 			BuffApplication application) noexcept
 		{
 			// Find if buff already exists
-			auto matches_type = [type](const Buff& buff)
-			{
-				return buff.type == type;
-			};
 			auto found =
-				std::ranges::find_if(creature.activeBuffs, matches_type);
+				std::ranges::find_if(creature.activeBuffs, is_of_type(type));
 
 			if (found != creature.activeBuffs.end())
 			{
@@ -211,13 +222,31 @@ namespace CppRL
 	{
 		// Remove buff - no stat restoration needed, getters calculate on the
 		// fly
-		auto matches_type = [type](const Buff& buff)
-		{
-			return buff.type == type;
-		};
-		std::erase_if(creature.activeBuffs, matches_type);
+		std::erase_if(creature.activeBuffs, is_of_type(type));
 
 		sync_states(creature);
+	}
+
+	BuffEnding BuffSystem::end_buff_by(
+		Creature& creature,
+		BuffType type,
+		int latestEnd) noexcept
+	{
+		auto found =
+			std::ranges::find_if(creature.activeBuffs, is_of_type(type));
+		if (found == creature.activeBuffs.end())
+		{
+			return BuffEnding::UNCHANGED;
+		}
+
+		// Already due as soon as that, or sooner.
+		if (found->expiryTime.has_value() && *found->expiryTime <= latestEnd)
+		{
+			return BuffEnding::UNCHANGED;
+		}
+
+		found->expiryTime = latestEnd;
+		return BuffEnding::MOVED_NEARER;
 	}
 
 	void BuffSystem::update_creature_buffs(
@@ -244,11 +273,8 @@ namespace CppRL
 		const Creature& creature,
 		BuffType type) const noexcept
 	{
-		auto matches_type = [type](const Buff& buff)
-		{
-			return buff.type == type;
-		};
-		auto found = std::ranges::find_if(creature.activeBuffs, matches_type);
+		auto found =
+			std::ranges::find_if(creature.activeBuffs, is_of_type(type));
 		return found != creature.activeBuffs.end() ? found->value : 0;
 	}
 
@@ -256,11 +282,7 @@ namespace CppRL
 		const Creature& creature,
 		BuffType type) const noexcept
 	{
-		auto matches_type = [type](const Buff& buff)
-		{
-			return buff.type == type;
-		};
-		return std::ranges::any_of(creature.activeBuffs, matches_type);
+		return std::ranges::any_of(creature.activeBuffs, is_of_type(type));
 	}
 
 	int BuffSystem::calculate_ac_bonus(const Creature& creature) const noexcept
@@ -318,12 +340,9 @@ namespace CppRL
 		Creature& warded,
 		GameContext& ctx)
 	{
-		auto is_sanctuary = [](const Buff& buff)
-		{
-			return buff.type == BuffType::SANCTUARY;
-		};
-		const auto casting =
-			std::ranges::find_if(warded.activeBuffs, is_sanctuary);
+		const auto casting = std::ranges::find_if(
+			warded.activeBuffs,
+			is_of_type(BuffType::SANCTUARY));
 		if (casting == warded.activeBuffs.end())
 		{
 			return false;
@@ -353,12 +372,9 @@ namespace CppRL
 		const Creature& attacker,
 		const Creature& warded) const noexcept
 	{
-		auto is_sanctuary = [](const Buff& buff)
-		{
-			return buff.type == BuffType::SANCTUARY;
-		};
-		const auto casting =
-			std::ranges::find_if(warded.activeBuffs, is_sanctuary);
+		const auto casting = std::ranges::find_if(
+			warded.activeBuffs,
+			is_of_type(BuffType::SANCTUARY));
 		if (casting == warded.activeBuffs.end())
 		{
 			return false;

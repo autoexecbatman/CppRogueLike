@@ -75,6 +75,10 @@ namespace CppRL
 	// turns used to mean.
 	inline constexpr int AWARENESS_ROUNDS = 3;
 
+	// Rounds from the wound that wakes a sleeper to the end of its sleep: the
+	// round of the wound, then one entire round of waking (PDF page 279).
+	inline constexpr int ROUNDS_FROM_WOUND_TO_WAKING = 2;
+
 	// Poison working in a creature: what it will cost, and how many rounds
 	// until it does. Table 51 gives every poison an onset (Dungeon Master's
 	// Guide, PDF page 737), so the bite that injected it is long over when it
@@ -199,6 +203,16 @@ namespace CppRL
 		// "You get N experience points.", then the experience and one kill to
 		// the player. Requires a player in ctx.
 		void award_kill_to_player(GameContext& ctx);
+
+		// A wound wakes a magical sleeper, and waking takes one entire round
+		// (Player's Handbook, PDF page 279): it lies helpless for the rest of
+		// this round and all of the next. A creature awake, or held, is left as
+		// it is. The player is told when it happens in view.
+		//
+		// Example, a goblin asleep for 25 rounds, wounded at the start of the
+		// game:
+		//   wake_from_wound(ctx); // -> asleep until 240, two rounds on
+		void wake_from_wound(GameContext& ctx);
 
 	protected:
 		// Shared per-turn logic (buffs, armor, constitution) used by both

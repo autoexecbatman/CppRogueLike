@@ -39,8 +39,8 @@
     },
     {
       "file": "src/BuffSystem.cpp",
-      "original": "\t\tstd::erase_if(creature.activeBuffs, matches_type);\n\n\t\tsync_states(creature);\n",
-      "mutated": "\t\tstd::erase_if(creature.activeBuffs, matches_type);\n",
+      "original": "\t\tstd::erase_if(creature.activeBuffs, is_of_type(type));\n\n\t\tsync_states(creature);\n",
+      "mutated": "\t\tstd::erase_if(creature.activeBuffs, is_of_type(type));\n",
       "catches": "a removed buff leaving its state behind"
     },
     {

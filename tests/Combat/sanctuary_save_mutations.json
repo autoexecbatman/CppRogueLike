@@ -39,8 +39,8 @@
     },
     {
       "file": "src/BuffSystem.cpp",
-      "original": "\t\tconst auto casting =\n\t\t\tstd::ranges::find_if(warded.activeBuffs, is_sanctuary);\n\t\tif (casting == warded.activeBuffs.end())\n\t\t{\n\t\t\treturn false;\n\t\t}\n\n\t\t// Already rolled against this casting: the result stands.",
-      "mutated": "\t\tconst auto casting =\n\t\t\tstd::ranges::find_if(warded.activeBuffs, is_sanctuary);\n\t\tif (casting == warded.activeBuffs.end())\n\t\t{\n\t\t\treturn true;\n\t\t}\n\n\t\t// Already rolled against this casting: the result stands.",
+      "original": "\t\tconst auto casting = std::ranges::find_if(\n\t\t\twarded.activeBuffs,\n\t\t\tis_of_type(BuffType::SANCTUARY));\n\t\tif (casting == warded.activeBuffs.end())\n\t\t{\n\t\t\treturn false;\n\t\t}\n\n\t\t// Already rolled against this casting: the result stands.",
+      "mutated": "\t\tconst auto casting = std::ranges::find_if(\n\t\t\twarded.activeBuffs,\n\t\t\tis_of_type(BuffType::SANCTUARY));\n\t\tif (casting == warded.activeBuffs.end())\n\t\t{\n\t\t\treturn true;\n\t\t}\n\n\t\t// Already rolled against this casting: the result stands.",
       "catches": "a monster turned away by a Sanctuary that is not there"
     },
     {
@@ -51,8 +51,8 @@
     },
     {
       "file": "src/BuffSystem.cpp",
-      "original": "\t\t\tauto found =\n\t\t\t\tstd::ranges::find_if(creature.activeBuffs, matches_type);\n\n\t\t\tif (found != creature.activeBuffs.end())",
-      "mutated": "\t\t\tauto found =\n\t\t\t\tstd::ranges::find_if(creature.activeBuffs, matches_type);\n\t\t\tfor (Buff& anyBuff : creature.activeBuffs)\n\t\t\t{\n\t\t\t\tanyBuff.opponentSaves.clear();\n\t\t\t}\n\n\t\t\tif (found != creature.activeBuffs.end())",
+      "original": "\t\t\tauto found =\n\t\t\t\tstd::ranges::find_if(creature.activeBuffs, is_of_type(type));\n\n\t\t\tif (found != creature.activeBuffs.end())",
+      "mutated": "\t\t\tauto found =\n\t\t\t\tstd::ranges::find_if(creature.activeBuffs, is_of_type(type));\n\t\t\tfor (Buff& anyBuff : creature.activeBuffs)\n\t\t\t{\n\t\t\t\tanyBuff.opponentSaves.clear();\n\t\t\t}\n\n\t\t\tif (found != creature.activeBuffs.end())",
       "catches": "any other spell clearing the sanctuary's saves, not a new casting of it",
       "introduces": [
         "anyBuff"

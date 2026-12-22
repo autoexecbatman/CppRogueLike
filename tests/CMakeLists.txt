@@ -196,6 +196,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/Thac0ProgressionTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/TileDefinitionTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/CostOverlayTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Actor/WoundedSleeperTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/SleepSpellTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/WordingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HeadlessRendererTest.cpp

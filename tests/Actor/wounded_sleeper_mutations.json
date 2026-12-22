@@ -1,0 +1,83 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=WoundedSleeperTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tif (actualDamage > 0 && !is_dead())\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "a sleeper that sleeps through every wound"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tif (actualDamage > 0 && !is_dead())\n",
+      "mutated": "\t\tif (!is_dead())\n",
+      "catches": "a sleeper woken by a blow that took nothing"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tif (actualDamage > 0 && !is_dead())\n",
+      "mutated": "\t\tif (actualDamage > 0)\n",
+      "catches": "a dead sleeper said to be waking"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "ROUNDS_FROM_WOUND_TO_WAKING));",
+      "mutated": "ROUNDS_FROM_WOUND_TO_WAKING - 1));",
+      "catches": "a sleeper that wakes without losing a round"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "ROUNDS_FROM_WOUND_TO_WAKING));",
+      "mutated": "ROUNDS_FROM_WOUND_TO_WAKING + 1));",
+      "catches": "a sleeper that takes two rounds to wake"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "if (ending == BuffEnding::UNCHANGED || !ctx.map->is_in_fov(position))",
+      "mutated": "if (!ctx.map->is_in_fov(position))",
+      "catches": "the waking told again at every wound"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "if (ending == BuffEnding::UNCHANGED || !ctx.map->is_in_fov(position))",
+      "mutated": "if (ending == BuffEnding::UNCHANGED)",
+      "catches": "news of a monster the player cannot see"
+    },
+    {
+      "file": "src/BuffSystem.cpp",
+      "original": "\t\tif (found->expiryTime.has_value() && *found->expiryTime <= latestEnd)\n",
+      "mutated": "\t\tif (found->expiryTime.has_value() && *found->expiryTime < latestEnd)\n",
+      "catches": "an ending said to move when it did not"
+    },
+    {
+      "file": "src/BuffSystem.cpp",
+      "original": "\t\tif (found->expiryTime.has_value() && *found->expiryTime <= latestEnd)\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "a second wound that prolongs the sleep"
+    },
+    {
+      "file": "src/BuffSystem.cpp",
+      "original": "\t\tif (found->expiryTime.has_value() && *found->expiryTime <= latestEnd)\n",
+      "mutated": "\t\tif (!found->expiryTime.has_value() || *found->expiryTime <= latestEnd)\n",
+      "catches": "a lasting buff that nothing can end"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "std::optional<int>{ expiry.get<int>() };",
+      "mutated": "std::optional<int>{ expiry.get<int>() + 120 };",
+      "catches": "a loaded sleeper that sleeps a round too long"
+    }
+  ]
+}

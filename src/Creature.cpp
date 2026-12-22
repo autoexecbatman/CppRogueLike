@@ -1037,7 +1037,49 @@ namespace CppRL
 			actualDamage,
 			is_player() ? DamageSubject::PLAYER : DamageSubject::MONSTER);
 
+		// Asked where every wound arrives, whatever dealt it.
+		if (actualDamage > 0 && !is_dead())
+		{
+			wake_from_wound(ctx);
+		}
+
 		return actualDamage;
+	}
+
+	void Creature::wake_from_wound(GameContext& ctx)
+	{
+		if (!has_state(ActorState::IS_SLEEPING))
+		{
+			return;
+		}
+
+		assert(
+			ctx.buffSystem &&
+			"wake_from_wound: a sleeper was wounded with no buff system");
+		assert(
+			ctx.gameState &&
+			"wake_from_wound: a sleeper was wounded with no clock to wake by");
+		const BuffEnding ending = ctx.buffSystem->end_buff_by(
+			*this,
+			BuffType::SLEEP,
+			expiry_time(
+				ctx.gameState->get_time(),
+				ROUNDS_FROM_WOUND_TO_WAKING));
+
+		assert(ctx.map && "wake_from_wound: a sleeper was wounded with no map");
+		if (ending == BuffEnding::UNCHANGED || !ctx.map->is_in_fov(position))
+		{
+			return;
+		}
+
+		ctx.messageSystem->message(
+			actorData.color,
+			actorData.name,
+			MessageCompletion::CONTINUED);
+		ctx.messageSystem->message(
+			ColorPairId::WHITE_BLACK,
+			" starts to wake.",
+			MessageCompletion::FINISHED);
 	}
 
 	void Creature::take_damage_and_check_death(

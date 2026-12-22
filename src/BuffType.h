@@ -217,6 +217,13 @@ namespace CppRL
 		return "none";
 	}
 
+	// What asking a buff to end sooner did to it.
+	enum class BuffEnding
+	{
+		UNCHANGED,
+		MOVED_NEARER,
+	};
+
 	// How a buff's value meets the stat it touches. A spell or a worn item adds
 	// to the score; a potion of giant strength sets it, and the higher of the
 	// set value and the creature's own is what counts.
