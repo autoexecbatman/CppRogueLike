@@ -251,6 +251,13 @@ namespace CppRL
 					continue;
 				}
 
+				// The amulet wins the run and a key opens a vault, so neither
+				// is food.
+				if (ItemClassificationUtils::is_quest_item(item->itemClass))
+				{
+					continue;
+				}
+
 				ctx.messageSystem->append_message_part(
 					ColorPairId::RED_YELLOW,
 					"The mimic ");

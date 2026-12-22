@@ -113,6 +113,14 @@ namespace CppRL
 		int get_buy_price(const Item& item) const;
 		int get_sell_price(const Item& item) const;
 
+		// Whether the shop buys this kind of item at all. It refuses a quest
+		// item, whatever its price.
+		//
+		// Example:
+		//   shop.will_buy(potion);       // -> true
+		//   shop.will_buy(dungeonKey);   // -> false
+		bool will_buy(const Item& item) const noexcept;
+
 		// Inventory management Stocks the shop with three to seven items
 		// eligible at the given dungeon level, replacing whatever it held. The
 		// level is the one the shop was placed at; nothing here reads it from
@@ -137,8 +145,9 @@ namespace CppRL
 			Creature& owner);
 		// Buys an item from the seller's pack onto these shelves, paid for by
 		// the owner - the shopkeeper creature, whose purse is the shop's.
-		// Refuses, moving nothing, when the shelves are full or the owner
-		// cannot pay. Answers whether the sale happened.
+		// Refuses, moving nothing, when the item is one the shop will not buy,
+		// the shelves are full or the owner cannot pay. Answers whether the
+		// sale happened.
 		//
 		// Example:
 		//   shop.process_player_sale(ctx, potion, player, shopkeeper);

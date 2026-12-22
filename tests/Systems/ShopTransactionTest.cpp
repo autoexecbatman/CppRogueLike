@@ -300,4 +300,29 @@ namespace CppRL
 		EXPECT_EQ(player.get_gold(), sellerGoldBefore);
 	}
 
+	// The amulet wins the run and the key opens the vault, so a shop with room
+	// and gold enough for either still refuses it.
+	TEST_F(ShopTransactionTest, AQuestItemIsRefusedAndStaysInThePack)
+	{
+		for (const char* key : { "amulet_of_yendor", "dungeon_key" })
+		{
+			Item& held = give_seller(key);
+			owner.set_gold(shop.get_sell_price(held) + 1);
+			const int ownerGoldBefore = owner.get_gold();
+			const int sellerGoldBefore = player.get_gold();
+			const std::size_t packBefore = player.inventoryData.items.size();
+			const std::size_t shelvesBefore =
+				shop.get_shop_inventory().items.size();
+
+			EXPECT_FALSE(shop.process_player_sale(ctx, held, player, owner))
+				<< "the shop bought " << key;
+
+			EXPECT_EQ(player.inventoryData.items.size(), packBefore) << key;
+			EXPECT_EQ(shop.get_shop_inventory().items.size(), shelvesBefore)
+				<< key;
+			EXPECT_EQ(player.get_gold(), sellerGoldBefore) << key;
+			EXPECT_EQ(owner.get_gold(), ownerGoldBefore) << key;
+		}
+	}
+
 } // namespace CppRL

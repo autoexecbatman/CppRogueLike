@@ -272,6 +272,12 @@ namespace CppRL
 			return itemClass == ItemClass::TOOL;
 		}
 
+		// Whether this is the amulet that wins the run, or the key to a vault.
+		// Nothing may destroy one or trade it away.
+		//
+		// Example:
+		//   is_quest_item(ItemClass::QUEST_ITEM);   // -> true
+		//   is_quest_item(ItemClass::AMULET);       // -> false
 		inline bool is_quest_item(ItemClass itemClass)
 		{
 			return itemClass == ItemClass::QUEST_ITEM;

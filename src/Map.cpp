@@ -28,6 +28,7 @@
 #include "FovMap.h"
 #include "GameContext.h"
 #include "InventoryOperations.h"
+#include "Item.h"
 #include "ItemCreator.h"
 #include "ItemFactory.h"
 #include "LevelManager.h"
@@ -262,6 +263,14 @@ namespace CppRL
 			count_unreachable_tiles(ctx.player()->position) == 0 &&
 			"Map::init left tiles the player cannot reach");
 		assert(has_wall_border() && "Map::init carved into the map's edge");
+		[[maybe_unused]] const auto lies_in_rock =
+			[this](const std::unique_ptr<Item>& item) -> bool
+		{
+			return get_tile_type(item->position) == TileType::WALL;
+		};
+		assert(
+			std::ranges::none_of(ctx.floorInventory->items, lies_in_rock) &&
+			"Map::init left an item inside a wall");
 	}
 
 	void Map::generate_rooms(GameContext& ctx)

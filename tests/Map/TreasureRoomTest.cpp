@@ -3,15 +3,19 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "src/ArmorClass.h"
 #include "src/DataManager.h"
+#include "src/Decoration.h"
 #include "src/DungeonNames.h"
 #include "src/DungeonRoom.h"
 #include "src/ExperienceReward.h"
 #include "src/GameContext.h"
 #include "src/HealthPool.h"
+#include "src/Item.h"
+#include "src/ItemClassification.h"
 #include "src/ItemCreator.h"
 #include "src/LevelManager.h"
 #include "src/Map.h"
@@ -37,6 +41,8 @@ namespace CppRL
 	//   - TreasureRoom::count_entrances counts only genuine room-entrance doors
 	//   - TreasureRoom::create drains the pools on the vault floor and writes
 	//     nothing else
+	//   - The hoard lies on the vault's own floor, on the clear tile nearest
+	//     its centre
 	//   - After map init, the staircase tile is never adjacent to a locked door
 	//   - If TreasureRoom::setup_guard cannot place a jailer, all doors it
 	//     locked in Pass 1 are rolled back to CLOSED_UNLOCKED
@@ -252,6 +258,82 @@ namespace CppRL
 			<< "the vault took a corridor that only clipped its box for its own floor";
 		EXPECT_TRUE(map->room_interior_is_one_piece(room))
 			<< "the vault left a pocket of floor with no way into it";
+	}
+
+	// =========================================================================
+	// TreasureRoom::create puts the hoard where the player can walk
+	// =========================================================================
+
+	// The moat design's floor: 10 by 7, with a solid 6 by 3 block over the
+	// middle. The centre (15,8) is rock, and the nearest floor is two tiles
+	// above or below it.
+	TEST_F(TreasureRoomFixture, AMoatVaultKeepsItsHoardOutOfTheRock)
+	{
+		const DungeonRoom room = make_room(10, 5, 10, 7);
+		for (int row = 7; row <= 9; ++row)
+		{
+			for (int col = 12; col <= 17; ++col)
+			{
+				map->set_tile(Vector2D{ col, row }, TileType::WALL);
+			}
+		}
+		const Vector2D center{ room.center_col(), room.center_row() };
+		ASSERT_EQ(map->get_tile_type(center), TileType::WALL);
+
+		mock.dice.set_test_mode(false);
+		RandomDice generationRng{ 7 };
+		// The hoard's side tiles are rolled, so one build proves little.
+		for (int build = 0; build < 20; ++build)
+		{
+			mock.inventory.items.clear();
+			creatures.clear();
+
+			TreasureRoom::create(room, 3, generationRng, ctx);
+
+			ASSERT_FALSE(mock.inventory.items.empty());
+			for (const auto& item : mock.inventory.items)
+			{
+				EXPECT_EQ(map->get_tile_type(item->position), TileType::FLOOR)
+					<< item->itemKey << " lies at " << item->position.x << ","
+					<< item->position.y;
+			}
+			// The gold is laid first, on the hoard's own tile.
+			const Item& gold = *mock.inventory.items.front();
+			ASSERT_EQ(gold.itemClass, ItemClass::GOLD_COIN);
+			EXPECT_EQ(gold.position.manhattan_distance_to(center), 2)
+				<< "the hoard is not on the floor nearest the centre";
+		}
+	}
+
+	// A corridor through the centre is outside the vault's lock, and a barrel
+	// hides what is under it, so the hoard takes the next tile over.
+	TEST_F(TreasureRoomFixture, AHoardSkipsACorridorAndABarrelAtTheCentre)
+	{
+		const DungeonRoom room = make_room(10, 5, 9, 7);
+		const Vector2D center{ room.center_col(), room.center_row() };
+		RandomDice generationRng{ 7 };
+		mock.dice.set_test_mode(false);
+
+		TreasureRoom::create(room, 1, generationRng, ctx);
+		ASSERT_FALSE(mock.inventory.items.empty());
+		EXPECT_EQ(mock.inventory.items.front()->position, center)
+			<< "a clear centre is where the hoard belongs";
+
+		mock.inventory.items.clear();
+		creatures.clear();
+		place_corridor(center);
+		auto barrel = std::make_unique<Decoration>();
+		barrel->position = center + DIR_N;
+		barrel->name = "barrel";
+		barrel->hp = 5;
+		mock.decorations.push_back(std::move(barrel));
+
+		TreasureRoom::create(room, 1, generationRng, ctx);
+
+		ASSERT_FALSE(mock.inventory.items.empty());
+		const Vector2D hoard = mock.inventory.items.front()->position;
+		EXPECT_EQ(hoard.manhattan_distance_to(center), 1);
+		EXPECT_NE(hoard, center + DIR_N) << "the hoard is under the barrel";
 	}
 
 	// =========================================================================

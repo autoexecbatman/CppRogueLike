@@ -77,7 +77,9 @@ namespace CppRL
 			std::string itemName = item->get_name();
 
 			const int sellPrice = shopkeeper.shop->get_sell_price(*item);
-			std::string goldText = "(" + std::to_string(sellPrice) + "g)";
+			const std::string goldText = shopkeeper.shop->will_buy(*item) ?
+				"(" + std::to_string(sellPrice) + "g)" :
+				"(no sale)";
 
 			// The gold figures line up by padding the name out to a fixed
 			// column. A name long enough to reach it keeps one space, so the

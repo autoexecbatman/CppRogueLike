@@ -47,6 +47,7 @@
 #include "src/ExperienceReward.h"
 #include "src/GameContext.h"
 #include "src/HealthPool.h"
+#include "src/Item.h"
 #include "src/LevelManager.h"
 #include "src/Map.h"
 #include "src/Palette.h"
@@ -301,6 +302,33 @@ namespace CppRL
 			<< "a cost map reached tiles its own mobility may not enter";
 		EXPECT_EQ(deadEnds, 0)
 			<< "a cost map left tiles with no way down a monster may take";
+	}
+
+	// No item a level is generated with lies inside rock, where nobody can
+	// reach it. A vault built on the moat design has rock at its centre.
+	TEST_F(DungeonConnectivityTest, NoItemIsGeneratedInsideRock)
+	{
+		int buriedItems = 0;
+		int spoiledLevels = 0;
+		for (const unsigned int seed : std::views::iota(1u, DUNGEONS + 1))
+		{
+			Map map{ MAP_WIDTH, MAP_HEIGHT };
+			generate_into(map, seed);
+
+			const auto lies_in_rock =
+				[&map](const std::unique_ptr<Item>& item) -> bool
+			{
+				return map.get_tile_type(item->position) == TileType::WALL;
+			};
+			const auto buried =
+				std::ranges::count_if(floor.items, lies_in_rock);
+			buriedItems += static_cast<int>(buried);
+			spoiledLevels += buried > 0 ? 1 : 0;
+		}
+
+		EXPECT_EQ(buriedItems, 0)
+			<< buriedItems << " items on " << spoiledLevels << " of "
+			<< DUNGEONS << " levels lie inside rock";
 	}
 
 	// Nothing a level is generated with stands in water, because the character

@@ -114,6 +114,36 @@ namespace CppRL
 
 			return false;
 		}
+
+		// The vault's own floor tile nearest its centre with no decoration on
+		// it, or nothing when it has none. A corridor crossing the vault is
+		// passed over, because it lies outside the lock.
+		std::optional<Vector2D> find_hoard_position(
+			const DungeonRoom& room,
+			const GameContext& ctx)
+		{
+			const Vector2D center{ room.center_col(), room.center_row() };
+			std::optional<Vector2D> nearest;
+			for (int row = room.row; row <= room.row_end(); ++row)
+			{
+				for (int col = room.col; col <= room.col_end(); ++col)
+				{
+					const Vector2D candidate{ col, row };
+					if (ctx.map->get_tile_type(candidate) != TileType::FLOOR ||
+						ctx.map->find_decoration_at(candidate, ctx) != nullptr)
+					{
+						continue;
+					}
+					if (!nearest ||
+						candidate.manhattan_distance_to(center) <
+							nearest->manhattan_distance_to(center))
+					{
+						nearest = candidate;
+					}
+				}
+			}
+			return nearest;
+		}
 	} // namespace
 
 	int TreasureRoom::count_entrances(const Map& map, const DungeonRoom& room)
@@ -397,18 +427,22 @@ namespace CppRL
 			}
 		}
 
-		// Calculate the center of the room
-		const Vector2D center{ room.center_col(), room.center_row() };
+		// A design may fill the centre with rock, so the hoard goes on the
+		// nearest floor.
+		const std::optional<Vector2D> hoardPos = find_hoard_position(room, ctx);
+		assert(
+			hoardPos.has_value() &&
+			"TreasureRoom::create: the vault has no clear floor for its hoard");
 
-		// Generate treasure at the center of the room
 		ItemFactory::generate_treasure(
-			center,
+			*hoardPos,
 			ctx.levelManager->get_dungeon_level(),
 			quality,
 			ctx);
 
 		// Spawn the Dungeon Warden - the named boss guarding the vault.
-		// Try the room center first, then spiral outward to find a free tile.
+		// Random tiles of the room are tried until one is free; after
+		// MAX_WARDEN_TRIES the vault goes without a warden.
 		{
 			std::optional<Vector2D> wardenPos;
 			constexpr int MAX_WARDEN_TRIES = 50;
@@ -476,7 +510,7 @@ namespace CppRL
 					ctx.dice->roll(room.col, room.col_end()),
 					ctx.dice->roll(room.row, room.row_end()),
 				};
-				if (candidate != center &&
+				if (candidate != *hoardPos &&
 					ctx.map->can_place_at(candidate, ctx))
 				{
 					guardPos = candidate;

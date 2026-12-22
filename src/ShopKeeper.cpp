@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -13,6 +14,7 @@
 #include "InventoryData.h"
 #include "InventoryOperations.h"
 #include "Item.h"
+#include "ItemClassification.h"
 #include "ItemCreator.h"
 #include "ItemEnhancements.h"
 #include "MessageSystem.h"
@@ -383,6 +385,11 @@ namespace CppRL
 		return true;
 	}
 
+	bool ShopKeeper::will_buy(const Item& item) const noexcept
+	{
+		return !ItemClassificationUtils::is_quest_item(item.itemClass);
+	}
+
 	bool ShopKeeper::process_player_sale(
 		GameContext& ctx,
 		Item& item,
@@ -391,8 +398,16 @@ namespace CppRL
 	{
 		const int price = get_sell_price(item);
 
-		// Both refusals come before anything moves, so a refused sale leaves
+		// Every refusal comes before anything moves, so a refused sale leaves
 		// the pack, the shelves and both purses as they were.
+		if (!will_buy(item))
+		{
+			ctx.messageSystem->message(
+				ColorPairId::WHITE_RED,
+				std::format("No shop will buy the {}.", item.get_name()),
+				MessageCompletion::FINISHED);
+			return false;
+		}
 		if (is_inventory_full(shopInventory))
 		{
 			ctx.messageSystem->message(

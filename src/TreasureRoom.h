@@ -46,10 +46,11 @@ namespace CppRL
 			RandomDice& generationRng,
 			GameContext& ctx);
 
-		// Turns one room into a treasure room: floors it, puts a hoard of the
-		// given quality at its centre, spawns the named warden and its escort,
-		// then calls setup_guard to seal it. Quality runs 1 to 3 and buys more
-		// escorts.
+		// Turns one room into a treasure room: drains its pools, puts a hoard
+		// of the given quality on the clear floor nearest its centre, spawns
+		// the named warden and its escort, then calls setup_guard to seal it.
+		// Quality runs 1 to 3 and buys more escorts. The room must have some
+		// clear floor.
 		//
 		// Example:
 		//   TreasureRoom::create(rooms.at(2), 3, mapRng, ctx);

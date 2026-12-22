@@ -842,7 +842,7 @@
         "exceptionalStrength": 0,
         "handRequirement": "one_handed",
         "intBonus": 0,
-        "itemClass": "tool",
+        "itemClass": "quest_item",
         "levelMax": 0,
         "levelMin": 2,
         "levelScaling": 0.0,

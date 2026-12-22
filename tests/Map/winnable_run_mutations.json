@@ -1,0 +1,65 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Release",
+    "-Filter",
+    "--gtest_filter=AiMimicTest.*:ShopTransactionTest.*:TreasureRoomFixture.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/AiMimic.cpp",
+      "original": "if (ItemClassificationUtils::is_quest_item(item->itemClass))",
+      "mutated": "if (false)",
+      "catches": "a mimic eating the amulet or the vault's key"
+    },
+    {
+      "file": "src/AiMimic.cpp",
+      "original": "\t\t\t\tif (ItemClassificationUtils::is_quest_item(item->itemClass))\n\t\t\t\t{\n\t\t\t\t\tcontinue;",
+      "mutated": "\t\t\t\tif (ItemClassificationUtils::is_quest_item(item->itemClass))\n\t\t\t\t{\n\t\t\t\t\tbreak;",
+      "catches": "a quest item ending the mimic's search, so the food past it is safe"
+    },
+    {
+      "file": "src/ShopKeeper.cpp",
+      "original": "return !ItemClassificationUtils::is_quest_item(item.itemClass);",
+      "mutated": "return true;",
+      "catches": "a shop buying the amulet or the vault's key"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "ctx.map->get_tile_type(candidate) != TileType::FLOOR ||",
+      "mutated": "ctx.map->get_tile_type(candidate) == TileType::WALL ||",
+      "catches": "the hoard laid on a corridor, outside the vault's lock"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "ctx.map->get_tile_type(candidate) != TileType::FLOOR ||",
+      "mutated": "false ||",
+      "catches": "the hoard laid in the rock at a moat vault's centre"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "TileType::FLOOR ||\n\t\t\t\t\t\tctx.map->find_decoration_at(candidate, ctx) != nullptr)\n\t\t\t\t\t{\n\t\t\t\t\t\tcontinue;",
+      "mutated": "TileType::FLOOR ||\n\t\t\t\t\t\tfalse)\n\t\t\t\t\t{\n\t\t\t\t\t\tcontinue;",
+      "catches": "the hoard laid under a barrel"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "candidate.manhattan_distance_to(center) <\n",
+      "mutated": "candidate.manhattan_distance_to(center) >\n",
+      "catches": "the hoard laid on the floor farthest from the centre"
+    },
+    {
+      "file": "data/content/items.json",
+      "original": "\"itemClass\": \"quest_item\",\n        \"levelMax\": 0,\n        \"levelMin\": 2,",
+      "mutated": "\"itemClass\": \"tool\",\n        \"levelMax\": 0,\n        \"levelMin\": 2,",
+      "catches": "the vault's key losing its mark, so a mimic eats it and a shop buys it"
+    }
+  ]
+}
