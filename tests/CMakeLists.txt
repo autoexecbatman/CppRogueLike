@@ -246,6 +246,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/EditorFieldTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RecordEditorTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ScriptedInputTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ActionPaidOnceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/DoorForcingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/OpenLocksTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/NewRunStateTest.cpp

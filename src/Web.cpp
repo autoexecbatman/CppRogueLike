@@ -119,8 +119,8 @@ namespace CppRL
 				"You're caught in a sticky web!",
 				"The " + name + " is caught in a sticky web!");
 
-			// The step is refused and the step already paid for the turn;
-			// charging here as well would cost two rounds for one pace.
+			// Refused and not charged here: look_to_move charges the player
+			// for the step.
 			return EntryResult::BLOCKED;
 		}
 		else

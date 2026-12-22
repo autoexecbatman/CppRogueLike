@@ -297,8 +297,8 @@ namespace CppRL
 			}
 		}
 
-		// Refused and not charged: both paths that reach a feature already
-		// charge the player.
+		// Refused and not charged here: look_to_move charges the player for
+		// the step, and a failed disarm for its rounds.
 		return EntryResult::BLOCKED;
 	}
 

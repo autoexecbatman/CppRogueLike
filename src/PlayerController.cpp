@@ -164,6 +164,7 @@ namespace CppRL
 		const Controls key =
 			static_cast<Controls>(ctx.inputHandler->get_current_key());
 		Vector2D moveVector{ 0, 0 };
+		bool isStumbling = false;
 
 		// A pending confusion is either still in force or has ended since the
 		// player last acted.
@@ -197,7 +198,7 @@ namespace CppRL
 						ColorPairId::WHITE_GREEN,
 						"You stumble around in confusion!",
 						MessageCompletion::FINISHED);
-					spend_player_action(ctx, TIME_UNITS_PER_ROUND);
+					isStumbling = true;
 				}
 				else
 				{
@@ -243,8 +244,14 @@ namespace CppRL
 		if (moveVector.x != 0 || moveVector.y != 0)
 		{
 			Vector2D targetPosition = playerOwner.position + moveVector;
+			const int timeBefore = ctx.gameState->get_time();
 			look_to_move(targetPosition, ctx);
 			look_to_attack(targetPosition, ctx);
+			// The confusion took the round even where the stumble did nothing.
+			if (isStumbling && ctx.gameState->get_time() == timeBefore)
+			{
+				spend_player_action(ctx, TIME_UNITS_PER_ROUND);
+			}
 			look_on_floor(targetPosition, ctx);
 			flush_fov(ctx);
 		}
@@ -282,6 +289,7 @@ namespace CppRL
 	void PlayerController::pick_item(GameContext& ctx)
 	{
 		Pickup::from_floor(playerOwner, ctx);
+		spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 	}
 
 	void PlayerController::drop_item(GameContext& ctx)
@@ -377,7 +385,6 @@ namespace CppRL
 				if (needs_attack_confirmation(creature->get_attitude()))
 				{
 					resolve_peaceful_bump(*creature, ctx);
-					spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 					return false;
 				}
 
@@ -395,6 +402,9 @@ namespace CppRL
 		auto* decor = ctx.map->find_decoration_at(target, ctx);
 		if (decor && !decor->isBroken)
 		{
+			spend_player_action(
+				ctx,
+				AttackRate::attack_cost(playerOwner.get_attacks_per_round()));
 			--decor->hp;
 			if (decor->hp <= 0)
 			{
@@ -431,6 +441,7 @@ namespace CppRL
 	// Shopkeepers trade. Anything else displaceable swaps places, which is how
 	// a peaceful creature is passed rather than fought. A creature that is
 	// neither simply blocks; attacking it is a separate deliberate command.
+	// A trade or a swap costs a round, and the attack question costs nothing.
 	//
 	// Example:
 	//   resolve_peaceful_bump(shopkeeper, ctx); // opens the trade menu
@@ -446,6 +457,7 @@ namespace CppRL
 			ctx.messageSystem->log(
 				"Player bumped shopkeeper - initiating trade!");
 			open_trade(target, playerOwner, ctx);
+			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			return;
 		}
 
@@ -665,6 +677,7 @@ namespace CppRL
 
 		case Pathfinding::StepResult::STOPPED:
 		{
+			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			return false;
 		}
 
@@ -938,6 +951,65 @@ namespace CppRL
 		return false;
 	}
 
+	void PlayerController::work_door(
+		Vector2D doorPos,
+		PendingDoorAction doorAction,
+		GameContext& ctx)
+	{
+		assert(ctx.map && "PlayerController::work_door: called without a map");
+
+		if (doorAction == PendingDoorAction::OPEN)
+		{
+			if (!ctx.map->is_door_locked(doorPos))
+			{
+				if (ctx.map->open_door(doorPos, ctx))
+				{
+					ctx.messageSystem->message(
+						ColorPairId::WHITE_BLACK,
+						"You open the door.",
+						MessageCompletion::FINISHED);
+					spend_player_action(ctx, TIME_UNITS_PER_ROUND);
+				}
+				else
+				{
+					ctx.messageSystem->message(
+						ColorPairId::WHITE_BLACK,
+						"The door is already open.",
+						MessageCompletion::FINISHED);
+				}
+			}
+			else
+			{
+				resolve_locked_door(doorPos, ctx);
+			}
+		}
+		else if (doorAction == PendingDoorAction::CLOSE)
+		{
+			if (ctx.map->close_door(doorPos, ctx))
+			{
+				ctx.messageSystem->message(
+					ColorPairId::WHITE_BLACK,
+					"You close the door.",
+					MessageCompletion::FINISHED);
+				spend_player_action(ctx, TIME_UNITS_PER_ROUND);
+			}
+			else if (ctx.map->get_actor(doorPos, ctx) != nullptr)
+			{
+				ctx.messageSystem->message(
+					ColorPairId::WHITE_BLACK,
+					"Something is blocking the door.",
+					MessageCompletion::FINISHED);
+			}
+			else
+			{
+				ctx.messageSystem->message(
+					ColorPairId::WHITE_BLACK,
+					"The door is already closed.",
+					MessageCompletion::FINISHED);
+			}
+		}
+	}
+
 	void PlayerController::begin_path_walk(
 		Vector2D walkDest,
 		Vector2D actionTarget,
@@ -997,7 +1069,6 @@ namespace CppRL
 		case MouseMode::WALK_TO_PICKUP:
 		{
 			pick_item(ctx);
-			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			return true;
 		}
 
@@ -1009,16 +1080,7 @@ namespace CppRL
 					"PlayerController::execute_arrival -- WALK_TO_DOOR reached without a valid mouseDoorTarget");
 			}
 
-			if (mouseDoorAction == PendingDoorAction::OPEN)
-			{
-				ctx.map->open_door(mouseDoorTarget, ctx);
-			}
-			else
-			{
-				ctx.map->close_door(mouseDoorTarget, ctx);
-			}
-
-			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
+			work_door(mouseDoorTarget, mouseDoorAction, ctx);
 			return true;
 		}
 
@@ -1108,11 +1170,6 @@ namespace CppRL
 			mouseMode = MouseMode::IDLE;
 		}
 
-		if (ctx.gameState->get_game_status() != GameStatus::STARTUP)
-		{
-			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
-		}
-
 		return true;
 	}
 
@@ -1147,7 +1204,6 @@ namespace CppRL
 			else
 			{
 				pick_item(ctx);
-				spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			}
 			return;
 		}
@@ -1160,7 +1216,6 @@ namespace CppRL
 			{
 				look_to_attack(world_tile, ctx);
 				flush_fov(ctx);
-				spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			}
 			return;
 		}
@@ -1318,7 +1373,6 @@ namespace CppRL
 					Vector2D target = world_tile;
 					look_to_attack(target, actionCtx);
 					flush_fov(actionCtx);
-					spend_player_action(actionCtx, TIME_UNITS_PER_ROUND);
 				};
 				actions.push_back({ "Attack " + monsterName, attack });
 			}
@@ -1400,15 +1454,7 @@ namespace CppRL
 			if (actionCtx.player()->position.chebyshev_distance_to(worldTile) <=
 				1)
 			{
-				if (doorAction == PendingDoorAction::OPEN)
-				{
-					actionCtx.map->open_door(worldTile, actionCtx);
-				}
-				else
-				{
-					actionCtx.map->close_door(worldTile, actionCtx);
-				}
-				spend_player_action(actionCtx, TIME_UNITS_PER_ROUND);
+				work_door(worldTile, doorAction, actionCtx);
 			}
 			else
 			{
@@ -1478,7 +1524,6 @@ namespace CppRL
 		case Controls::PICK:
 		{
 			pick_item(ctx);
-			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			break;
 		}
 
@@ -1813,57 +1858,7 @@ namespace CppRL
 			return true;
 		}
 
-		if (pendingDoorAction == PendingDoorAction::OPEN)
-		{
-			if (!ctx.map->is_door_locked(doorPos))
-			{
-				if (ctx.map->open_door(doorPos, ctx))
-				{
-					ctx.messageSystem->message(
-						ColorPairId::WHITE_BLACK,
-						"You open the door.",
-						MessageCompletion::FINISHED);
-					spend_player_action(ctx, TIME_UNITS_PER_ROUND);
-				}
-				else
-				{
-					ctx.messageSystem->message(
-						ColorPairId::WHITE_BLACK,
-						"The door is already open.",
-						MessageCompletion::FINISHED);
-				}
-			}
-			else
-			{
-				resolve_locked_door(doorPos, ctx);
-			}
-		}
-		else if (pendingDoorAction == PendingDoorAction::CLOSE)
-		{
-			if (ctx.map->close_door(doorPos, ctx))
-			{
-				ctx.messageSystem->message(
-					ColorPairId::WHITE_BLACK,
-					"You close the door.",
-					MessageCompletion::FINISHED);
-				spend_player_action(ctx, TIME_UNITS_PER_ROUND);
-			}
-			else if (ctx.map->get_actor(doorPos, ctx) != nullptr)
-			{
-				ctx.messageSystem->message(
-					ColorPairId::WHITE_BLACK,
-					"Something is blocking the door.",
-					MessageCompletion::FINISHED);
-			}
-			else
-			{
-				ctx.messageSystem->message(
-					ColorPairId::WHITE_BLACK,
-					"The door is already closed.",
-					MessageCompletion::FINISHED);
-			}
-		}
-
+		work_door(doorPos, pendingDoorAction, ctx);
 		pendingDoorAction = PendingDoorAction::NONE;
 		return true;
 	}

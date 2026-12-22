@@ -62,7 +62,8 @@ namespace CppRL
 		// straight to the purse and is never carried. Anything else is refused
 		// before ownership moves - a full pack says so, and one that would be
 		// overloaded says "Too heavy to carry" - so a refused item stays on the
-		// floor rather than being destroyed.
+		// floor rather than being destroyed. Reaching down costs a round,
+		// whatever comes of it.
 		//
 		// Example, standing on a potion with room to carry it:
 		//   pick_item(ctx);
@@ -150,6 +151,20 @@ namespace CppRL
 		// tried once per door, and only on a Strength row that prints a chance
 		// for it. Returns true when time is spent.
 		bool resolve_locked_door(Vector2D doorPos, GameContext& ctx);
+		// Opens or closes the door beside the player, says what happened, and
+		// spends a round when the door moved. A locked door goes to
+		// resolve_locked_door, which charges what its own attempt takes. A
+		// door already as asked, or blocked, costs nothing.
+		//
+		// Example, a shut door to the east:
+		//   work_door(east, PendingDoorAction::OPEN, ctx);
+		//   // "You open the door." - the clock moves 120
+		//   work_door(east, PendingDoorAction::OPEN, ctx);
+		//   // "The door is already open." - the clock stands
+		void work_door(
+			Vector2D doorPos,
+			PendingDoorAction doorAction,
+			GameContext& ctx);
 		void begin_path_walk(
 			Vector2D walkDest,
 			Vector2D actionTarget,

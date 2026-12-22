@@ -1556,7 +1556,12 @@ namespace CppRL
 		if (equipped)
 		{
 			std::string itemName = std::string(equipped->get_name());
-			player.unequip_item(slot, ctx);
+			// Refused by a curse, which says so itself.
+			if (!player.unequip_item(slot, ctx))
+			{
+				return;
+			}
+			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_BLACK,
 				std::format("You unequipped the {}.", itemName),
@@ -1757,7 +1762,12 @@ namespace CppRL
 
 			std::string itemName = std::string(equipped->get_name());
 			uint64_t itemId = equipped->uniqueId;
-			player.unequip_item(slot, ctx);
+			if (!player.unequip_item(slot, ctx))
+			{
+				return;
+			}
+			// Off the body and onto the floor is one act.
+			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 
 			auto find_by_id = [itemId](const std::unique_ptr<Item>& owned)
 			{
@@ -1790,6 +1800,7 @@ namespace CppRL
 
 			std::string itemName = std::string(entry.item->get_name());
 			player.drop(*entry.item, ctx);
+			spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_BLACK,
 				std::format("You drop the {}.", itemName),

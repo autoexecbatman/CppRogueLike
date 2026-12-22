@@ -1,0 +1,167 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=ActionPaidOnceTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tctx.map->describe_tile(targetTileType, ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\t\tctx.map->describe_tile(targetTileType, ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a step charged twice"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tcase Pathfinding::StepResult::STOPPED:\n\t\t{\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\tcase Pathfinding::StepResult::STOPPED:\n\t\t{\n",
+      "catches": "a step stopped by a trap that takes no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tif (isStumbling && ctx.gameState->get_time() == timeBefore)\n",
+      "mutated": "\t\t\tif (isStumbling)\n",
+      "catches": "a confused step charged once by the step and again by the confusion"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\t\tisStumbling = true;\n",
+      "mutated": "",
+      "catches": "a confused stumble into a wall that takes no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tAttackRate::attack_cost(playerOwner.get_attacks_per_round()));\n\t\t\t--decor->hp;\n",
+      "mutated": "\t\t\t\tTIME_UNITS_PER_ROUND);\n\t\t\t--decor->hp;\n",
+      "catches": "a blow at furniture priced as a whole round"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tspend_player_action(\n\t\t\t\tctx,\n\t\t\t\tAttackRate::attack_cost(playerOwner.get_attacks_per_round()));\n\t\t\t--decor->hp;\n",
+      "mutated": "\t\t\t--decor->hp;\n",
+      "catches": "a blow at furniture that takes no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\t\tresolve_peaceful_bump(*creature, ctx);\n",
+      "mutated": "\t\t\t\t\tresolve_peaceful_bump(*creature, ctx);\n\t\t\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a bump that charges again for the swap, the trade or the question"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\topen_trade(target, playerOwner, ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\t\topen_trade(target, playerOwner, ctx);\n",
+      "catches": "a trade that takes no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tmove(targetPosition);\n\n\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\tmove(targetPosition);\n",
+      "catches": "a swap that takes no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tPickup::from_floor(playerOwner, ctx);\n\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\tPickup::from_floor(playerOwner, ctx);\n",
+      "catches": "picking up that takes no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tcase MouseMode::WALK_TO_PICKUP:\n\t\t{\n\t\t\tpick_item(ctx);\n",
+      "mutated": "\t\tcase MouseMode::WALK_TO_PICKUP:\n\t\t{\n\t\t\tpick_item(ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a walk that charges again for the picking up it ends in"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\telse\n\t\t\t{\n\t\t\t\tpick_item(ctx);\n",
+      "mutated": "\t\t\telse\n\t\t\t{\n\t\t\t\tpick_item(ctx);\n\t\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a click on the player's own tile that charges again for picking up"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\t\t\t\"You open the door.\",\n\t\t\t\t\t\tMessageCompletion::FINISHED);\n\t\t\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\t\t\t\t\t\"You open the door.\",\n\t\t\t\t\t\tMessageCompletion::FINISHED);\n",
+      "catches": "a door opened in no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\t\t\"You close the door.\",\n\t\t\t\t\tMessageCompletion::FINISHED);\n\t\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\t\t\t\t\"You close the door.\",\n\t\t\t\t\tMessageCompletion::FINISHED);\n",
+      "catches": "a door closed in no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\twork_door(mouseDoorTarget, mouseDoorAction, ctx);\n",
+      "mutated": "\t\t\twork_door(mouseDoorTarget, mouseDoorAction, ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a walk that charges again for the door it ends at"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\twork_door(worldTile, doorAction, actionCtx);\n",
+      "mutated": "\t\t\t\twork_door(worldTile, doorAction, actionCtx);\n\t\t\t\tspend_player_action(actionCtx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a menu that charges again for the door, or for one that refused"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tresolve_locked_door(doorPos, ctx);\n\t\t\t}\n\t\t}\n\t\telse if",
+      "mutated": "\t\t\t}\n\t\t}\n\t\telse if",
+      "catches": "a locked door that answers the menu with silence"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\texecute_arrival(ctx);\n\t\t\tmouseMode = MouseMode::IDLE;\n\t\t}\n\n\t\treturn true;\n",
+      "mutated": "\t\t\texecute_arrival(ctx);\n\t\t\tmouseMode = MouseMode::IDLE;\n\t\t}\n\n\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n\n\t\treturn true;\n",
+      "catches": "a mouse walk that charges for its step a second time, or for a refused one"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tlook_to_attack(world_tile, ctx);\n\t\t\t\tflush_fov(ctx);\n",
+      "mutated": "\t\t\t\tlook_to_attack(world_tile, ctx);\n\t\t\t\tflush_fov(ctx);\n\t\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a clicked blow charged a round on top of its own cost"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\t\tlook_to_attack(target, actionCtx);\n\t\t\t\t\tflush_fov(actionCtx);\n",
+      "mutated": "\t\t\t\t\tlook_to_attack(target, actionCtx);\n\t\t\t\t\tflush_fov(actionCtx);\n\t\t\t\t\tspend_player_action(actionCtx, TIME_UNITS_PER_ROUND);\n",
+      "catches": "a blow from the menu charged a round on top of its own cost"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\treturn;\n\t\t\t}\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n\t\t\tctx.messageSystem->message(\n",
+      "mutated": "\t\t\t\treturn;\n\t\t\t}\n\t\t\tctx.messageSystem->message(\n",
+      "catches": "equipment taken off in no time"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t// Refused by a curse, which says so itself.\n\t\t\tif (!player.unequip_item(slot, ctx))\n\t\t\t{\n\t\t\t\treturn;\n\t\t\t}\n",
+      "mutated": "\t\t\tplayer.unequip_item(slot, ctx);\n",
+      "catches": "a cursed item that stays on charged and reported as taken off"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\tif (!player.unequip_item(slot, ctx))\n\t\t\t{\n\t\t\t\treturn;\n\t\t\t}\n\t\t\t// Off the body and onto the floor is one act.\n",
+      "mutated": "\t\t\tplayer.unequip_item(slot, ctx);\n",
+      "catches": "a cursed item that cannot be dropped costing a round"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t// Off the body and onto the floor is one act.\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "",
+      "catches": "a worn item dropped in no time"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\tplayer.drop(*entry.item, ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
+      "mutated": "\t\t\tplayer.drop(*entry.item, ctx);\n",
+      "catches": "an item dropped from the pack in no time"
+    }
+  ]
+}
