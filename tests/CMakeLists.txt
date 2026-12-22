@@ -36,6 +36,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/WeaponDamageRegistryTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/AttackKindTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/AttackRateTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Combat/AttackRollTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/TurnScheduleTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/PlayerActionCostTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Combat/PotionOfSpeedTest.cpp

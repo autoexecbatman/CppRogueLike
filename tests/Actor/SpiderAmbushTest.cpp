@@ -269,15 +269,15 @@ namespace CppRL
 		EXPECT_FALSE(player->has_state(ActorState::IS_SURPRISED));
 	}
 
-	// THAC0 20 against armour class -10 needs a 30, which no d20 reaches - nor
-	// a 29 in the surprise round.
+	// THAC0 20 against armour class -10 needs a 30, or a 29 in the surprise
+	// round, which only a natural 20 passes.
 	TEST_F(SpiderAmbushTest, AnAmbushRollsAgainstArmourClass)
 	{
 		player->armorClass = std::make_unique<ArmorClass>(-10);
-		script({ 20, 4, RandomDice::HIGHEST, 1, 20, 4, RandomDice::HIGHEST });
+		script({ 19, 4, RandomDice::HIGHEST, 1, 19, 4, RandomDice::HIGHEST });
 
 		EXPECT_EQ(hp_lost_to_the_ambush(), 0)
-			<< "the bite cannot hit this armour class";
+			<< "a 19 cannot hit this armour class";
 	}
 
 	// A protected player: the spider saves against the spell on a 12 and fails.

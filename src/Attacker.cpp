@@ -246,9 +246,12 @@ namespace CppRL
 			backstab,
 			kind,
 			ctx);
-		const bool isHit = (attackRoll >= rollNeeded);
+		const AttackRoll::Verdict verdict =
+			AttackRoll::decide(attackRoll, rollNeeded, target.is_helpless());
+		const std::string rollAgainst =
+			AttackRoll::describe(verdict.rule, rollNeeded);
 
-		if (isHit)
+		if (verdict.isHit)
 		{
 			// A blow that lands always tells: "regardless of subtractions, a
 			// successful attack roll can never cause less than 1 point of
@@ -264,7 +267,7 @@ namespace CppRL
 				owner,
 				target,
 				attackRoll,
-				rollNeeded,
+				rollAgainst,
 				attackPenalty,
 				finalDamage,
 				damageRoll,
@@ -291,7 +294,7 @@ namespace CppRL
 				owner,
 				target,
 				attackRoll,
-				rollNeeded,
+				rollAgainst,
 				attackPenalty,
 				handName,
 				ctx);
@@ -324,7 +327,7 @@ namespace CppRL
 			}
 		}
 
-		if (isHit)
+		if (verdict.isHit)
 		{
 			return AttackResult::LANDED;
 		}
@@ -437,7 +440,7 @@ namespace CppRL
 		const Creature& attacker,
 		const Creature& target,
 		int attackRoll,
-		int rollNeeded,
+		std::string_view rollAgainst,
 		int attackPenalty,
 		int finalDamage,
 		int damageRoll,
@@ -464,7 +467,7 @@ namespace CppRL
 		}
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
-			std::format(" vs {}", rollNeeded));
+			std::string(rollAgainst));
 		ctx.messageSystem->append_message_part(
 			ColorPairId::GREEN_BLACK,
 			". Hit! ");
@@ -484,11 +487,11 @@ namespace CppRL
 
 		ctx.messageSystem->log(
 			std::format(
-				"HIT ({}): {} rolled {} vs {} | {} ({}) + {} str - {} DR = {} dmg",
+				"HIT ({}): {} rolled {}{} | {} ({}) + {} str - {} DR = {} dmg",
 				handName,
 				attacker.actorData.name,
 				attackRoll,
-				rollNeeded,
+				rollAgainst,
 				damageRoll,
 				attackDamage.get_damage_range(),
 				strengthBonus,
@@ -500,7 +503,7 @@ namespace CppRL
 		const Creature& attacker,
 		const Creature& target,
 		int attackRoll,
-		int rollNeeded,
+		std::string_view rollAgainst,
 		int attackPenalty,
 		std::string_view handName,
 		GameContext& ctx) const noexcept
@@ -522,7 +525,7 @@ namespace CppRL
 		}
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
-			std::format(" vs {}", rollNeeded));
+			std::string(rollAgainst));
 		ctx.messageSystem->append_message_part(
 			ColorPairId::RED_BLACK,
 			". Miss! ");
@@ -536,11 +539,11 @@ namespace CppRL
 
 		ctx.messageSystem->log(
 			std::format(
-				"MISS ({}): {} rolled {} vs {} (THAC0:{}, AC:{}, Penalty:{})",
+				"MISS ({}): {} rolled {}{} (THAC0:{}, AC:{}, Penalty:{})",
 				handName,
 				attacker.actorData.name,
 				attackRoll,
-				rollNeeded,
+				rollAgainst,
 				attacker.get_thaco(),
 				armor_class_attacked(target, ctx),
 				attackPenalty));
@@ -573,6 +576,61 @@ namespace CppRL
 	{
 		output["damageInfo"]["display"] = damageInfo.displayRoll;
 		output["damageInfo"]["type"] = damage_type_name(damageInfo.damageType);
+	}
+
+	AttackRoll::Verdict AttackRoll::decide(
+		int naturalRoll,
+		int rollNeeded,
+		bool isTargetHelpless) noexcept
+	{
+		// The die alone, the 20 and the 1 before the numbers.
+		Verdict verdict{ naturalRoll >= rollNeeded, Rule::NUMBERS };
+		if (naturalRoll == 20 && !verdict.isHit)
+		{
+			verdict = Verdict{ true, Rule::NATURAL_TWENTY };
+		}
+		else if (naturalRoll == 1 && verdict.isHit)
+		{
+			verdict = Verdict{ false, Rule::NATURAL_ONE };
+		}
+
+		// Nothing the die shows saves a target that cannot move.
+		if (isTargetHelpless && !verdict.isHit)
+		{
+			return Verdict{ true, Rule::HELPLESS_TARGET };
+		}
+		return verdict;
+	}
+
+	std::string AttackRoll::describe(Rule rule, int rollNeeded)
+	{
+		switch (rule)
+		{
+		case Rule::NUMBERS:
+		{
+			return std::format(" vs {}", rollNeeded);
+		}
+		case Rule::NATURAL_TWENTY:
+		{
+			return std::format(
+				" vs {}, but a natural 20 always hits",
+				rollNeeded);
+		}
+		case Rule::NATURAL_ONE:
+		{
+			return std::format(
+				" vs {}, but a natural 1 always misses",
+				rollNeeded);
+		}
+		case Rule::HELPLESS_TARGET:
+		{
+			return std::format(
+				" vs {}, but the target is helpless",
+				rollNeeded);
+		}
+		}
+
+		std::unreachable();
 	}
 
 	ShotImpact RangedShot::impact_of(AttackResult result) noexcept

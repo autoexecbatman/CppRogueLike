@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 
 #include <nlohmann/json_fwd.hpp>
@@ -100,7 +101,7 @@ namespace CppRL
 			const Creature& attacker,
 			const Creature& target,
 			int attackRoll,
-			int rollNeeded,
+			std::string_view rollAgainst,
 			int attackPenalty,
 			int finalDamage,
 			int damageRoll,
@@ -114,7 +115,7 @@ namespace CppRL
 			const Creature& attacker,
 			const Creature& target,
 			int attackRoll,
-			int rollNeeded,
+			std::string_view rollAgainst,
 			int attackPenalty,
 			std::string_view handName,
 			GameContext& ctx) const noexcept;
@@ -154,6 +155,52 @@ namespace CppRL
 		// Writes damageInfo's dice and damage type.
 		virtual void save(nlohmann::json& output) const;
 	};
+
+	namespace AttackRoll
+	{
+
+		// What settled an attack: the numbers, or the rule that overturned
+		// them.
+		enum class Rule
+		{
+			NUMBERS,
+			NATURAL_TWENTY,
+			NATURAL_ONE,
+			HELPLESS_TARGET,
+		};
+
+		struct Verdict
+		{
+			bool isHit{ false };
+			Rule rule{ Rule::NUMBERS };
+		};
+
+		// Whether an attack lands. A helpless target is always hit. Otherwise a
+		// natural 20 hits, a natural 1 misses, and any other face must meet the
+		// number needed (Player's Handbook, PDF pages 182 and 183). The face is
+		// the die's own, before any modifier; the modifiers are in rollNeeded.
+		//
+		// Example:
+		//   AttackRoll::decide(12, 11, false); // -> hit, NUMBERS
+		//   AttackRoll::decide(20, 25, false); // -> hit, NATURAL_TWENTY
+		//   AttackRoll::decide(1, -5, false);  // -> miss, NATURAL_ONE
+		//   AttackRoll::decide(3, 11, true);   // -> hit, HELPLESS_TARGET
+		[[nodiscard]] Verdict decide(
+			int naturalRoll,
+			int rollNeeded,
+			bool isTargetHelpless) noexcept;
+
+		// The part of an attack's message behind the die: the number needed,
+		// and the rule when one overturned it.
+		//
+		// Example:
+		//   AttackRoll::describe(Rule::NUMBERS, 11);
+		//   // -> " vs 11"
+		//   AttackRoll::describe(Rule::NATURAL_TWENTY, 25);
+		//   // -> " vs 25, but a natural 20 always hits"
+		[[nodiscard]] std::string describe(Rule rule, int rollNeeded);
+
+	} // namespace AttackRoll
 
 	// What a fired missile shows, decided by how its attack came out.
 	enum class ShotImpact

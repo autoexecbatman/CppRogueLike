@@ -425,10 +425,10 @@ namespace CppRL
 		loadedPlayer->load(j);
 		ctx.playerOwner = &loadedPlayer;
 
-		// AC=20 -> rollNeeded = THAC0(20) - AC(20) = 0; any d20 roll hits
+		// AC=20 -> rollNeeded = THAC0(20) - AC(20) = 0; all but a 1 hit
 		monster->set_armor_class(20);
 		monster->set_dr(0);
-		game.dice.set_next_d20(1);
+		game.dice.set_next_d20(2);
 		game.dice.set_next_roll(4);
 
 		const int hpBefore = monster->get_hp();

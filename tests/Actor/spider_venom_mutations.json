@@ -27,13 +27,13 @@
     },
     {
       "file": "src/Attacker.cpp",
-      "original": "\t\tif (isHit)\n\t\t{\n\t\t\treturn AttackResult::LANDED;\n\t\t}\n\t\treturn AttackResult::MISSED;",
+      "original": "\t\tif (verdict.isHit)\n\t\t{\n\t\t\treturn AttackResult::LANDED;\n\t\t}\n\t\treturn AttackResult::MISSED;",
       "mutated": "\t\treturn AttackResult::LANDED;",
       "catches": "every attack reported as a hit, so a missed bite injects"
     },
     {
       "file": "src/Attacker.cpp",
-      "original": "\t\tif (isHit)\n\t\t{\n\t\t\treturn AttackResult::LANDED;\n\t\t}\n\t\treturn AttackResult::MISSED;",
+      "original": "\t\tif (verdict.isHit)\n\t\t{\n\t\t\treturn AttackResult::LANDED;\n\t\t}\n\t\treturn AttackResult::MISSED;",
       "mutated": "\t\treturn AttackResult::MISSED;",
       "catches": "every attack reported as a miss, so no bite ever injects"
     },

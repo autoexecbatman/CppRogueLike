@@ -33,20 +33,20 @@
     },
     {
       "file": "src/Creature.h",
-      "original": "\t\t\treturn !is_dead() && !has_state(ActorState::IS_SLEEPING) &&\n\t\t\t\t!has_state(ActorState::IS_HELD);\n",
-      "mutated": "\t\t\treturn !is_dead() && !has_state(ActorState::IS_HELD);\n",
+      "original": "\t\t\treturn has_state(ActorState::IS_SLEEPING) ||\n\t\t\t\thas_state(ActorState::IS_HELD);\n",
+      "mutated": "\t\t\treturn has_state(ActorState::IS_HELD);\n",
       "catches": "sleep that stops nobody"
     },
     {
       "file": "src/Creature.h",
-      "original": "\t\t\treturn !is_dead() && !has_state(ActorState::IS_SLEEPING) &&\n\t\t\t\t!has_state(ActorState::IS_HELD);\n",
-      "mutated": "\t\t\treturn !is_dead() && !has_state(ActorState::IS_SLEEPING);\n",
+      "original": "\t\t\treturn has_state(ActorState::IS_SLEEPING) ||\n\t\t\t\thas_state(ActorState::IS_HELD);\n",
+      "mutated": "\t\t\treturn has_state(ActorState::IS_SLEEPING);\n",
       "catches": "a hold and a web spell that stop nobody"
     },
     {
       "file": "src/Creature.h",
-      "original": "\t\t\treturn !is_dead() && !has_state(ActorState::IS_SLEEPING) &&\n\t\t\t\t!has_state(ActorState::IS_HELD);\n",
-      "mutated": "\t\t\treturn !has_state(ActorState::IS_SLEEPING) &&\n\t\t\t\t!has_state(ActorState::IS_HELD);\n",
+      "original": "\t\t\treturn !is_dead() && !is_helpless();\n",
+      "mutated": "\t\t\treturn !is_helpless();\n",
       "catches": "the dead said to be able to act"
     }
   ]

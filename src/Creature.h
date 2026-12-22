@@ -778,6 +778,17 @@ namespace CppRL
 
 		void set_displaceable(bool value) noexcept { displaceable = value; }
 
+		// Whether this creature lies asleep or held, so that it cannot act and
+		// no attack on it misses.
+		//
+		// Example, a goblin under Hold Person:
+		//   goblin.is_helpless(); // -> true
+		[[nodiscard]] bool is_helpless() const noexcept
+		{
+			return has_state(ActorState::IS_SLEEPING) ||
+				has_state(ActorState::IS_HELD);
+		}
+
 		// Whether this creature may take an action at all. The dead, the
 		// sleeping and the held may not. A creature stuck in a spider's web
 		// may: its action is the struggle.
@@ -786,8 +797,7 @@ namespace CppRL
 		//   goblin.can_act(); // -> false, and true again when it wakes
 		[[nodiscard]] bool can_act() const noexcept
 		{
-			return !is_dead() && !has_state(ActorState::IS_SLEEPING) &&
-				!has_state(ActorState::IS_HELD);
+			return !is_dead() && !is_helpless();
 		}
 
 		[[nodiscard]] bool is_webbed() const noexcept

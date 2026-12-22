@@ -1,0 +1,89 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=AttackRollRuleTest.*:AttackRollTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Attacker.cpp",
+      "original": "\t\tif (naturalRoll == 20 && !verdict.isHit)\n\t\t{\n\t\t\tverdict = Verdict{ true, Rule::NATURAL_TWENTY };\n\t\t}\n\t\telse if (",
+      "mutated": "\t\tif (",
+      "catches": "a twenty that misses armour out of reach"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "naturalRoll == 1 && verdict.isHit",
+      "mutated": "false",
+      "catches": "a one that hits when the skill is high enough"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "naturalRoll == 20 && !verdict",
+      "mutated": "naturalRoll >= 19 && !verdict",
+      "catches": "a nineteen counted as a natural 20"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "naturalRoll == 1 && verdict.isHit",
+      "mutated": "naturalRoll <= 2 && verdict.isHit",
+      "catches": "a two counted as a natural 1"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "Verdict verdict{ naturalRoll >= rollNeeded,",
+      "mutated": "Verdict verdict{ naturalRoll > rollNeeded,",
+      "catches": "a roll that meets the number and misses"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "isTargetHelpless && !verdict.isHit",
+      "mutated": "false",
+      "catches": "a sleeping target missed"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "isTargetHelpless && !verdict.isHit",
+      "mutated": "isTargetHelpless",
+      "catches": "a rule named in a message where the numbers hit by themselves"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "rollNeeded, target.is_helpless());\n",
+      "mutated": "rollNeeded, owner.is_helpless());\n",
+      "catches": "a held attacker that cannot miss"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "rollNeeded, target.is_helpless());\n",
+      "mutated": "rollNeeded, false);\n",
+      "catches": "attacks that never ask about the target"
+    },
+    {
+      "file": "src/Attacker.cpp",
+      "original": "AttackRoll::describe(verdict.rule, rollNeeded);",
+      "mutated": "AttackRoll::describe(AttackRoll::Rule::NUMBERS, rollNeeded);",
+      "catches": "a message that says 20 vs 25 and Hit with no reason"
+    },
+    {
+      "file": "src/Creature.h",
+      "original": "\t\t\treturn has_state(ActorState::IS_SLEEPING) ||\n\t\t\t\thas_state(ActorState::IS_HELD);\n",
+      "mutated": "\t\t\treturn has_state(ActorState::IS_HELD);\n",
+      "catches": "sleepers that can be missed"
+    },
+    {
+      "file": "src/Creature.h",
+      "original": "\t\t\treturn has_state(ActorState::IS_SLEEPING) ||\n\t\t\t\thas_state(ActorState::IS_HELD);\n",
+      "mutated": "\t\t\treturn has_state(ActorState::IS_SLEEPING);\n",
+      "catches": "held targets that can be missed"
+    }
+  ]
+}
