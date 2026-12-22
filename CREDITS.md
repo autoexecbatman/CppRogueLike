@@ -4,7 +4,7 @@
 
 Copyright (c) 2026 Autoexecbatman
 
-Licensed under MIT License
+All rights reserved. See the README for what that means.
 
 ## Third-Party Libraries
 
@@ -26,3 +26,9 @@ Licensed under MIT License
   Copyright (c) DragonDePlatino, DawnBringer
   https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181
 
+## Font
+
+- **Jersey 10** - SIL Open Font License 1.1
+  Copyright 2023 The Soft Type Project Authors
+  https://github.com/scfried/soft-type-jersey
+  The license text is in assets/GUI/Jersey10-OFL.txt.
