@@ -180,7 +180,7 @@ namespace CppRL
 		TileRef invisibleTile{};
 
 		// The dose working in this creature, if any.
-		std::optional<PendingPoison> pendingPoison{};
+		std::vector<PendingPoison> pendingPoisons{};
 
 		// AD&D 2e: Calculate effective stat value (MAX(base, SET) + ADD); under
 		// a girdle of giant strength, Strength adds its penalties and none of
@@ -213,6 +213,13 @@ namespace CppRL
 		// game:
 		//   wake_from_wound(ctx); // -> asleep until 240, two rounds on
 		void wake_from_wound(GameContext& ctx);
+
+		// One dose taking hold: its condition first, from roundEndTime, then
+		// its damage, which may kill. The player is told of each.
+		void feel_poison(
+			const PendingPoison& dose,
+			int roundEndTime,
+			GameContext& ctx);
 
 	protected:
 		// Shared per-turn logic (buffs, armor, constitution) used by both
@@ -979,24 +986,28 @@ namespace CppRL
 		//   fighter.regenerate_from_ring(11); // heals nothing
 		void regenerate_from_ring(int roundsElapsed);
 
-		// Poison at work in this creature, or nothing.
-		[[nodiscard]] std::optional<PendingPoison> get_pending_poison()
+		// The doses at work in this creature, in the order it took them.
+		[[nodiscard]] const std::vector<PendingPoison>& get_pending_poisons()
 			const noexcept
 		{
-			return pendingPoison;
+			return pendingPoisons;
 		}
 
-		// Takes a dose: damage that lands once roundsUntilOnset rounds have
-		// run. A creature carries one dose, so a second replaces the first.
+		// Takes a dose, which lands once its roundsUntilOnset rounds have run.
+		// Each dose keeps its own count and lands in full, whatever else is
+		// working.
 		//
-		// Example, a huge spider's Type A:
-		//   victim.take_poison(15, 15); // 15 points, 15 rounds from now
+		// Example, bitten by a huge spider and again ten rounds later:
+		//   victim.take_poison(
+		//       PendingPoison{ .roundsUntilOnset = 15, .damage = 15 });
+		//   // ten rounds on, the same again
+		//   // -> 15 points five rounds later, and 15 more ten after that
 		void take_poison(PendingPoison dose);
 
-		// One round of that wait. The dose lands when its rounds run out, and a
-		// creature already dead is left alone. A dose that debilitates starts
-		// its condition at roundEndTime, the clock reading at which the round
-		// it landed in ends.
+		// One round of that wait, for every dose. A dose lands when its rounds
+		// run out, and a creature already dead is left alone. A dose that
+		// debilitates starts its condition at roundEndTime, the clock reading
+		// at which the round it landed in ends.
 		void tick_poison(int roundEndTime, GameContext& ctx);
 
 		// Lifecycle hooks - Player overrides; monsters no-op Called when a

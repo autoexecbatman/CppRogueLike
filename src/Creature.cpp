@@ -347,12 +347,9 @@ namespace CppRL
 		nextActionTime = source.at("nextActionTime").get<int>();
 		damageResistance = source.at("dr").get<int>();
 		thaco = source.at("thaco").get<int>();
-		// Written only while a dose is working, so a record without one carries
-		// none.
-		pendingPoison.reset();
-		if (source.contains("pendingPoison"))
+		pendingPoisons.clear();
+		for (const auto& poisonJson : source.at("pendingPoisons"))
 		{
-			const auto& poisonJson = source.at("pendingPoison");
 			PendingPoison dose{};
 			dose.roundsUntilOnset =
 				poisonJson.at("roundsUntilOnset").get<int>();
@@ -361,7 +358,7 @@ namespace CppRL
 				parse_buff_type(poisonJson.at("effect").get<std::string>());
 			dose.effectValue = poisonJson.at("effectValue").get<int>();
 			dose.effectRounds = poisonJson.at("effectRounds").get<int>();
-			pendingPoison = dose;
+			pendingPoisons.push_back(dose);
 		}
 		if (source.contains("attacker"))
 		{
@@ -529,16 +526,18 @@ namespace CppRL
 		output["nextActionTime"] = nextActionTime;
 		output["dr"] = damageResistance;
 		output["thaco"] = thaco;
-		if (pendingPoison.has_value())
+		nlohmann::json poisonsJson = nlohmann::json::array();
+		for (const PendingPoison& dose : pendingPoisons)
 		{
 			nlohmann::json poisonJson;
-			poisonJson["roundsUntilOnset"] = pendingPoison->roundsUntilOnset;
-			poisonJson["damage"] = pendingPoison->damage;
-			poisonJson["effect"] = encode_buff_type(pendingPoison->effect);
-			poisonJson["effectValue"] = pendingPoison->effectValue;
-			poisonJson["effectRounds"] = pendingPoison->effectRounds;
-			output["pendingPoison"] = poisonJson;
+			poisonJson["roundsUntilOnset"] = dose.roundsUntilOnset;
+			poisonJson["damage"] = dose.damage;
+			poisonJson["effect"] = encode_buff_type(dose.effect);
+			poisonJson["effectValue"] = dose.effectValue;
+			poisonJson["effectRounds"] = dose.effectRounds;
+			poisonsJson.push_back(poisonJson);
 		}
+		output["pendingPoisons"] = poisonsJson;
 		if (attacker)
 		{
 			nlohmann::json attackerJson;
@@ -898,39 +897,56 @@ namespace CppRL
 
 	void Creature::take_poison(PendingPoison dose)
 	{
-		pendingPoison = dose;
+		pendingPoisons.push_back(dose);
 	}
 
 	void Creature::tick_poison(int roundEndTime, GameContext& ctx)
 	{
-		if (!pendingPoison.has_value() || is_dead())
+		if (is_dead())
 		{
 			return;
 		}
 
-		--pendingPoison->roundsUntilOnset;
-		if (pendingPoison->roundsUntilOnset > 0)
+		for (PendingPoison& dose : pendingPoisons)
 		{
-			return;
+			--dose.roundsUntilOnset;
 		}
 
-		// The dose is spent as it lands, so it is taken before the damage,
-		// which may kill.
-		const int damage = pendingPoison->damage;
-		const BuffType effect = pendingPoison->effect;
-		const int effectValue = pendingPoison->effectValue;
-		const int effectRounds = pendingPoison->effectRounds;
-		pendingPoison.reset();
+		// The doses due are spent as they land, so they are taken out before
+		// the damage, which may kill.
+		const auto is_waiting = [](const PendingPoison& dose)
+		{
+			return dose.roundsUntilOnset > 0;
+		};
+		const auto firstDue =
+			std::ranges::stable_partition(pendingPoisons, is_waiting).begin();
+		const std::vector<PendingPoison> due(firstDue, pendingPoisons.end());
+		pendingPoisons.erase(firstDue, pendingPoisons.end());
 
+		for (const PendingPoison& dose : due)
+		{
+			feel_poison(dose, roundEndTime, ctx);
+			if (is_dead())
+			{
+				return;
+			}
+		}
+	}
+
+	void Creature::feel_poison(
+		const PendingPoison& dose,
+		int roundEndTime,
+		GameContext& ctx)
+	{
 		// A poison that debilitates leaves its condition behind; one that
 		// wounds does not.
-		if (effect != BuffType::NONE)
+		if (dose.effect != BuffType::NONE)
 		{
 			ctx.buffSystem->add_buff(
 				*this,
-				effect,
-				effectValue,
-				effectRounds,
+				dose.effect,
+				dose.effectValue,
+				dose.effectRounds,
 				BuffApplication::ADD,
 				roundEndTime);
 
@@ -946,7 +962,7 @@ namespace CppRL
 				MessageCompletion::FINISHED);
 		}
 
-		if (damage <= 0)
+		if (dose.damage <= 0)
 		{
 			return;
 		}
@@ -961,7 +977,7 @@ namespace CppRL
 			MessageCompletion::FINISHED);
 		// The dose records no dealer, since only monsters poison.
 		take_damage_and_check_death(
-			damage,
+			dose.damage,
 			ctx,
 			DamageType::POISON,
 			DamageSource::NO_ATTACKER);

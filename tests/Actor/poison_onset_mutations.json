@@ -15,45 +15,93 @@
   "mutations": [
     {
       "file": "src/Creature.cpp",
-      "original": "\t\tpendingPoison = dose;\n\t}",
-      "mutated": "\t\tpendingPoison = PendingPoison{};\n\t}",
+      "original": "\t\tpendingPoisons.push_back(dose);\n\t}\n",
+      "mutated": "\t}\n",
       "catches": "a dose that goes nowhere, so poison never takes hold"
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t--pendingPoison->roundsUntilOnset;",
+      "original": "\t\tpendingPoisons.push_back(dose);\n\t}\n",
+      "mutated": "\t\tpendingPoisons.assign(1, dose);\n\t}\n",
+      "catches": "a second dose curing the first"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\t--dose.roundsUntilOnset;\n",
       "mutated": "",
       "catches": "an onset that never counts down, so the poison waits forever"
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\tif (pendingPoison->roundsUntilOnset > 0)\n\t\t{\n\t\t\treturn;\n\t\t}",
-      "mutated": "",
+      "original": "return dose.roundsUntilOnset > 0;",
+      "mutated": "return false;",
       "catches": "poison landing on the first round, onset ignored"
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\tconst int damage = pendingPoison->damage;\n\t\tconst BuffType effect = pendingPoison->effect;\n\t\tconst int effectValue = pendingPoison->effectValue;\n\t\tconst int effectRounds = pendingPoison->effectRounds;\n\t\tpendingPoison.reset();",
-      "mutated": "\t\tconst int damage = pendingPoison->damage;\n\t\tconst BuffType effect = pendingPoison->effect;\n\t\tconst int effectValue = pendingPoison->effectValue;\n\t\tconst int effectRounds = pendingPoison->effectRounds;",
+      "original": "return dose.roundsUntilOnset > 0;",
+      "mutated": "return dose.roundsUntilOnset >= 0;",
+      "catches": "a dose landing a round late"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tpendingPoisons.erase(firstDue, pendingPoisons.end());\n",
+      "mutated": "",
       "catches": "a dose that lands every round once its onset has run"
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\tif (!pendingPoison.has_value() || is_dead())",
-      "mutated": "\tif (!pendingPoison.has_value())",
+      "original": "\t\tpendingPoisons.erase(firstDue, pendingPoisons.end());\n",
+      "mutated": "\t\tif (!due.empty())\n\t\t{\n\t\t\tpendingPoisons.clear();\n\t\t}\n",
+      "catches": "a dose that lands taking every waiting one with it"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tif (is_dead())\n\t\t{\n\t\t\treturn;\n\t\t}\n\n\t\tfor (PendingPoison& dose : pendingPoisons)\n",
+      "mutated": "\t\tfor (PendingPoison& dose : pendingPoisons)\n",
       "catches": "poison working in a creature already dead"
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\toutput[\"pendingPoison\"] = poisonJson;\n",
+      "original": "\t\tfor (const PendingPoison& dose : due)\n\t\t{\n\t\t\tfeel_poison(dose, roundEndTime, ctx);\n\t\t\tif (is_dead())\n",
+      "mutated": "\t\tfor (const PendingPoison& dose : due)\n\t\t{\n\t\t\tfeel_poison(dose, roundEndTime, ctx);\n\t\t\tif (false)\n",
+      "catches": "a second dose felt by the creature the first has killed"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tpoisonsJson.push_back(poisonJson);\n",
       "mutated": "",
       "catches": "a dose left out of the saved game, so sleeping it off works"
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\t\tpendingPoison = dose;\n",
+      "original": "\t\t\tpendingPoisons.push_back(dose);\n",
       "mutated": "",
       "catches": "a dose written to the save and dropped on the way back"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tpendingPoisons.clear();\n\t\tfor (const auto& poisonJson",
+      "mutated": "\t\tfor (const auto& poisonJson",
+      "catches": "a loaded creature keeping the poison it had before"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tpoisonJson[\"effect\"] = encode_buff_type(dose.effect);\n",
+      "mutated": "\t\t\tpoisonJson[\"effect\"] = encode_buff_type(BuffType::NONE);\n",
+      "catches": "a dose's condition dropped on the way out, so a venom that only debilitates saves as nothing"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tdose.effect =\n\t\t\t\tparse_buff_type(poisonJson.at(\"effect\").get<std::string>());\n",
+      "mutated": "\t\t\tdose.effect = BuffType::NONE;\n",
+      "catches": "the condition read back as nothing, which no damage field would show"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tpoisonJson[\"effectRounds\"] = dose.effectRounds;\n",
+      "mutated": "\t\t\tpoisonJson[\"effectRounds\"] = 0;\n",
+      "catches": "a condition that survives the save with no rounds left to run"
     },
     {
       "file": "src/AiGiantSpider.cpp",
@@ -80,22 +128,10 @@
       "catches": "Type A costing a point where the table prints fifteen"
     },
     {
-      "file": "src/Creature.cpp",
-      "original": "\t\tpoisonJson[\"effect\"] = encode_buff_type(pendingPoison->effect);\n",
-      "mutated": "\t\tpoisonJson[\"effect\"] = encode_buff_type(BuffType::NONE);\n",
-      "catches": "a dose's condition dropped on the way out, so a venom that only debilitates saves as nothing"
-    },
-    {
-      "file": "src/Creature.cpp",
-      "original": "\t\t\tdose.effect =\n\t\t\t\tparse_buff_type(poisonJson.at(\"effect\").get<std::string>());\n",
-      "mutated": "\t\t\tdose.effect =BuffType::NONE;\n",
-      "catches": "the condition read back as nothing, which no damage field would show"
-    },
-    {
-      "file": "src/Creature.cpp",
-      "original": "\t\tpoisonJson[\"effectRounds\"] = pendingPoison->effectRounds;\n",
-      "mutated": "\t\tpoisonJson[\"effectRounds\"] = 0;\n",
-      "catches": "a condition that survives the save with no rounds left to run"
+      "file": "src/BuffSystem.cpp",
+      "original": "found->expiryTime = later_ending(found->expiryTime, expiry);",
+      "mutated": "found->expiryTime = later_ending(found->expiryTime, expiry); found->value += value;",
+      "catches": "a second weak bite deepening the first one's penalty"
     }
   ]
 }

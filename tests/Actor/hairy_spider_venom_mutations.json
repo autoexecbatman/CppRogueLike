@@ -63,7 +63,7 @@
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\t\tctx.buffSystem->add_buff(\n\t\t\t\t*this,\n\t\t\t\teffect,\n\t\t\t\teffectValue,\n\t\t\t\teffectRounds,\n\t\t\t\tBuffApplication::ADD,\n\t\t\t\troundEndTime);\n",
+      "original": "\t\t\tctx.buffSystem->add_buff(\n\t\t\t\t*this,\n\t\t\t\tdose.effect,\n\t\t\t\tdose.effectValue,\n\t\t\t\tdose.effectRounds,\n\t\t\t\tBuffApplication::ADD,\n\t\t\t\troundEndTime);\n",
       "mutated": "",
       "catches": "a dose that carries a condition landing as nothing at all"
     },
