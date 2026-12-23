@@ -49,6 +49,7 @@
 #include "src/TileRef.h"
 #include "src/TileType.h"
 #include "src/TurnSchedule.h"
+#include "src/TurnUndead.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -115,6 +116,18 @@ namespace CppRL
 			lich.spellcasting.training =
 				SpellcasterTraining{ CasterClass::WIZARD, 18 };
 			lich.spellcasting.memorizedSpells = std::move(memorized);
+			return lich;
+		}
+
+		// A lich with one magic missile, four squares from a 14th-level
+		// priest, who needs a 10 to turn it (Table 61).
+		Creature& add_lich_before_a_priest()
+		{
+			player->set_creature_class(CreatureClass::CLERIC);
+			player->set_creature_level(14);
+			Creature& lich = add_lich(6, { "magic_missile" });
+			lich.ai = std::make_unique<AiMonsterRanged>();
+			lich.set_undead(true);
 			return lich;
 		}
 
@@ -418,6 +431,34 @@ namespace CppRL
 			ctx);
 		EXPECT_EQ(ctx.menus->size(), menusBefore + 1);
 		EXPECT_EQ(player_hp_lost(), 0);
+	}
+
+	// "Free-willed undead attempt to flee the area of the turning character"
+	// (PHB PDF page 209), so it runs with its spell unspent.
+	TEST_F(MonsterSpellcastingTest, ATurnedLichRunsAndKeepsItsSpell)
+	{
+		Creature& lich = add_lich_before_a_priest();
+		script({ 10, 1, 1 }); // the d20, then 2d6 for how many it affects
+		ASSERT_EQ(Turning::turn_undead(*player, ctx).turned.size(), 1u);
+
+		lich.ai->update(lich, ctx);
+
+		EXPECT_EQ(lich.spellcasting.memorizedSpells, (Keys{ "magic_missile" }));
+		EXPECT_EQ(player_hp_lost(), 0);
+		EXPECT_EQ(lich.position, (Vector2D{ 7, 5 }));
+	}
+
+	TEST_F(MonsterSpellcastingTest, ALichThePriestFailedToTurnCasts)
+	{
+		Creature& lich = add_lich_before_a_priest();
+		script({ 9, 1, 1 });
+		ASSERT_TRUE(Turning::turn_undead(*player, ctx).turned.empty());
+		script({ 1, 1, 1, 1, 1 });
+
+		lich.ai->update(lich, ctx);
+
+		EXPECT_TRUE(lich.spellcasting.memorizedSpells.empty());
+		EXPECT_EQ(player_hp_lost(), 10);
 	}
 
 	// end of file: MonsterSpellcastingTest.cpp

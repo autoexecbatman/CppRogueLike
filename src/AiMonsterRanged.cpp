@@ -4,7 +4,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "Actor.h"
 #include "AiMonster.h"
 #include "AiMonsterRanged.h"
 #include "Attacker.h"
@@ -13,7 +12,6 @@
 #include "GameContext.h"
 #include "Item.h"
 #include "Map.h"
-#include "MonsterSpellcasting.h"
 #include "Pathfinding.h"
 #include "Pickable.h"
 #include "Vector2D.h"
@@ -42,34 +40,6 @@ namespace CppRL
 		}
 
 	} // namespace
-
-	void AiMonsterRanged::update(Creature& owner, GameContext& ctx)
-	{
-		if (owner.is_dead())
-		{
-			return;
-		}
-
-		remember_player(owner, ctx);
-
-		if (!sees_player(owner, ctx))
-		{
-			// A routed archer does not walk back to look for the player.
-			if (!owner.has_state(ActorState::IS_FLEEING))
-			{
-				act_unseeing(owner, ctx);
-			}
-			return;
-		}
-
-		// A spell that reaches is the turn; only without one does the archer
-		// shoot or close.
-		if (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==
-			MonsterCast::NOTHING_CAST)
-		{
-			move_or_attack(owner, *ctx.player(), ctx);
-		}
-	}
 
 	void AiMonsterRanged::move_or_attack(
 		Creature& owner,

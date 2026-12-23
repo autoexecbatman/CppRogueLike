@@ -30,6 +30,12 @@
       "original": "\treturn missileWeapon && can_draw(owner, *missileWeapon);",
       "mutated": "\treturn false;",
       "catches": "every archer walking in to melee, a strong one included"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\tif (owner.has_state(ActorState::IS_FLEEING))\n\t\t{\n\t\t\tflee(owner, ctx);\n\t\t\treturn;\n\t\t}\n\n\t\tif (!sees_player(owner, ctx))",
+      "mutated": "\t\tif (!sees_player(owner, ctx))",
+      "catches": "a routed archer that shoots, or stops once out of sight"
     }
   ]
 }

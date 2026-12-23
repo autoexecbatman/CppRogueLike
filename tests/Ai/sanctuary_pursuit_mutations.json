@@ -20,12 +20,6 @@
       "catches": "a monster hunting a creature it has lost track of, as it did before"
     },
     {
-      "file": "src/AiMonsterRanged.cpp",
-      "original": "\t\tif (!sees_player(owner, ctx))\n",
-      "mutated": "\t\tif (!ctx.map->is_in_fov(owner.position))\n",
-      "catches": "an archer loosing arrows at a creature it has lost track of"
-    },
-    {
       "file": "src/AiWebSpinner.cpp",
       "original": "\t\tif (seesPlayer)\n\t\t{\n\t\t\twalk_toward(",
       "mutated": "\t\tif (ctx.map->is_in_fov(owner.position))\n\t\t{\n\t\t\twalk_toward(",

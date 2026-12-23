@@ -347,4 +347,34 @@ namespace CppRL
 			<< "the archer kept the answer from a Strength it no longer has";
 	}
 
+	// Fleeing comes before the shot, however clear the shot is.
+	TEST_F(RangedDrawTest, ARoutedArcherRunsInsteadOfShooting)
+	{
+		archer.set_strength(STRONG_ENOUGH_TO_DRAW);
+		archer.add_state(ActorState::IS_FLEEING);
+
+		archer.ai->update(archer, ctx);
+
+		EXPECT_EQ(player->get_hp(), STARTING_HP)
+			<< "a routed archer stood and shot";
+		EXPECT_EQ(archer.position.x, IN_RANGE_COLUMN + 1);
+	}
+
+	// The player sees four squares, so most of these steps are out of sight.
+	TEST_F(RangedDrawTest, ARoutedArcherRunsOnOutOfSight)
+	{
+		constexpr int TURNS = 6;
+		archer.set_strength(STRONG_ENOUGH_TO_DRAW);
+		archer.add_state(ActorState::IS_FLEEING);
+
+		for (int turn = 0; turn < TURNS; ++turn)
+		{
+			archer.ai->update(archer, ctx);
+		}
+
+		ASSERT_FALSE(map.is_in_fov(archer.position));
+		EXPECT_EQ(archer.position.x, IN_RANGE_COLUMN + TURNS)
+			<< "a routed archer stopped once the player could not see it";
+	}
+
 } // namespace CppRL

@@ -134,10 +134,10 @@
       "catches": "a perceived monster that never casts"
     },
     {
-      "file": "src/AiMonsterRanged.cpp",
-      "original": "\t\tif (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==\n\t\t\tMonsterCast::NOTHING_CAST)",
-      "mutated": "\t\tif (true)",
-      "catches": "a ranged monster that never casts"
+      "file": "src/AiMonster.cpp",
+      "original": "\t\tif (owner.has_state(ActorState::IS_FLEEING))\n\t\t{\n\t\t\tflee(owner, ctx);\n\t\t\treturn;\n\t\t}\n\n\t\tif (!sees_player(owner, ctx))",
+      "mutated": "\t\tif (!sees_player(owner, ctx))",
+      "catches": "a turned lich that casts instead of running"
     },
     {
       "file": "src/MonsterCreator.cpp",

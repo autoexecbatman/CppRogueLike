@@ -12,6 +12,9 @@ namespace CppRL
 	// Forward declarations
 	struct Vector2D;
 
+	// A monster that shoots and keeps its distance. Its turn is AiMonster's:
+	// it flees, searches and casts as any monster does, and only its attack
+	// differs.
 	class AiMonsterRanged : public AiMonster
 	{
 	protected:
@@ -28,8 +31,6 @@ namespace CppRL
 			GameContext& ctx);
 
 	public:
-		void update(Creature& owner, GameContext& ctx) override;
-
 		// The name its save carries, so a load builds a ranged Ai and not a
 		// melee one.
 		[[nodiscard]] AiType get_ai_type() const noexcept override

@@ -104,9 +104,9 @@
       "catches": "a look round begun again by every load"
     },
     {
-      "file": "src/AiMonsterRanged.cpp",
-      "original": "\t\t\tif (!owner.has_state(ActorState::IS_FLEEING))\n",
-      "mutated": "\t\t\tif (true)\n",
+      "file": "src/AiMonster.cpp",
+      "original": "\t\tif (owner.has_state(ActorState::IS_FLEEING))\n\t\t{\n\t\t\tflee(owner, ctx);\n\t\t\treturn;\n\t\t}\n\n\t\tif (!sees_player(owner, ctx))",
+      "mutated": "\t\tif (!sees_player(owner, ctx))",
       "catches": "a routed archer walking back to look for the player"
     },
     {
