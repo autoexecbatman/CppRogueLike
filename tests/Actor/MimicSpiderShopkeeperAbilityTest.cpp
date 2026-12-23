@@ -26,7 +26,6 @@
 #include "src/Creature.h"
 #include "src/GameContext.h"
 #include "src/MonsterCreator.h"
-#include "src/MonsterRegistry.h"
 #include "src/RandomDice.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
@@ -85,10 +84,7 @@ namespace CppRL
 		// The monster built from its record, as the spawn table builds one.
 		std::unique_ptr<Creature> build(std::string_view key)
 		{
-			return MonsterCreator::create_from_params(
-				Vector2D{ 0, 0 },
-				mock.monsterRegistry.get_params(key),
-				ctx);
+			return MonsterCreator::create(Vector2D{ 0, 0 }, key, ctx);
 		}
 
 		MockGameContext mock{};

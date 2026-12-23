@@ -29,10 +29,10 @@
 #include "src/DataManager.h"
 #include "src/IntelligenceRating.h"
 #include "src/LevelManager.h"
-#include "src/MonsterCreator.h"
 #include "src/MonsterRegistry.h"
 #include "src/MonsterStrength.h"
 #include "src/Paths.h"
+#include "tests/mocks/BuildFromNewRecord.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -91,8 +91,7 @@ namespace CppRL
 			MonsterStrength{ 10, 0 });
 		force_rolls({ 1, 1, 1, 6, 6, 6, 1, 1, 1, 6, 6, 6, 6, 6, 6 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_strength(), 10) << "the printed Strength";
 		EXPECT_EQ(monster->get_dexterity(), 13)
@@ -120,8 +119,7 @@ namespace CppRL
 			std::nullopt);
 		force_rolls({ 1, 1, 1, 6, 6, 6, 1, 1, 1, 3, 3, 3, 6, 6, 6, 6, 6, 6 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_strength(), 13)
 			<< "Table 6, a 3 in the large column";

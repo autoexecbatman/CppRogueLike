@@ -30,18 +30,21 @@
 namespace CppRL
 {
 
-	std::unique_ptr<Creature> MonsterCreator::create_from_params(
+	std::unique_ptr<Creature> MonsterCreator::create(
 		Vector2D pos,
-		const MonsterParams& params,
+		std::string_view key,
 		GameContext& ctx)
 	{
 		assert(
-			ctx.dice &&
-			"MonsterCreator::create_from_params: called without dice");
+			ctx.monsterRegistry &&
+			"MonsterCreator::create: called without a monsterRegistry");
+		assert(ctx.dice && "MonsterCreator::create: called without dice");
 
+		const MonsterParams& params = ctx.monsterRegistry->get_params(key);
 		auto creature = std::make_unique<Creature>(
 			pos,
 			ActorData{ params.symbol, params.name, params.color });
+		creature->set_monster_key(std::string{ key });
 
 		// All six from the DMG's tables by size and rating, with the Strength
 		// its entry prints.
@@ -55,14 +58,14 @@ namespace CppRL
 		creature->set_natural_attack(params.naturalAttack);
 		assert(
 			ctx.bodyPlanRegistry &&
-			"MonsterCreator::create_from_params called without a bodyPlanRegistry");
+			"MonsterCreator::create called without a bodyPlanRegistry");
 		creature->set_body_plan(ctx.bodyPlanRegistry->get(params.bodyPlanName));
 
 		// Whatever the creature carries is a real item, created through the
 		// same path the player's gear comes from.
 		assert(
 			ctx.contentRegistry &&
-			"MonsterCreator::create_from_params called without a contentRegistry");
+			"MonsterCreator::create called without a contentRegistry");
 		for (const MonsterParams::StartingItem& carried : params.equipment)
 		{
 			std::unique_ptr<Item> carriedItem =
@@ -74,7 +77,7 @@ namespace CppRL
 			{
 				throw std::runtime_error(
 					std::format(
-						"MonsterCreator::create_from_params -- '{}' cannot carry '{}' in the {} slot",
+						"MonsterCreator::create -- '{}' cannot carry '{}' in the {} slot",
 						params.name,
 						carried.itemKey,
 						encode_equipment_slot(carried.slot)));
@@ -97,7 +100,7 @@ namespace CppRL
 		// roll.
 		assert(
 			is_valid_monster_hit_dice(params.hitDice) &&
-			"MonsterCreator::create_from_params: hit dice the loader would refuse");
+			"MonsterCreator::create: hit dice the loader would refuse");
 		const HitDiceCount& lowest = params.hitDice.counts.front();
 		const int count = params.hitDice.counts.size() == 1 ?
 			lowest.count :
@@ -109,7 +112,7 @@ namespace CppRL
 		// Constitution.
 		assert(
 			ctx.dataManager &&
-			"MonsterCreator::create_from_params called without a dataManager");
+			"MonsterCreator::create called without a dataManager");
 		const int hp = LevelUpSystem::roll_hit_points(
 			dice_for(params.hitDice, rolled.count),
 			creature->get_creature_class(),
@@ -130,7 +133,7 @@ namespace CppRL
 		// name.
 		assert(
 			is_authorable_ai_type(params.aiType) &&
-			"MonsterCreator::create_from_params: a record named an Ai no record may name");
+			"MonsterCreator::create: a record named an Ai no record may name");
 		creature->ai = Ai::make(params.aiType);
 
 		if (params.canSwim)
@@ -157,7 +160,7 @@ namespace CppRL
 		creature->spellcasting.innatePowers = params.innatePowers;
 		assert(
 			ctx.spellRegistry &&
-			"MonsterCreator::create_from_params called without a spellRegistry");
+			"MonsterCreator::create called without a spellRegistry");
 		SpellSystem::memorize_spells(
 			*creature,
 			*ctx.spellRegistry,
@@ -165,25 +168,13 @@ namespace CppRL
 
 		assert(creature->ai && "Monster requires Ai");
 		assert(creature->attacker && "Monster requires Attacker");
+		assert(
+			creature->get_monster_key() &&
+			"Monster requires the key of its record");
 
 		// Last, so whatever its Ai does at birth sees the creature whole.
 		creature->ai->on_created(*creature, ctx);
 
-		return creature;
-	}
-
-	std::unique_ptr<Creature> MonsterCreator::create(
-		Vector2D pos,
-		std::string_view key,
-		GameContext& ctx)
-	{
-		assert(
-			ctx.monsterRegistry &&
-			"MonsterCreator::create: called without a monsterRegistry");
-
-		auto creature =
-			create_from_params(pos, ctx.monsterRegistry->get_params(key), ctx);
-		creature->set_monster_key(std::string{ key });
 		return creature;
 	}
 

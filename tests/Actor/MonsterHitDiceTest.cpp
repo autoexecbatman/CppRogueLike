@@ -33,6 +33,8 @@
 #include "src/MonsterStrength.h"
 #include "src/RandomDice.h"
 #include "src/TileRef.h"
+#include "src/Vector2D.h"
+#include "tests/mocks/BuildFromNewRecord.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -71,18 +73,15 @@ namespace CppRL
 			force_rolls(hitDice);
 		}
 
-		// A monster of the caller's size and hit dice with a printed Strength,
-		// so it rolls no Strength die; its other scores come from the tables. A
-		// monster built from its record in monsters.json, as the spawn table
+		// A monster built from its record in monsters.json, as the spawn table
 		// builds one.
 		std::unique_ptr<Creature> build(std::string_view key)
 		{
-			return MonsterCreator::create_from_params(
-				Vector2D{ 0, 0 },
-				mock.monsterRegistry.get_params(key),
-				ctx);
+			return MonsterCreator::create(Vector2D{ 0, 0 }, key, ctx);
 		}
 
+		// A monster of the caller's size and hit dice with a printed Strength,
+		// so it rolls no Strength die; its other scores come from the tables.
 		MonsterParams params_with(CreatureSize size, DiceExpr hitDice)
 		{
 			MonsterParams params = mock.monsterRegistry.get_params("goblin");
@@ -112,8 +111,7 @@ namespace CppRL
 			params_with(CreatureSize::MEDIUM, DiceExpr{ 3, 8, 0 });
 		force_constitution_and_hit_dice({ 6, 6, 5 }, { 5, 5, 5 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		ASSERT_EQ(monster->get_constitution(), 18);
 		EXPECT_EQ(monster->get_max_hp(), 27);
@@ -128,8 +126,7 @@ namespace CppRL
 			params_with(CreatureSize::MEDIUM, DiceExpr{ 2, 8, 4 });
 		force_constitution_and_hit_dice({ 6, 6, 5 }, { 5, 5 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_max_hp(), 22);
 	}
@@ -143,8 +140,7 @@ namespace CppRL
 			params_with(CreatureSize::TINY, DiceExpr{ 3, 8, 0 });
 		force_constitution_and_hit_dice({ 1, 1, 1 }, { 1, 2, 5 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		ASSERT_EQ(monster->get_constitution(), 3);
 		EXPECT_EQ(monster->get_max_hp(), 5);
@@ -160,8 +156,7 @@ namespace CppRL
 			params_with(CreatureSize::LARGE, DiceExpr{ 2, 8, 0 });
 		force_constitution_and_hit_dice({ 6, 6, 6 }, { 1, 8 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_max_hp(), 23);
 	}
@@ -173,8 +168,7 @@ namespace CppRL
 		const MonsterParams params =
 			params_with(CreatureSize::MEDIUM, DiceExpr{ 3, 8, 0 });
 		force_constitution_and_hit_dice({ 6, 6, 5 }, { 5, 5, 5 });
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 		ASSERT_EQ(monster->get_max_hp(), 27);
 
 		monster->update_constitution_bonus(ctx);

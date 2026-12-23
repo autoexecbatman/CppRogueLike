@@ -41,12 +41,12 @@
 #include "src/MagicalItemEffects.h"
 #include "src/Map.h"
 #include "src/MonsterCreator.h"
-#include "src/MonsterRegistry.h"
 #include "src/Pickable.h"
 #include "src/Player.h"
 #include "src/TileRef.h"
 #include "src/TileType.h"
 #include "src/TurnSchedule.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -336,14 +336,9 @@ namespace CppRL
 	// goblin "Movement: 6".
 	TEST_F(DrowningInWaterTest, ABatBuiltFromTheDataFliesAndAGoblinDoesNot)
 	{
-		const auto bat = MonsterCreator::create_from_params(
-			Vector2D{ 5, 5 },
-			ctx.monsterRegistry->get_params("bat"),
-			ctx);
-		const auto goblin = MonsterCreator::create_from_params(
-			Vector2D{ 6, 6 },
-			ctx.monsterRegistry->get_params("goblin"),
-			ctx);
+		const auto bat = MonsterCreator::create(Vector2D{ 5, 5 }, "bat", ctx);
+		const auto goblin =
+			MonsterCreator::create(Vector2D{ 6, 6 }, "goblin", ctx);
 
 		ASSERT_NE(bat, nullptr);
 		ASSERT_NE(goblin, nullptr);

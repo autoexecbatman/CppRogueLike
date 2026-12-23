@@ -85,6 +85,7 @@
 #include "src/TileRef.h"
 #include "src/TileType.h"
 #include "src/TurnUndead.h"
+#include "src/Vector2D.h"
 #include "src/WeaponDamageRegistry.h"
 #include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/MockGameContext.h"
@@ -146,15 +147,12 @@ namespace CppRL
 		}
 
 		// The goblin carries a short sword, so this one call reaches both of
-		// create_from_params' registry assertions. The creature it would return
-		// is discarded because neither probe lets the call get that far.
+		// create's registry assertions. The creature it would return is
+		// discarded because neither probe lets the call get that far.
 		void build_a_goblin()
 		{
 			[[maybe_unused]] const std::unique_ptr<Creature> built =
-				MonsterCreator::create_from_params(
-					Vector2D{ 0, 0 },
-					mock.monsterRegistry.get_params("goblin"),
-					ctx);
+				MonsterCreator::create(Vector2D{ 0, 0 }, "goblin", ctx);
 		}
 	};
 
@@ -299,7 +297,7 @@ namespace CppRL
 
 		EXPECT_DEATH(
 			build_a_goblin(),
-			"create_from_params called without a bodyPlanRegistry");
+			"MonsterCreator::create called without a bodyPlanRegistry");
 	}
 
 	// What a monster carries is a real item, made through the same registry the
@@ -310,7 +308,7 @@ namespace CppRL
 
 		EXPECT_DEATH(
 			build_a_goblin(),
-			"create_from_params called without a contentRegistry");
+			"MonsterCreator::create called without a contentRegistry");
 	}
 
 	// A shopkeeper's shop is chosen for the level it stands on, so one built

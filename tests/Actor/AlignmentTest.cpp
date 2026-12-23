@@ -336,12 +336,9 @@ namespace CppRL
 		MockGameContext mock{};
 		mock.dice.set_test_mode(false);
 		GameContext ctx = mock.to_game_context();
-		const auto build = [&mock, &ctx](std::string_view key)
+		const auto build = [&ctx](std::string_view key)
 		{
-			return MonsterCreator::create_from_params(
-				Vector2D{ 1, 1 },
-				mock.monsterRegistry.get_params(key),
-				ctx);
+			return MonsterCreator::create(Vector2D{ 1, 1 }, key, ctx);
 		};
 
 		const auto hairy = build("spider_small");

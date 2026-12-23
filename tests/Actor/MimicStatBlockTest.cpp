@@ -80,10 +80,7 @@ namespace CppRL
 		// A mimic built from its record, as the spawn table builds one.
 		std::unique_ptr<Creature> build_a_mimic()
 		{
-			return MonsterCreator::create_from_params(
-				Vector2D{ 0, 0 },
-				mock.monsterRegistry.get_params("mimic"),
-				ctx);
+			return MonsterCreator::create(Vector2D{ 0, 0 }, "mimic", ctx);
 		}
 
 		MockGameContext mock{};

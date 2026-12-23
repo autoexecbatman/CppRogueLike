@@ -32,11 +32,11 @@
 #include "src/EncounterPlanner.h"
 #include "src/ExperienceReward.h"
 #include "src/LevelManager.h"
-#include "src/MonsterCreator.h"
 #include "src/MonsterHitDice.h"
 #include "src/MonsterRegistry.h"
 #include "src/MonsterStrength.h"
 #include "src/Paths.h"
+#include "tests/mocks/BuildFromNewRecord.h"
 #include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TempTestPath.h"
 
@@ -218,8 +218,7 @@ namespace CppRL
 		force_ability_scores();
 		force_rolls({ 5, 5 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_creature_level(), 2);
 		EXPECT_EQ(monster->get_max_hp(), 18)
@@ -238,8 +237,7 @@ namespace CppRL
 		force_ability_scores();
 		force_rolls({ 10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_creature_level(), 10);
 		EXPECT_EQ(monster->get_max_hp(), 50);
@@ -254,8 +252,7 @@ namespace CppRL
 		force_ability_scores();
 		force_rolls({ 9, 1, 1, 1, 1, 1, 1, 1, 1, 1 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_creature_level(), 9);
 		EXPECT_EQ(monster->get_max_hp(), 45);

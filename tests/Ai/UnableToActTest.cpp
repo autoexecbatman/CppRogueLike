@@ -84,9 +84,9 @@ namespace CppRL
 			mock.creatures.clear();
 			mock.spellTiles.clear();
 			mock.creatures.push_back(
-				MonsterCreator::create_from_params(
+				MonsterCreator::create(
 					Vector2D{ HERO_TILE.x + distance, HERO_TILE.y },
-					mock.monsterRegistry.get_params(key),
+					key,
 					ctx));
 			return *mock.creatures.back();
 		}

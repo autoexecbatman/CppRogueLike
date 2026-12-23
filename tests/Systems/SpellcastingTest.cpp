@@ -49,6 +49,7 @@
 #include "src/Spellcasting.h"
 #include "src/TileRef.h"
 #include "src/TurnSchedule.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TempTestPath.h"
@@ -85,10 +86,7 @@ namespace CppRL
 
 		std::unique_ptr<Creature> build(const std::string& key)
 		{
-			return MonsterCreator::create_from_params(
-				Vector2D{ 0, 0 },
-				mock.monsterRegistry.get_params(key),
-				ctx);
+			return MonsterCreator::create(Vector2D{ 0, 0 }, key, ctx);
 		}
 
 		MockGameContext mock{};

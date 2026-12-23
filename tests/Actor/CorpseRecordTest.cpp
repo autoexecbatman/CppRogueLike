@@ -37,7 +37,6 @@
 #include "src/Item.h"
 #include "src/LogMessage.h"
 #include "src/MessageSystem.h"
-#include "src/MonsterCreator.h"
 #include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Pickable.h"
@@ -45,6 +44,7 @@
 #include "src/RandomDice.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
+#include "tests/mocks/BuildFromNewRecord.h"
 #include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TempTestPath.h"
 
@@ -228,8 +228,7 @@ namespace CppRL
 		params.corpseNutrition = FIXTURE_NUTRITION;
 		params.corpseTaste = std::string{ FIXTURE_TASTE };
 
-		const auto built =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto built = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(built->get_corpse_name(), FIXTURE_NAME);
 		EXPECT_EQ(built->get_corpse_nutrition(), FIXTURE_NUTRITION);
@@ -242,8 +241,7 @@ namespace CppRL
 		MonsterParams params = mock.monsterRegistry.get_params("goblin");
 		params.corpseEdibility = CorpseEdibility::INEDIBLE;
 
-		const auto built =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto built = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(built->get_corpse_edibility(), CorpseEdibility::INEDIBLE);
 	}

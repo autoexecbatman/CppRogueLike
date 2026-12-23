@@ -129,10 +129,7 @@ namespace CppRL
 			hero().set_wisdom(10);
 
 			mock.creatures.push_back(
-				MonsterCreator::create_from_params(
-					Vector2D{ 11, 10 },
-					mock.monsterRegistry.get_params("goblin"),
-					ctx));
+				MonsterCreator::create(Vector2D{ 11, 10 }, "goblin", ctx));
 			goblin().set_max_hp(MANY_HIT_POINTS);
 			goblin().set_hp(MANY_HIT_POINTS);
 			goblin().set_strength(10);

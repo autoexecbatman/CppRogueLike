@@ -81,10 +81,7 @@ namespace CppRL
 		Creature& add_goblin(Vector2D position)
 		{
 			mock.creatures.push_back(
-				MonsterCreator::create_from_params(
-					position,
-					mock.monsterRegistry.get_params("goblin"),
-					ctx));
+				MonsterCreator::create(position, "goblin", ctx));
 			Creature& goblin = *mock.creatures.back();
 			goblin.set_max_hp(MANY_HIT_POINTS);
 			goblin.set_hp(MANY_HIT_POINTS);

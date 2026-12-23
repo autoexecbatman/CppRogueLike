@@ -40,6 +40,7 @@
 #include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/RandomDice.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TempTestPath.h"
 
@@ -67,6 +68,7 @@ namespace CppRL
 			monsters.load(Paths::MONSTERS);
 			dataManager.load_all_data(mock.messages);
 			ctx = mock.to_game_context();
+			ctx.monsterRegistry = &monsters;
 			ctx.dataManager = &dataManager;
 			ctx.levelManager = &levelManager;
 		}
@@ -75,10 +77,7 @@ namespace CppRL
 
 		std::unique_ptr<Creature> build(const std::string& key)
 		{
-			return MonsterCreator::create_from_params(
-				Vector2D{ 0, 0 },
-				monsters.get_params(key),
-				ctx);
+			return MonsterCreator::create(Vector2D{ 0, 0 }, key, ctx);
 		}
 
 		MonsterRegistry monsters{};

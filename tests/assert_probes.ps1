@@ -85,12 +85,12 @@ $probes = @(
     @{
         test   = "AssertProbeDeathTest.BuildingAMonsterWithNoBodyPlanRegistryAborts"
         file   = "src/MonsterCreator.cpp"
-        anchor = 'assert(ctx.bodyPlanRegistry && "MonsterCreator::create_from_params called without a bodyPlanRegistry");'
+        anchor = 'assert(ctx.bodyPlanRegistry && "MonsterCreator::create called without a bodyPlanRegistry");'
     },
     @{
         test   = "AssertProbeDeathTest.BuildingAMonsterWithNoContentRegistryAborts"
         file   = "src/MonsterCreator.cpp"
-        anchor = 'assert(ctx.contentRegistry && "MonsterCreator::create_from_params called without a contentRegistry");'
+        anchor = 'assert(ctx.contentRegistry && "MonsterCreator::create called without a contentRegistry");'
     },
     @{
         test   = "AssertProbeDeathTest.AShopkeeperBuiltWithNoLevelManagerAborts"

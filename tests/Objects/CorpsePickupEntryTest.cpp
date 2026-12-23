@@ -41,6 +41,7 @@
 #include "src/PlayerRaceState.h"
 #include "src/Renderer.h"
 #include "src/TileType.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -128,10 +129,8 @@ namespace CppRL
 
 				// A monster killed where it stood leaves its own record's
 				// corpse.
-				auto monster = MonsterCreator::create_from_params(
-					UNDER_THE_MOUSE,
-					ctx.monsterRegistry->get_params(monsterKey),
-					ctx);
+				auto monster =
+					MonsterCreator::create(UNDER_THE_MOUSE, monsterKey, ctx);
 				monster->die(ctx);
 				PickupOutcome outcome{
 					.maxCarried = InventoryOperations::get_max_weight(

@@ -10,7 +10,7 @@
     "-Configuration",
     "Debug",
     "-Filter",
-    "--gtest_filter=MonsterCreatorTest.*:CreatureRecordSaveTest.*:DungeonConnectivityTest.*:MonsterSpawnTableTest.*"
+    "--gtest_filter=MonsterCreatorTest.*:CreatureRecordSaveTest.*:DungeonConnectivityTest.*:MonsterSpawnTableTest.*:EncounterPlannerTest.*"
   ],
   "mutations": [
     {
@@ -27,9 +27,9 @@
     },
     {
       "file": "src/MonsterCreator.cpp",
-      "original": "\t\tcreature->set_natural_attack(params.naturalAttack);\n",
-      "mutated": "\t\tcreature->set_natural_attack(params.naturalAttack);\n\t\tcreature->set_monster_key(params.name);\n",
-      "catches": "a monster built from bare params claiming a record by its shown name"
+      "original": "creature->set_monster_key(std::string{ key });",
+      "mutated": "creature->set_monster_key(params.name);",
+      "catches": "a monster naming its record by its shown name"
     },
     {
       "file": "src/Creature.cpp",
@@ -58,14 +58,14 @@
     {
       "file": "src/EncounterPlanner.cpp",
       "original": "MonsterCreator::create(*pos, key, ctx)",
-      "mutated": "MonsterCreator::create_from_params(\n\t*pos,\n\tctx.monsterRegistry->get_params(key),\n\tctx)",
-      "catches": "a room's encounter built around the one way in, so its monsters name no record"
+      "mutated": "MonsterCreator::create(*pos, \"goblin\", ctx)",
+      "catches": "a room's encounter built as goblins, whatever its budget chose"
     },
     {
       "file": "src/MonsterFactory.cpp",
       "original": "MonsterCreator::create(pos, key, ctx)",
-      "mutated": "MonsterCreator::create_from_params(\n\tpos,\n\tctx.monsterRegistry->get_params(key),\n\tctx)",
-      "catches": "an editor's monster spawned without its record"
+      "mutated": "MonsterCreator::create(pos, \"goblin\", ctx)",
+      "catches": "an editor's monster spawned as a goblin"
     },
     {
       "file": "src/TreasureRoom.cpp",

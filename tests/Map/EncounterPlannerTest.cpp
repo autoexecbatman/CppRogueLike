@@ -22,11 +22,18 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "src/Creature.h"
 #include "src/DungeonRoom.h"
 #include "src/EncounterPlanner.h"
+#include "src/GameContext.h"
+#include "src/MonsterRegistry.h"
 #include "src/RandomDice.h"
+#include "src/TileType.h"
+#include "src/Vector2D.h"
+#include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TestDice.h"
 
 namespace CppRL
@@ -198,5 +205,51 @@ namespace CppRL
 	}
 
 	// end of file: EncounterPlannerTest.cpp
+
+	// A room is filled with what its budget chose. With one kind left that may
+	// appear on the level, every monster in the room is that kind.
+	TEST_F(EncounterPlannerTest, ARoomIsFilledWithTheMonstersChosenForIt)
+	{
+		constexpr int TOO_DEEP = 99;
+		const DungeonRoom room{
+			.col = 5,
+			.row = 5,
+			.width = 8,
+			.height = 8,
+			.type = RoomType::DANGER,
+		};
+		for (const std::string_view survivor : { "wolf", "kobold" })
+		{
+			MockGameContext mock{};
+			mock.dice.set_test_mode(false);
+			GameContext ctx = mock.to_game_context();
+			mock.map.init_tiles();
+			for (int row = room.row; row <= room.row_end(); ++row)
+			{
+				for (int col = room.col; col <= room.col_end(); ++col)
+				{
+					mock.map.set_tile(Vector2D{ col, row }, TileType::FLOOR);
+				}
+			}
+			for (const std::string& key : mock.monsterRegistry.get_all_keys())
+			{
+				if (key != survivor)
+				{
+					MonsterParams absent = mock.monsterRegistry.get_params(key);
+					absent.levelMinimum = TOO_DEEP;
+					mock.monsterRegistry.set_params(key, absent);
+				}
+			}
+
+			plan_encounter(room, ctx);
+
+			EXPECT_FALSE(mock.creatures.empty()) << survivor;
+			for (const auto& monster : mock.creatures)
+			{
+				ASSERT_NE(monster, nullptr);
+				EXPECT_EQ(monster->get_monster_key(), survivor);
+			}
+		}
+	}
 
 } // namespace CppRL

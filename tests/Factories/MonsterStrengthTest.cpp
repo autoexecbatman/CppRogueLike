@@ -35,10 +35,10 @@
 #include "src/CreatureSize.h"
 #include "src/DataManager.h"
 #include "src/LevelManager.h"
-#include "src/MonsterCreator.h"
 #include "src/MonsterRegistry.h"
 #include "src/MonsterStrength.h"
 #include "src/Paths.h"
+#include "tests/mocks/BuildFromNewRecord.h"
 #include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TempTestPath.h"
 
@@ -197,8 +197,7 @@ namespace CppRL
 			params_with(CreatureSize::LARGE, std::nullopt);
 		force_rolls({ 4, 4, 5 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_strength(), 18);
 		EXPECT_EQ(monster->get_exceptional_strength(), 51);
@@ -215,8 +214,7 @@ namespace CppRL
 			params_with(CreatureSize::MEDIUM, MonsterStrength{ 18, 100 });
 		force_rolls({ 3, 3, 3, 6, 6, 5 });
 
-		const auto monster =
-			MonsterCreator::create_from_params(Vector2D{ 0, 0 }, params, ctx);
+		const auto monster = build_from_new_record(params, ctx);
 
 		EXPECT_EQ(monster->get_strength(), 18);
 		EXPECT_EQ(monster->get_exceptional_strength(), 100);

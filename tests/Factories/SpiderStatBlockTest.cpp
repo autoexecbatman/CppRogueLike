@@ -38,6 +38,7 @@
 #include "src/MonsterHitDice.h"
 #include "src/MonsterRegistry.h"
 #include "src/Paths.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -110,6 +111,7 @@ namespace CppRL
 		{
 			monsters.load(Paths::MONSTERS);
 			ctx = mock.to_game_context();
+			ctx.monsterRegistry = &monsters;
 		}
 
 		MonsterRegistry monsters{};
@@ -158,10 +160,8 @@ namespace CppRL
 	{
 		for (const BookSpider& book : BOOK_SPIDERS)
 		{
-			const auto spider = MonsterCreator::create_from_params(
-				Vector2D{ 0, 0 },
-				monsters.get_params(std::string{ book.key }),
-				ctx);
+			const auto spider =
+				MonsterCreator::create(Vector2D{ 0, 0 }, book.key, ctx);
 
 			EXPECT_TRUE(spider->has_state(ActorState::CAN_WALK_WEBS))
 				<< book.key;
