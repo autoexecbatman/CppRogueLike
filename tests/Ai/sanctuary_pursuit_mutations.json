@@ -15,20 +15,20 @@
   "mutations": [
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\tif (owner.is_aware(ctx.gameState->get_time()) &&\n\t\t\t!ctx.player()->is_invisible() && !hasLostTrackOfPlayer)",
-      "mutated": "\t\tif (owner.is_aware(ctx.gameState->get_time()) &&\n\t\t\t!ctx.player()->is_invisible())",
+      "original": "!ctx.player()->is_invisible() &&\n\t\t\t!ctx.buffSystem->ignores_warded_creature(owner, *ctx.player());",
+      "mutated": "!ctx.player()->is_invisible();",
       "catches": "a monster hunting a creature it has lost track of, as it did before"
     },
     {
       "file": "src/AiMonsterRanged.cpp",
-      "original": "\t\tif (owner.is_aware(ctx.gameState->get_time()) &&\n\t\t\t!ctx.buffSystem->ignores_warded_creature(owner, *ctx.player()))",
-      "mutated": "\t\tif (owner.is_aware(ctx.gameState->get_time()))",
+      "original": "\t\tif (!sees_player(owner, ctx))\n",
+      "mutated": "\t\tif (!ctx.map->is_in_fov(owner.position))\n",
       "catches": "an archer loosing arrows at a creature it has lost track of"
     },
     {
       "file": "src/AiWebSpinner.cpp",
-      "original": "\tif (owner.is_aware(ctx.gameState->get_time()) && quarry)",
-      "mutated": "\tif (owner.is_aware(ctx.gameState->get_time()))",
+      "original": "\t\tif (seesPlayer)\n\t\t{\n\t\t\twalk_toward(",
+      "mutated": "\t\tif (ctx.map->is_in_fov(owner.position))\n\t\t{\n\t\t\twalk_toward(",
       "catches": "a web spinner walking toward a creature it has lost track of"
     },
     {

@@ -6,18 +6,35 @@
 
 #include "Ai.h"
 #include "AiMonster.h"
+#include "Vector2D.h"
 
 namespace CppRL
 {
 
 	// Forward declarations
 	class Creature;
-	struct Vector2D;
 	struct GameContext;
 
-	// Base spider AI class - handles spider movement patterns
+	// A spider hunts and searches as any monster does. While it does not see
+	// the player it may also pick a spot by the walls, walk there and lie in
+	// wait.
 	class AiSpider : public AiMonster
 	{
+	private:
+		// The spot it is walking to, to lie in wait there.
+		std::optional<Vector2D> ambushSpot{};
+
+		// Sometimes picks a spot to lie in wait on. More often while it looks
+		// for a player it lost; never as a newcomer with nobody to look for.
+		void consider_ambush(const Creature& owner, GameContext& ctx);
+
+		// One turn of going to the picked spot and settling there. The spot is
+		// given up when no step toward it can be made.
+		void go_to_ambush(Creature& owner, GameContext& ctx);
+
+		// Stop here and lie in wait.
+		void lie_in_wait(const GameContext& ctx);
+
 	protected:
 		// The clock reading the ambush ends at. Read only while isAmbushing,
 		// and always set when an ambush begins, so there is no reading it
@@ -26,7 +43,8 @@ namespace CppRL
 		bool isAmbushing{ false }; // Is this spider currently in ambush mode?
 		bool webLaid{ false }; // Tracks if this spider has created a web
 
-		// Specialized spider movement pattern that prefers walls and corners
+		// Bites a target it stands beside, with its venom, and otherwise walks
+		// toward it. A spider takes no morale check.
 		void move_or_attack(
 			Creature& owner,
 			Creature& target,
@@ -49,11 +67,15 @@ namespace CppRL
 			Creature& target,
 			GameContext& ctx);
 
-		// Find the best ambush position near walls. Returns nullopt when no
-		// valid position exists.
+		// A spot by the walls to lie in wait on, picked at random from those
+		// within eight steps' walk; its own square when that already serves.
+		// With a player to look for, the spot is 3 to 12 tiles from where it
+		// last saw them. Returns nullopt when there is no such spot.
+		//
+		// Example, in the middle of a walled chamber:
+		//   find_ambush_position(spider, ctx); // -> a square along its edge
 		std::optional<Vector2D> find_ambush_position(
-			Creature& owner,
-			Vector2D targetPosition,
+			const Creature& owner,
 			GameContext& ctx);
 
 		// Check if a position is a good ambush spot (near walls)
@@ -67,8 +89,6 @@ namespace CppRL
 			return AiType::SPIDER;
 		}
 
-		void move_toward_player(Creature& owner, GameContext& ctx);
-		void random_move(Creature& owner, GameContext& ctx);
 		void load(const nlohmann::json& source) override;
 		void save(nlohmann::json& output) const override;
 

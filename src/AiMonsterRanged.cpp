@@ -8,7 +8,6 @@
 #include "AiMonster.h"
 #include "AiMonsterRanged.h"
 #include "Attacker.h"
-#include "BuffSystem.h"
 #include "Creature.h"
 #include "EquipmentSlot.h"
 #include "GameContext.h"
@@ -51,21 +50,24 @@ namespace CppRL
 			return;
 		}
 
-		owner.update_awareness(ctx);
+		remember_player(owner, ctx);
 
-		// A failed save against Sanctuary means this creature has lost track of
-		// the player entirely (PHB page 436), so there is nothing here to shoot
-		// at or walk toward.
-		if (owner.is_aware(ctx.gameState->get_time()) &&
-			!ctx.buffSystem->ignores_warded_creature(owner, *ctx.player()))
+		if (!sees_player(owner, ctx))
 		{
-			// A spell that reaches is the turn; only without one does the
-			// archer shoot or close.
-			if (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==
-				MonsterCast::NOTHING_CAST)
+			// A routed archer does not walk back to look for the player.
+			if (!owner.has_state(ActorState::IS_FLEEING))
 			{
-				move_or_attack(owner, *ctx.player(), ctx);
+				act_unseeing(owner, ctx);
 			}
+			return;
+		}
+
+		// A spell that reaches is the turn; only without one does the archer
+		// shoot or close.
+		if (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==
+			MonsterCast::NOTHING_CAST)
+		{
+			move_or_attack(owner, *ctx.player(), ctx);
 		}
 	}
 

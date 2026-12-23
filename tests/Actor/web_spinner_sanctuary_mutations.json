@@ -26,9 +26,9 @@
       "catches": "a save rolled against a player without sanctuary"
     },
     {
-      "file": "src/AiWebSpinner.cpp",
-      "original": "\t\tconst bool hasLostTrack =\n\t\t\tctx.buffSystem->ignores_warded_creature(owner, *ctx.player());",
-      "mutated": "\t\tconst bool hasLostTrack =false;",
+      "file": "src/AiMonster.cpp",
+      "original": "!ctx.player()->is_invisible() &&\n\t\t\t!ctx.buffSystem->ignores_warded_creature(owner, *ctx.player());",
+      "mutated": "!ctx.player()->is_invisible();",
       "catches": "a spinner that never loses track of a warded player"
     },
     {
@@ -51,14 +51,14 @@
     },
     {
       "file": "src/AiWebSpinner.cpp",
-      "original": "\t\tconst bool hasLostTrack =\n\t\t\tctx.buffSystem->ignores_warded_creature(owner, *ctx.player());",
-      "mutated": "\t\tconst bool hasLostTrack =\n\t\t\tctx.buffSystem->is_turned_away_by_sanctuary(owner, *ctx.player(), ctx);",
+      "original": "\t\tconst std::optional<Vector2D> quarry = last_seen_at();\n",
+      "mutated": "\t\tconst std::optional<Vector2D> quarry =\n\t\t\tctx.buffSystem->is_turned_away_by_sanctuary(owner, *ctx.player(), ctx) ?\n\t\t\tstd::nullopt :\n\t\t\tlast_seen_at();\n",
       "catches": "a Sanctuary save rolled to decide on a web, which is no attack"
     },
     {
       "file": "src/AiWebSpinner.cpp",
-      "original": "\t\tif (quarry && owner.get_tile_distance(*quarry) <= 1 &&\n\t\t\tctx.map->is_in_fov(owner.position))",
-      "mutated": "\t\tif (owner.get_tile_distance(ctx.player()->position) <= 1 &&\n\t\t\tctx.map->is_in_fov(owner.position))",
+      "original": "\t\tif (seesPlayer && owner.get_tile_distance(ctx.player()->position) <= 1)\n",
+      "mutated": "\t\tif (owner.get_tile_distance(ctx.player()->position) <= 1)\n",
       "catches": "a bite tried, and turned away, at a player the spinner has lost"
     }
   ]

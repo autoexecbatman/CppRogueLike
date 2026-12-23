@@ -200,9 +200,8 @@ namespace CppRL
 	// as a claim no test made.
 	TEST_F(MonsterWaterAvoidanceTest, DriftingDoesNotCarryAMonsterIntoWater)
 	{
-		// Beyond the player's sight, so the turn falls to the drift branch
-		// instead of hunting, and inside fifteen tiles so that is the branch
-		// that runs.
+		// Beyond the player's sight and never seen by it, so the turn falls to
+		// the drift.
 		constexpr int POOL_COLUMN = 14;
 		constexpr int DRIFTER_COLUMN = 15;
 		map.set_tile(Vector2D{ POOL_COLUMN, CORRIDOR_ROW }, TileType::WATER);
@@ -210,11 +209,10 @@ namespace CppRL
 		ASSERT_FALSE(map.is_in_fov(goblin.position))
 			<< "an unseen drifter is the point; a seen one hunts instead";
 
-		// Queued in the order decide_action reads them. The fixture builds its
+		// Queued in the order the drift reads them. The fixture builds its
 		// own Game, so the queue starts empty and nothing has to clear it first
 		// - measured, the drift lands west on 20 of 20 attempts.
-		game.dice.set_next_roll(2); // the d6 misses the hunt
-		game.dice.set_next_roll(1); // the d10 takes the drift
+		game.dice.set_next_roll(1); // the d20 takes the drift
 		game.dice.set_next_roll(-1); // one step west, straight at the pool
 		game.dice.set_next_roll(0);
 
@@ -237,7 +235,6 @@ namespace CppRL
 		goblin.position = Vector2D{ DRIFTER_COLUMN, CORRIDOR_ROW };
 		goblin.add_state(ActorState::CAN_SWIM);
 
-		game.dice.set_next_roll(2);
 		game.dice.set_next_roll(1);
 		game.dice.set_next_roll(-1);
 		game.dice.set_next_roll(0);

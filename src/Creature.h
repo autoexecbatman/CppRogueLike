@@ -69,10 +69,9 @@ namespace CppRL
 		};
 	};
 
-	// Rounds a creature keeps tracking the player after losing sight of them.
-	// Rounds rather than turns: a creature that acts twice in a round does not
-	// forget twice as fast, which is what measuring this as a count of its own
-	// turns used to mean.
+	// Rounds a creature stays on its guard after it last saw the player, and
+	// so how long hiding from it fails. Rounds, so a creature that acts twice
+	// in one does not relax twice as fast.
 	inline constexpr int AWARENESS_ROUNDS = 3;
 
 	// Rounds from the wound that wakes a sleeper to the end of its sleep: the
@@ -112,7 +111,7 @@ namespace CppRL
 		Alignment::Ethics ethics{ Alignment::Ethics::NEUTRAL };
 		// good/evil axis
 		Alignment::Morality morality{ Alignment::Morality::NEUTRAL };
-		// the clock reading this creature stops remembering the player at
+		// the clock reading this creature stops being on its guard at
 		int awareUntilTime{ 0 };
 
 		// The clock reading this creature runs out of air at, empty when it is
@@ -738,18 +737,17 @@ namespace CppRL
 		// held against its own time rather than the action's.
 		void tick_breath(int roundEndTime, GameContext& ctx);
 
-		// Whether this creature still remembers the player at `currentTime`. A
-		// memory the clock has passed is gone, so nothing has to run it down.
+		// Whether this creature is on its guard against the player at
+		// `currentTime`. Where it looks for them is its Ai's to remember.
 		[[nodiscard]] bool is_aware(int currentTime) const noexcept
 		{
 			return currentTime < awareUntilTime;
 		}
 
-		// Refreshes the memory when the player is in sight, booking it
+		// Puts the creature on its guard when the player is in sight, until
 		// AWARENESS_ROUNDS ahead of the clock. Losing sight does nothing at
-		// all: the memory ends when the clock reaches it, so a creature keeps
-		// hunting briefly rather than forgetting the moment it loses line of
-		// sight. An invisible player is never seen.
+		// all: the guard ends when the clock reaches it. An invisible player
+		// is never seen.
 		//
 		// Example, with the clock at the start of the game:
 		//   creature.update_awareness(ctx);

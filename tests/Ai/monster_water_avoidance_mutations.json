@@ -15,31 +15,31 @@
   "mutations": [
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\tconst Pathfinding::Mobility mobility =\n\t\t\tPathfinding::mobility_of(owner, *ctx.tileConfig);\n\n\t\t// The cost map ignores",
-      "mutated": "\t\tconst Pathfinding::Mobility mobility =\n\t\t\tPathfinding::mobility_of(*ctx.player(), *ctx.tileConfig);\n\n\t\t// The cost map ignores",
+      "original": "\t\t\tPathfinding::mobility_of(owner, *ctx.tileConfig);\n\n\t\t// The route goes",
+      "mutated": "\t\t\tPathfinding::mobility_of(*ctx.player(), *ctx.tileConfig);\n\n\t\t// The route goes",
       "catches": "the hunt planned for some other creature's legs"
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\tstd::optional<Vector2D> nextStep = route.size() >= 2 ?\n\t\t\tstd::optional<Vector2D>{ route[1] } :\n\t\t\tstd::nullopt;",
-      "mutated": "\t\tstd::optional<Vector2D> nextStep =std::nullopt;",
+      "original": "\t\tif (route.size() >= 2)\n",
+      "mutated": "\t\tif (false)\n",
       "catches": "the hunt ignoring the route round a crowd, which paces at a dead end beside it"
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\tif (!nextStep)\n\t\t{\n\t\t\tint bestCost = *holdingCost;",
-      "mutated": "\t\tif (false)\n\t\t{\n\t\t\tint bestCost = *holdingCost;",
+      "original": "\t\tstd::optional<Vector2D> nextStep{};\n\t\tint bestCost = *holdingCost;\n",
+      "mutated": "\t\tstd::optional<Vector2D> nextStep{};\n\t\tint bestCost = 0;\n",
       "catches": "a hunter with every way closed standing where it is instead of coming up behind the crowd"
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "*candidateCost < bestCost &&\n\t\t\t\t\tctx.map->get_actor(candidate, ctx) == nullptr",
-      "mutated": "*candidateCost <= bestCost &&\n\t\t\t\t\tctx.map->get_actor(candidate, ctx) == nullptr",
+      "original": "*candidateCost < bestCost &&\n\t\t\t\tctx.map->get_actor(candidate, ctx) == nullptr",
+      "mutated": "*candidateCost <= bestCost &&\n\t\t\t\tctx.map->get_actor(candidate, ctx) == nullptr",
       "catches": "a hunter behind a crowd stepping sideways to a tile no nearer, which the next turn can undo"
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "*candidateCost < bestCost &&\n\t\t\t\t\tctx.map->get_actor(candidate, ctx) == nullptr",
+      "original": "*candidateCost < bestCost &&\n\t\t\t\tctx.map->get_actor(candidate, ctx) == nullptr",
       "mutated": "*candidateCost < bestCost",
       "catches": "a hunter behind a crowd choosing a tile a creature stands on and losing its turn"
     },
@@ -57,8 +57,8 @@
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\tclose_in_without_a_route(owner, target.position, mobility, ctx);\n",
-      "mutated": "",
+      "original": "\t\t\treturn close_in_without_a_route(owner, goal, mobility, ctx);\n",
+      "mutated": "\t\t\treturn Pathfinding::StepResult::REFUSED;\n",
       "catches": "a monster cut off by water standing where it was instead of waiting at the bank"
     }
   ]

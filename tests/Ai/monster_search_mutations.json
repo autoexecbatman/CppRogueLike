@@ -1,0 +1,167 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MonsterSearchTest.*:NewcomerWanderTest.*:SpiderWalkTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\tlastSeenAt = ctx.player()->position;\n",
+      "mutated": "",
+      "catches": "a monster that remembers nothing it saw"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "walk_toward(owner, *lastSeenAt, ctx) !=",
+      "mutated": "walk_toward(owner, ctx.player()->position, ctx) !=",
+      "catches": "a search that knows where the player really is"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "constexpr int SEARCH_ROUNDS = 10;",
+      "mutated": "constexpr int SEARCH_ROUNDS = 9;",
+      "catches": "a look round one round short"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "constexpr int SEARCH_ROUNDS = 10;",
+      "mutated": "constexpr int SEARCH_ROUNDS = 11;",
+      "catches": "a look round one round long"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "SEARCH_ROUNDS);\n\t\t}\n\t\trandom_wander(owner, ctx);\n",
+      "mutated": "SEARCH_ROUNDS);\n\t\t}\n",
+      "catches": "a look round spent standing still"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\t!ctx.player()->is_invisible() &&\n",
+      "mutated": "",
+      "catches": "an invisible player seen as plainly as any other"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t{\n\t\t\tforget_player();\n\t\t}\n\t}\n\n\tvoid AiMonster::forget_player()",
+      "mutated": "\t\t{\n\t\t}\n\t}\n\n\tvoid AiMonster::forget_player()",
+      "catches": "a warded player still searched for"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\telse if (owner.is_newcomer())\n",
+      "mutated": "\t\telse if (true)\n",
+      "catches": "a resident leaving its place to walk the level"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\telse if (owner.is_newcomer())\n",
+      "mutated": "\t\telse if (false)\n",
+      "catches": "a newcomer that stands where it arrived"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\tif (!wanderGoal || owner.position == *wanderGoal)\n",
+      "mutated": "\t\tif (true)\n",
+      "catches": "a newcomer picking a new room every turn"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\t\t\t\tif (ctx.pathfinder\n\t\t\t\t\t\t\t\t->cost_to(owner.position, tile, mobility, ctx))\n",
+      "mutated": "\t\t\t\t\t\tif (true)\n",
+      "catches": "a room picked behind a door the newcomer cannot open"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\twanderGoal.reset();\n\t\t}\n\t\t// \"Loses track",
+      "mutated": "\t\t}\n\t\t// \"Loses track",
+      "catches": "a walk between rooms resumed after a hunt"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\tsave_square(output, \"lastSeenAt\", lastSeenAt);\n",
+      "mutated": "",
+      "catches": "the remembered square lost over a save"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\tsave_square(output, \"wanderGoal\", wanderGoal);\n",
+      "mutated": "",
+      "catches": "the chosen room lost over a save"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\tsearchEndTime = source.at(\"searchEndTime\").get<int>();\n",
+      "mutated": "",
+      "catches": "a look round begun again by every load"
+    },
+    {
+      "file": "src/AiMonsterRanged.cpp",
+      "original": "\t\t\tif (!owner.has_state(ActorState::IS_FLEEING))\n",
+      "mutated": "\t\t\tif (true)\n",
+      "catches": "a routed archer walking back to look for the player"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "\t\t\t\tif (cost && *cost <= AMBUSH_WALK &&\n\t\t\t\t\tPathfinding",
+      "mutated": "\t\t\t\tif (Pathfinding",
+      "catches": "an ambush spot picked behind a wall"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "if (distance < 3 || distance > 12)",
+      "mutated": "if (false)",
+      "catches": "a wait for a lost player set on the square itself"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "\t\t\t\tforget_player();\n",
+      "mutated": "",
+      "catches": "a spider that never stops waiting for the same player"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "\t\tif (owner.is_newcomer() && !isLookingForPlayer)\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "a newcomer spider stopping its walk to lie in wait for nobody"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "constexpr int AMBUSH_CHANCE = 30;",
+      "mutated": "constexpr int AMBUSH_CHANCE = 31;",
+      "catches": "the ambush chance one in a hundred high"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "constexpr int LOST_PLAYER_AMBUSH_BONUS = 20;",
+      "mutated": "constexpr int LOST_PLAYER_AMBUSH_BONUS = 19;",
+      "catches": "the bonus for a lost player one in a hundred low"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "\t\tambushSpot.reset();\n\t\tmove_or_attack(",
+      "mutated": "\t\tmove_or_attack(",
+      "catches": "an old ambush spot kept through a hunt"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "\t\twalk_toward(owner, target.position, ctx);\n",
+      "mutated": "",
+      "catches": "a spider that sees the player and stands still"
+    },
+    {
+      "file": "src/AiSpider.cpp",
+      "original": "\t\tsave_square(output, \"ambushSpot\", ambushSpot);\n",
+      "mutated": "",
+      "catches": "the ambush spot lost over a save"
+    }
+  ]
+}

@@ -52,18 +52,13 @@ namespace CppRL
 			ctx.buffSystem &&
 			"AiWebSpinner::update: called without a buffSystem");
 
-		// A failed save against the player's Sanctuary loses track of the
-		// player for the whole turn - biting, spinning and walking alike (PHB
-		// page 436).
-		const bool hasLostTrack =
-			ctx.buffSystem->ignores_warded_creature(owner, *ctx.player());
-		const std::optional<Vector2D> quarry = hasLostTrack ?
-			std::nullopt :
-			std::optional<Vector2D>{ ctx.player()->position };
+		remember_player(owner, ctx);
+		const bool seesPlayer = sees_player(owner, ctx);
+		// It aims at where it last saw the player, which is where they stand
+		// while it sees them, and at nobody once it has lost track of them.
+		const std::optional<Vector2D> quarry = last_seen_at();
 
-		// DIRECT ATTACK CODE - Check if player is adjacent
-		if (quarry && owner.get_tile_distance(*quarry) <= 1 &&
-			ctx.map->is_in_fov(owner.position))
+		if (seesPlayer && owner.get_tile_distance(ctx.player()->position) <= 1)
 		{
 			ctx.messageSystem->log("Web spinner attempting attack with poison");
 			bite(owner, *ctx.player(), ctx);
@@ -95,21 +90,13 @@ namespace CppRL
 			}
 		}
 
-		// Fall back to standard movement behavior
-		owner.update_awareness(ctx);
-
-		// With no quarry to walk toward, it drifts like any spider.
-		if (owner.is_aware(ctx.gameState->get_time()) && quarry)
+		if (seesPlayer)
 		{
-			move_toward_player(owner, ctx);
+			walk_toward(owner, ctx.player()->position, ctx);
 		}
 		else
 		{
-			// Occasional random movement
-			if (ctx.dice->d20() == 1)
-			{
-				random_move(owner, ctx);
-			}
+			act_unseeing(owner, ctx);
 		}
 	}
 

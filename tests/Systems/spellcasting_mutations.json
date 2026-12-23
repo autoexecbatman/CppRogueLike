@@ -129,14 +129,14 @@
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\t\tif (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==\n\t\t\t\tMonsterCast::NOTHING_CAST)",
-      "mutated": "\t\t\tif (true)",
+      "original": "\t\tif (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==\n\t\t\tMonsterCast::NOTHING_CAST)",
+      "mutated": "\t\tif (true)",
       "catches": "a perceived monster that never casts"
     },
     {
       "file": "src/AiMonsterRanged.cpp",
-      "original": "\t\t\tif (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==\n\t\t\t\tMonsterCast::NOTHING_CAST)",
-      "mutated": "\t\t\tif (true)",
+      "original": "\t\tif (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==\n\t\t\tMonsterCast::NOTHING_CAST)",
+      "mutated": "\t\tif (true)",
       "catches": "a ranged monster that never casts"
     },
     {

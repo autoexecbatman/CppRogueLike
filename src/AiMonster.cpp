@@ -1,6 +1,8 @@
 #include <array>
 #include <cassert>
 #include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -12,10 +14,12 @@
 #include "Attacker.h"
 #include "BuffSystem.h"
 #include "Creature.h"
+#include "DungeonRoom.h"
 #include "GameContext.h"
 #include "Map.h"
 #include "MonsterSpellcasting.h"
 #include "Pathfinding.h"
+#include "TurnSchedule.h"
 #include "Vector2D.h"
 
 namespace CppRL
@@ -33,6 +37,10 @@ namespace CppRL
 			DIR_SW,
 			DIR_SE,
 		};
+
+		// How long a creature looks round where it lost the player; the book
+		// gives no number.
+		constexpr int SEARCH_ROUNDS = 10;
 
 		// AD&D 2e: Move away from player, up the cost map this creature would
 		// descend to reach it.
@@ -148,10 +156,21 @@ namespace CppRL
 				ctx);
 		}
 
+		// A creature with nowhere to go: a random step on 1 turn in 20.
+		void drift(Creature& owner, GameContext& ctx)
+		{
+			assert(ctx.dice && "drift: called without dice");
+
+			if (ctx.dice->d20() == 1)
+			{
+				random_wander(owner, ctx);
+			}
+		}
+
 		// With no way through to the quarry, a creature still comes as close as
 		// the ground lets it, so it waits at the bank of a moat rather than
 		// wherever it stood.
-		void close_in_without_a_route(
+		Pathfinding::StepResult close_in_without_a_route(
 			Creature& owner,
 			Vector2D targetPosition,
 			const Pathfinding::Mobility& mobility,
@@ -179,10 +198,72 @@ namespace CppRL
 				}
 			}
 
-			if (bestStep)
+			if (!bestStep)
 			{
-				Pathfinding::step(owner, *bestStep, ctx);
+				return Pathfinding::StepResult::REFUSED;
 			}
+			return Pathfinding::step(owner, *bestStep, ctx);
+		}
+
+		// A square in another room the creature can walk to, each such room as
+		// likely as the next, or nullopt when there is none.
+		//
+		// Example, with rooms at both ends of a corridor:
+		//   choose_room_to_visit(goblin, ctx); // -> a square in either room
+		//   choose_room_to_visit(wolf, ctx);
+		//   // -> nullopt, behind shut doors it has no hands for
+		std::optional<Vector2D> choose_room_to_visit(
+			const Creature& owner,
+			GameContext& ctx)
+		{
+			assert(ctx.rooms && "choose_room_to_visit: called without rooms");
+			assert(ctx.dice && "choose_room_to_visit: called without dice");
+			assert(
+				ctx.pathfinder &&
+				"choose_room_to_visit: called without a pathfinder");
+			assert(
+				ctx.tileConfig &&
+				"choose_room_to_visit: called without a tileConfig");
+
+			const Pathfinding::Mobility mobility =
+				Pathfinding::mobility_of(owner, *ctx.tileConfig);
+
+			// Priced from the creature's own square, so one flood answers for
+			// every room.
+			std::vector<std::vector<Vector2D>> reachableRooms{};
+			for (const DungeonRoom& room : *ctx.rooms)
+			{
+				if (room.contains(owner.position.x, owner.position.y))
+				{
+					continue;
+				}
+				std::vector<Vector2D> reachable{};
+				for (int row = room.row; row <= room.row_end(); ++row)
+				{
+					for (int col = room.col; col <= room.col_end(); ++col)
+					{
+						const Vector2D tile{ col, row };
+						if (ctx.pathfinder
+								->cost_to(owner.position, tile, mobility, ctx))
+						{
+							reachable.push_back(tile);
+						}
+					}
+				}
+				if (!reachable.empty())
+				{
+					reachableRooms.push_back(std::move(reachable));
+				}
+			}
+
+			if (reachableRooms.empty())
+			{
+				return std::nullopt;
+			}
+			const std::vector<Vector2D>& chosen = reachableRooms.at(
+				ctx.dice->roll(0, static_cast<int>(reachableRooms.size()) - 1));
+			return chosen.at(
+				ctx.dice->roll(0, static_cast<int>(chosen.size()) - 1));
 		}
 	} // namespace
 
@@ -191,11 +272,6 @@ namespace CppRL
 		Creature& target,
 		GameContext& ctx)
 	{
-		assert(
-			ctx.pathfinder &&
-			"AiMonster::move_or_attack: called without a pathfinder");
-		assert(ctx.map && "AiMonster::move_or_attack: called without a map");
-
 		check_morale(owner, ctx);
 
 		if (owner.has_state(ActorState::IS_FLEEING))
@@ -211,174 +287,251 @@ namespace CppRL
 			return;
 		}
 
+		walk_toward(owner, target.position, ctx);
+	}
+
+	Pathfinding::StepResult AiMonster::walk_toward(
+		Creature& owner,
+		Vector2D goal,
+		GameContext& ctx)
+	{
+		assert(
+			ctx.pathfinder &&
+			"AiMonster::walk_toward: called without a pathfinder");
+		assert(ctx.map && "AiMonster::walk_toward: called without a map");
 		assert(
 			ctx.tileConfig &&
-			"move_or_attack: a monster hunted with no tile configuration");
+			"walk_toward: a monster walked with no tile configuration");
+		assert(
+			owner.position != goal &&
+			"walk_toward: the monster already stands on its goal");
+
 		const Pathfinding::Mobility mobility =
 			Pathfinding::mobility_of(owner, *ctx.tileConfig);
 
-		// The cost map ignores creatures, so it says whether terrain allows any
-		// way at all.
-		const std::optional<int> holdingCost = ctx.pathfinder->cost_to(
-			target.position,
-			owner.position,
-			mobility,
-			ctx);
-		if (!holdingCost)
+		// The route goes round the creatures standing now. Each step shortens
+		// it while they stand still, so a crowd cannot hold the walker pacing
+		// between equal tiles.
+		const std::vector<Vector2D> route =
+			ctx.pathfinder->find_route(owner.position, goal, mobility, ctx);
+		if (route.size() >= 2)
 		{
-			close_in_without_a_route(owner, target.position, mobility, ctx);
-			return;
+			// A shut door on the way is opened this turn and walked through the
+			// next.
+			return Pathfinding::step(owner, route[1], ctx);
 		}
 
-		// The route goes round the creatures standing now. Each step shortens
-		// it while they stand still, so a crowd cannot hold the hunter pacing
-		// between equal tiles.
-		const std::vector<Vector2D> route = ctx.pathfinder->find_route(
-			owner.position,
-			target.position,
-			mobility,
-			ctx);
-		std::optional<Vector2D> nextStep = route.size() >= 2 ?
-			std::optional<Vector2D>{ route[1] } :
-			std::nullopt;
+		// The cost map ignores creatures, so it says whether terrain allows any
+		// way at all.
+		const std::optional<int> holdingCost =
+			ctx.pathfinder->cost_to(goal, owner.position, mobility, ctx);
+		if (!holdingCost)
+		{
+			return close_in_without_a_route(owner, goal, mobility, ctx);
+		}
 
 		// The crowd has closed every way: come up behind it, downhill only, so
 		// each step is strictly nearer and none can be undone by the next.
-		if (!nextStep)
+		std::optional<Vector2D> nextStep{};
+		int bestCost = *holdingCost;
+		for (const Vector2D& delta : NEIGHBORS)
 		{
-			int bestCost = *holdingCost;
-			for (const Vector2D& delta : NEIGHBORS)
+			const Vector2D candidate = owner.position + delta;
+			const std::optional<int> candidateCost =
+				ctx.pathfinder->cost_to(goal, candidate, mobility, ctx);
+			if (candidateCost && *candidateCost < bestCost &&
+				ctx.map->get_actor(candidate, ctx) == nullptr)
 			{
-				const Vector2D candidate = owner.position + delta;
-				const std::optional<int> candidateCost =
-					ctx.pathfinder
-						->cost_to(target.position, candidate, mobility, ctx);
-				if (candidateCost && *candidateCost < bestCost &&
-					ctx.map->get_actor(candidate, ctx) == nullptr)
-				{
-					bestCost = *candidateCost;
-					nextStep = candidate;
-				}
+				bestCost = *candidateCost;
+				nextStep = candidate;
 			}
 		}
-
 		if (!nextStep)
 		{
-			return;
+			return Pathfinding::StepResult::REFUSED;
 		}
-
-		// A shut door on the way is opened this turn and walked through the
-		// next.
-		Pathfinding::step(owner, *nextStep, ctx);
+		return Pathfinding::step(owner, *nextStep, ctx);
 	}
 
-	// Keeps the creature's awareness current for this turn.
-	void AiMonster::update_tracking(Creature& owner, const GameContext& ctx)
+	bool AiMonster::sees_player(const Creature& owner, const GameContext& ctx)
+	{
+		assert(ctx.map && "AiMonster::sees_player: called without a map");
+		assert(
+			ctx.buffSystem &&
+			"AiMonster::sees_player: called without a buffSystem");
+
+		// Reading the Sanctuary record costs no save: a save is owed only to an
+		// opponent already swinging (PHB page 436).
+		return ctx.map->is_in_fov(owner.position) &&
+			!ctx.player()->is_invisible() &&
+			!ctx.buffSystem->ignores_warded_creature(owner, *ctx.player());
+	}
+
+	void AiMonster::remember_player(Creature& owner, const GameContext& ctx)
 	{
 		owner.update_awareness(ctx);
+
+		if (sees_player(owner, ctx))
+		{
+			lastSeenAt = ctx.player()->position;
+			searchEndTime.reset();
+			wanderGoal.reset();
+		}
+		// "Loses track of and totally ignores the warded creature."
+		else if (ctx.buffSystem->ignores_warded_creature(owner, *ctx.player()))
+		{
+			forget_player();
+		}
 	}
 
-	// One creature's turn, chosen from three behaviours: flee, hunt, or drift.
-	// A creature that perceives the player first casts, if a spell it holds
-	// reaches (MonsterSpellcasting).
-	//
-	// Flee outranks everything, so a routed creature is never held up behind
-	// the wander dice. Hunting needs all three of awareness, a player who is
-	// not invisible, and no failed save against Sanctuary; losing any one of
-	// them drops the turn to the dice.
-	//
-	// Awareness is memory of sight: update_awareness books AWARENESS_ROUNDS
-	// whenever the creature stands in the player's field of view. The second
-	// branch is therefore the out-of-sight case, and it still paths at the
-	// player's exact position on a d6 of 1, with no line of sight tested.
-	//
-	// The nested dice resolved, so no reader has to work them out again:
-	//
-	//   unseen, inside 15 tiles    hunt 1/6     drift 1/12    hold 3/4
-	//   no quarry at all           hunt never   drift 1/20    hold 19/20
-	//
-	// That 1/6 compounds. An unseen creature has closed in at least once with
-	// probability 0.42 after three turns, 0.60 after five, and 0.84 after ten.
-	//
-	// Example, a goblin around a corner at (10,2) with the player at (4,5),
-	// outside the player's field of view and with its awareness expired:
-	//
-	//   in_player_fov=0 is_aware=0 distance=6
-	//   d6=1        -> pos=(9,2)  distance=5
-	//   // paths at a player it cannot see
-	//   d6=2,d10=1  -> pos=(9,2)  distance=5
-	//   // drifts, direction straight off the dice
-	//   d6=2,d10=2  -> pos=(10,2) distance=6    // stands still
-	//
-	// Both moving branches reach (9,2) because that dead end offers one legal
-	// step. The first picks it off the cost map and the second off a die.
+	void AiMonster::forget_player()
+	{
+		lastSeenAt.reset();
+		searchEndTime.reset();
+	}
+
+	void AiMonster::act_unseeing(Creature& owner, GameContext& ctx)
+	{
+		assert(
+			ctx.gameState && "AiMonster::act_unseeing: called without a clock");
+
+		if (searchEndTime && ctx.gameState->get_time() >= *searchEndTime)
+		{
+			forget_player();
+		}
+
+		if (lastSeenAt)
+		{
+			search(owner, ctx);
+		}
+		else if (owner.is_newcomer())
+		{
+			walk_between_rooms(owner, ctx);
+		}
+		else
+		{
+			drift(owner, ctx);
+		}
+	}
+
+	// One turn of looking for the player: a step toward the square they were
+	// last seen on, or, once there or able to come no nearer, a random one.
+	void AiMonster::search(Creature& owner, GameContext& ctx)
+	{
+		assert(lastSeenAt && "AiMonster::search: nobody to look for");
+
+		if (!searchEndTime)
+		{
+			if (owner.position != *lastSeenAt &&
+				walk_toward(owner, *lastSeenAt, ctx) !=
+					Pathfinding::StepResult::REFUSED)
+			{
+				return;
+			}
+			searchEndTime =
+				expiry_time(ctx.gameState->get_time(), SEARCH_ROUNDS);
+		}
+		random_wander(owner, ctx);
+	}
+
+	// One turn of a newcomer's walk. The room is kept until it is reached or
+	// the way to it closes; with no room it can walk to, it drifts.
+	void AiMonster::walk_between_rooms(Creature& owner, GameContext& ctx)
+	{
+		if (!wanderGoal || owner.position == *wanderGoal)
+		{
+			wanderGoal = choose_room_to_visit(owner, ctx);
+		}
+		if (!wanderGoal)
+		{
+			drift(owner, ctx);
+			return;
+		}
+		if (walk_toward(owner, *wanderGoal, ctx) ==
+			Pathfinding::StepResult::REFUSED)
+		{
+			wanderGoal.reset();
+		}
+	}
+
+	// One creature's turn: flee, hunt what it sees, or act on what it
+	// remembers. Flee outranks the rest. A creature that sees the player first
+	// casts, if a spell it holds reaches (MonsterSpellcasting).
 	void AiMonster::decide_action(Creature& owner, GameContext& ctx)
 	{
-		assert(ctx.dice && "AiMonster::decide_action: called without dice");
-
-		// Routed creatures run before any die is read.
 		if (owner.has_state(ActorState::IS_FLEEING))
 		{
 			flee(owner, ctx);
 			return;
 		}
 
-		// Chebyshev tiles. Only the second branch reads it.
-		int distanceToPlayer = owner.get_tile_distance(ctx.player()->position);
-
-		// A failed save against Sanctuary means this creature ignores the
-		// warded player (PHB page 436). Reading the record costs no save: a
-		// save is owed only to an opponent already swinging.
-		const bool hasLostTrackOfPlayer =
-			ctx.buffSystem->ignores_warded_creature(owner, *ctx.player());
-
-		// Perceived: cast if a spell reaches, otherwise hunt, with no die in
-		// the way.
-		if (owner.is_aware(ctx.gameState->get_time()) &&
-			!ctx.player()->is_invisible() && !hasLostTrackOfPlayer)
+		if (!sees_player(owner, ctx))
 		{
-			if (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==
-				MonsterCast::NOTHING_CAST)
-			{
-				move_or_attack(owner, *ctx.player(), ctx);
-			}
+			act_unseeing(owner, ctx);
+			return;
 		}
-		// Unperceived and inside 15 tiles: 1/6 of turns hunt anyway, aimed at
-		// the player's exact position, through walls and around corners alike.
-		else if (
-			distanceToPlayer <= 15 && !ctx.player()->is_invisible() &&
-			!hasLostTrackOfPlayer)
+
+		if (MonsterSpellcasting::try_cast_at(owner, *ctx.player(), ctx) ==
+			MonsterCast::NOTHING_CAST)
 		{
-			if (ctx.dice->d6() == 1)
-			{
-				move_or_attack(owner, *ctx.player(), ctx);
-			}
-			// The d6 missed: a tenth of the remainder drifts, which is 1/12 of
-			// all turns, and the other 3/4 hold position.
-			else if (ctx.dice->d10() == 1)
-			{
-				random_wander(owner, ctx);
-			}
-		}
-		// No quarry at all, whether too far, hidden, or warded away: drift on
-		// 1/20, and hold position on the other 19/20.
-		else if (ctx.dice->d20() == 1)
-		{
-			random_wander(owner, ctx);
+			move_or_attack(owner, *ctx.player(), ctx);
 		}
 	}
 
 	void AiMonster::update(Creature& owner, GameContext& ctx)
 	{
-		update_tracking(owner, ctx);
+		remember_player(owner, ctx);
 		decide_action(owner, ctx);
 	}
 
-	void AiMonster::load([[maybe_unused]] const nlohmann::json& source) {}
+	void AiMonster::save_square(
+		nlohmann::json& output,
+		const std::string& key,
+		const std::optional<Vector2D>& square)
+	{
+		if (square)
+		{
+			output[key] = { { "x", square->x }, { "y", square->y } };
+		}
+	}
+
+	std::optional<Vector2D> AiMonster::load_square(
+		const nlohmann::json& source,
+		const std::string& key)
+	{
+		if (!source.contains(key))
+		{
+			return std::nullopt;
+		}
+		const nlohmann::json& square = source.at(key);
+		return Vector2D{
+			square.at("x").get<int>(),
+			square.at("y").get<int>(),
+		};
+	}
+
+	void AiMonster::load(const nlohmann::json& source)
+	{
+		lastSeenAt = load_square(source, "lastSeenAt");
+		wanderGoal = load_square(source, "wanderGoal");
+		searchEndTime.reset();
+		if (source.contains("searchEndTime"))
+		{
+			searchEndTime = source.at("searchEndTime").get<int>();
+		}
+	}
 
 	void AiMonster::save(nlohmann::json& output) const
 	{
 		output["type"] = encode_ai_type(get_ai_type());
+
+		// What it is not doing is left out of the record.
+		save_square(output, "lastSeenAt", lastSeenAt);
+		save_square(output, "wanderGoal", wanderGoal);
+		if (searchEndTime)
+		{
+			output["searchEndTime"] = *searchEndTime;
+		}
 	}
 
 	// file: AiMonster.cpp

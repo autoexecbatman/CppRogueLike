@@ -15,19 +15,19 @@
   "mutations": [
     {
       "file": "src/AiSpider.cpp",
-      "original": "\t\t\t\t\tambushSprung = true;\n\t\t\t\t}",
-      "mutated": "\t\t\t\t\tambushSprung = true;\n\t\t\t\t\tif (distanceToPlayer <= 1)\n\t\t\t\t\t{\n\t\t\t\t\t\towner.attacker->attack(*ctx.player(), AttackKind::MELEE, ctx);\n\t\t\t\t\t}\n\t\t\t\t}",
+      "original": "\t\t\t\tambushSprung = true;\n\t\t\t}\n",
+      "mutated": "\t\t\t\tambushSprung = true;\n\t\t\t\tif (distanceToPlayer <= 1)\n\t\t\t\t{\n\t\t\t\t\towner.attacker->attack(*ctx.player(), AttackKind::MELEE, ctx);\n\t\t\t\t}\n\t\t\t}\n",
       "catches": "a second strike on discovery"
     },
     {
       "file": "src/AiSpider.cpp",
-      "original": "\t\t\t\t\tambushSprung = true;\n\t\t\t\t}",
-      "mutated": "\t\t\t\t\tambushSprung = true;\n\t\t\t\t\treturn;\n\t\t\t\t}",
+      "original": "\t\t\t\tambushSprung = true;\n\t\t\t}\n",
+      "mutated": "\t\t\t\tambushSprung = true;\n\t\t\t\treturn;\n\t\t\t}\n",
       "catches": "an ambush that announces itself and never bites"
     },
     {
       "file": "src/AiSpider.cpp",
-      "original": "&&\n\t\t\t\t!ctx.buffSystem\n\t\t\t\t\t->is_turned_away_by_sanctuary(owner, *ctx.player(), ctx)",
+      "original": " &&\n\t\t\t!ctx.buffSystem\n\t\t\t\t->is_turned_away_by_sanctuary(owner, *ctx.player(), ctx)",
       "mutated": "",
       "catches": "a surprise round against a player the spider ignores"
     },
