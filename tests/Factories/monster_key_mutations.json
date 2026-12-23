@@ -1,0 +1,89 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MonsterCreatorTest.*:CreatureRecordSaveTest.*:DungeonConnectivityTest.*:MonsterSpawnTableTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/MonsterCreator.cpp",
+      "original": "\t\tcreature->set_monster_key(std::string{ key });\n",
+      "mutated": "",
+      "catches": "a monster built by key forgetting which record it came from"
+    },
+    {
+      "file": "src/MonsterCreator.cpp",
+      "original": "return create(pos, MonsterRegistry::key_of(id), ctx);",
+      "mutated": "return create(pos, \"goblin\", ctx);",
+      "catches": "every standard monster built by id coming out a goblin"
+    },
+    {
+      "file": "src/MonsterCreator.cpp",
+      "original": "\t\tcreature->set_natural_attack(params.naturalAttack);\n",
+      "mutated": "\t\tcreature->set_natural_attack(params.naturalAttack);\n\t\tcreature->set_monster_key(params.name);\n",
+      "catches": "a monster built from bare params claiming a record by its shown name"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tnlohmann::json(*monsterKey) :\n",
+      "mutated": "\t\t\tnlohmann::json(actorData.name) :\n",
+      "catches": "the shown name saved as the key, so a disguised mimic names no record"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tmonsterKey.reset();\n",
+      "mutated": "",
+      "catches": "a key left over from the creature loaded into"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tmonsterKey = keyRecord.get<std::string>();\n",
+      "mutated": "",
+      "catches": "the saved key read and dropped"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "const nlohmann::json& keyRecord = source.at(\"monsterKey\");",
+      "mutated": "const nlohmann::json keyRecord = source.value(\"monsterKey\", nlohmann::json(nullptr));",
+      "catches": "a damaged save without the key loaded as a creature of no record"
+    },
+    {
+      "file": "src/EncounterPlanner.cpp",
+      "original": "MonsterCreator::create(*pos, key, ctx)",
+      "mutated": "MonsterCreator::create_from_params(\n\t*pos,\n\tctx.monsterRegistry->get_params(key),\n\tctx)",
+      "catches": "a room's encounter built around the one way in, so its monsters name no record"
+    },
+    {
+      "file": "src/MonsterFactory.cpp",
+      "original": "MonsterCreator::create(pos, key, ctx)",
+      "mutated": "MonsterCreator::create_from_params(\n\tpos,\n\tctx.monsterRegistry->get_params(key),\n\tctx)",
+      "catches": "an editor's monster spawned without its record"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "MonsterCreator::create(best->spawnPos, \"dungeon_jailer\", ctx)",
+      "mutated": "MonsterCreator::create(best->spawnPos, \"goblin\", ctx)",
+      "catches": "the vault's key carried by a goblin instead of the jailer"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "MonsterCreator::create(*wardenPos, \"dungeon_warden\", ctx)",
+      "mutated": "MonsterCreator::create(*wardenPos, \"goblin\", ctx)",
+      "catches": "a goblin guarding the vault under the warden's name"
+    },
+    {
+      "file": "src/TreasureRoom.cpp",
+      "original": "\t\t\t\twarden->actorData.name = wardenName;\n",
+      "mutated": "",
+      "catches": "the warden left without a name of its own"
+    }
+  ]
+}

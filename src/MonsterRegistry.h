@@ -226,6 +226,13 @@ namespace CppRL
 		[[nodiscard]] const std::unordered_map<MonsterId, MonsterParams>&
 		get_standard_monsters() const;
 
+		// The key a standard monster's record is stored under.
+		//
+		// Example:
+		//   MonsterRegistry::key_of(MonsterId::SPIDER_WEAVER);
+		//   // -> "spider_weaver"
+		[[nodiscard]] static std::string_view key_of(MonsterId id);
+
 		// A standard monster's tile; no tile for one never loaded.
 		[[nodiscard]] TileRef get_tile(MonsterId id) const;
 

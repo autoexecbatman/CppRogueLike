@@ -16,6 +16,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "src/Creature.h"
@@ -64,6 +65,42 @@ namespace CppRL
 			}
 			return {};
 		}
+
+		// The one monster a spawn makes when every record but survivor's is
+		// silenced, or null when it makes none or several. The roll is 1.
+		//
+		// Example:
+		//   spawn_with_only("wolf", mock)->actorData.name;   // -> "wolf"
+		std::unique_ptr<Creature> spawn_with_only(
+			std::string_view survivor,
+			MockGameContext& mock)
+		{
+			GameContext ctx = mock.to_game_context();
+			std::vector<std::unique_ptr<Creature>> creatures{};
+			ctx.creatures = &creatures;
+			for (const std::string& key : mock.monsterRegistry.get_all_keys())
+			{
+				if (key != survivor)
+				{
+					MonsterParams silenced =
+						mock.monsterRegistry.get_params(key);
+					silenced.baseWeight = 0;
+					mock.monsterRegistry.set_params(key, silenced);
+				}
+			}
+			mock.dice.set_next_roll(1);
+
+			MonsterFactory::spawn_random_monster(
+				Vector2D{ 1, 1 },
+				DUNGEON_LEVEL,
+				ctx);
+
+			if (creatures.size() != 1)
+			{
+				return nullptr;
+			}
+			return std::move(creatures.front());
+		}
 	} // namespace
 
 	// Silencing a monster in the registry takes it out of the very next
@@ -108,42 +145,39 @@ namespace CppRL
 			"Registry Beast"));
 	}
 
-	// A spawn draws from the registry in the ctx it is given. Two contexts,
-	// each with every monster but one silenced, and a roll of 1 in each: the
-	// first spawns its wolf and the second its bat - neither carries anything,
-	// so neither needs item data.
-	TEST(MonsterSpawnTableTest, ASpawnDrawsFromTheRegistryInCtx)
+	// Standard and custom monsters reach play by separate entries in the table,
+	// and each names its record.
+	TEST(MonsterSpawnTableTest, ASpawnNamesItsRecord)
 	{
-		auto spawn_with_only = [](std::string_view survivor)
+		for (const std::string_view survivor : { "wolf", "registry_beast" })
 		{
 			MockGameContext mock{};
-			GameContext ctx = mock.to_game_context();
-			std::vector<std::unique_ptr<Creature>> creatures{};
-			ctx.creatures = &creatures;
-			for (const std::string& key : mock.monsterRegistry.get_all_keys())
-			{
-				if (key == survivor)
-				{
-					continue;
-				}
-				MonsterParams silenced = mock.monsterRegistry.get_params(key);
-				silenced.baseWeight = 0;
-				mock.monsterRegistry.set_params(key, silenced);
-			}
-			mock.dice.set_next_roll(1);
+			MonsterParams beast = mock.monsterRegistry.get_params("wolf");
+			beast.name = "Registry Beast";
+			[[maybe_unused]] const std::string added =
+				mock.monsterRegistry.add_custom(std::move(beast));
 
-			MonsterFactory::spawn_random_monster(
-				Vector2D{ 1, 1 },
-				DUNGEON_LEVEL,
-				ctx);
+			const auto spawned = spawn_with_only(survivor, mock);
 
-			return creatures.size() == 1 ?
-				creatures.front()->actorData.name :
-				std::string{ "spawned nothing, or more than one" };
-		};
+			ASSERT_NE(spawned, nullptr) << survivor;
+			EXPECT_EQ(spawned->get_monster_key(), survivor);
+		}
+	}
 
-		EXPECT_EQ(spawn_with_only("wolf"), "wolf");
-		EXPECT_EQ(spawn_with_only("bat"), "bat");
+	// A spawn draws from the registry in the ctx it is given: one context has
+	// only its wolf left to draw, the next only its bat. Neither carries
+	// anything, so neither needs item data.
+	TEST(MonsterSpawnTableTest, ASpawnDrawsFromTheRegistryInCtx)
+	{
+		for (const std::string_view survivor : { "wolf", "bat" })
+		{
+			MockGameContext mock{};
+
+			const auto spawned = spawn_with_only(survivor, mock);
+
+			ASSERT_NE(spawned, nullptr) << survivor;
+			EXPECT_EQ(spawned->actorData.name, survivor);
+		}
 	}
 
 } // namespace CppRL

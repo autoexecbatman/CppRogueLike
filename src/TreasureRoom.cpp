@@ -23,7 +23,6 @@
 #include "Map.h"
 #include "MessageSystem.h"
 #include "MonsterCreator.h"
-#include "MonsterRegistry.h"
 #include "RandomDice.h"
 #include "Stairs.h"
 #include "TileType.h"
@@ -185,9 +184,6 @@ namespace CppRL
 		assert(
 			ctx.creatureManager &&
 			"TreasureRoom::setup_guard: called without a creatureManager");
-		assert(
-			ctx.monsterRegistry &&
-			"TreasureRoom::setup_guard: called without a monsterRegistry");
 		assert(ctx.map && "TreasureRoom::setup_guard called without a map");
 		assert(
 			ctx.contentRegistry &&
@@ -375,10 +371,8 @@ namespace CppRL
 				*ctx.map) &&
 			"TreasureRoom::setup_guard: reachability filter passed but assert disagrees");
 
-		auto jailer = MonsterCreator::create_from_params(
-			best->spawnPos,
-			ctx.monsterRegistry->get_params("dungeon_jailer"),
-			ctx);
+		auto jailer =
+			MonsterCreator::create(best->spawnPos, "dungeon_jailer", ctx);
 
 		auto key = ItemCreator::create("dungeon_key", best->spawnPos, ctx);
 		[[maybe_unused]] const auto giveKeyToJailerResult =
@@ -403,9 +397,6 @@ namespace CppRL
 		assert(
 			ctx.creatureManager &&
 			"TreasureRoom::create: called without a creatureManager");
-		assert(
-			ctx.monsterRegistry &&
-			"TreasureRoom::create: called without a monsterRegistry");
 		assert(ctx.map && "TreasureRoom::create called without a map");
 		assert(
 			ctx.levelManager &&
@@ -461,16 +452,12 @@ namespace CppRL
 			}
 			if (wardenPos)
 			{
-				MonsterParams wardenParams =
-					ctx.monsterRegistry->get_params("dungeon_warden");
-				wardenParams.name =
+				const std::string wardenName =
 					DungeonNames::generate_warden_name(generationRng);
-				ctx.creatureManager->add_creature(
-					MonsterCreator::create_from_params(
-						*wardenPos,
-						wardenParams,
-						ctx),
-					ctx);
+				auto warden =
+					MonsterCreator::create(*wardenPos, "dungeon_warden", ctx);
+				warden->actorData.name = wardenName;
+				ctx.creatureManager->add_creature(std::move(warden), ctx);
 			}
 		}
 

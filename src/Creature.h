@@ -152,6 +152,10 @@ namespace CppRL
 		// authored for it.
 		std::vector<EquipmentSlot> bodyPlan{};
 
+		// The key of the monster record this creature was built from, or
+		// nothing for the player and any creature built without one.
+		std::optional<std::string> monsterKey{};
+
 		// Combat class and hit die (set by class selection or monster registry)
 		CreatureClass creatureClass{ CreatureClass::MONSTER };
 		int hitDie{ 8 };
@@ -804,6 +808,22 @@ namespace CppRL
 		[[nodiscard]] bool is_newcomer() const noexcept { return newcomer; }
 
 		void set_newcomer(bool value) noexcept { newcomer = value; }
+
+		// The key of the monster record this creature was built from. Its name
+		// is no substitute: a mimic goes by its disguise and a warden by a name
+		// of its own.
+		//
+		// Example, a warden the vault named Malgrath the Cruel:
+		//   warden.get_monster_key();   // -> "dungeon_warden"
+		//   player.get_monster_key();   // -> nullopt
+		[[nodiscard]] const std::optional<std::string>& get_monster_key()
+			const noexcept
+		{
+			return monsterKey;
+		}
+
+		// Called once, by MonsterCreator, when it builds from a record.
+		void set_monster_key(std::string key) { monsterKey = std::move(key); }
 
 		// Whether this creature lies asleep or held, so that it cannot act and
 		// no attack on it misses.

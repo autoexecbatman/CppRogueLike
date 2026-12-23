@@ -3,6 +3,8 @@
 #include <format>
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <utility>
 
 #include "Actor.h"
@@ -172,17 +174,25 @@ namespace CppRL
 
 	std::unique_ptr<Creature> MonsterCreator::create(
 		Vector2D pos,
-		MonsterId id,
+		std::string_view key,
 		GameContext& ctx)
 	{
 		assert(
 			ctx.monsterRegistry &&
 			"MonsterCreator::create: called without a monsterRegistry");
 
-		return create_from_params(
-			pos,
-			ctx.monsterRegistry->get_standard_monsters().at(id),
-			ctx);
+		auto creature =
+			create_from_params(pos, ctx.monsterRegistry->get_params(key), ctx);
+		creature->set_monster_key(std::string{ key });
+		return creature;
+	}
+
+	std::unique_ptr<Creature> MonsterCreator::create(
+		Vector2D pos,
+		MonsterId id,
+		GameContext& ctx)
+	{
+		return create(pos, MonsterRegistry::key_of(id), ctx);
 	}
 
 	// end of file: MonsterCreator.cpp

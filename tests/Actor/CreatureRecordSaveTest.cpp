@@ -1,8 +1,9 @@
 // file: CreatureRecordSaveTest.cpp
-// A creature keeps across a save what its monster record gave it: its attitude, whether
-// the player may swap places with it, its morale, its corpse's weight, its body plan, and
-// what it holds in each slot. Each test sets a value the member does not start with,
-// because a field the save dropped reads back as the member's default, and a default
+// A creature keeps across a save what its monster record gave it: its
+// attitude, whether the player may swap places with it, its morale, its
+// corpse's weight, its body plan, what it holds in each slot, and which record
+// it came from. Each test sets a value the member does not start with, because
+// a field the save dropped reads back as the member's default, and a default
 // cannot show that it was lost.
 //
 // Run it:
@@ -13,6 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include <nlohmann/json.hpp>
@@ -184,6 +186,43 @@ namespace CppRL
 		ASSERT_EQ(mimic->get_morale(), 16);
 
 		EXPECT_EQ(saved_and_loaded(*mimic)->get_morale(), 16);
+	}
+
+	// A mimic goes by its disguise, so only the key says what it is.
+	TEST_F(CreatureRecordSaveTest, AMonsterStillNamesItsRecordAfterASave)
+	{
+		for (int roll = 0; roll < SCRIPTED_ROLLS; ++roll)
+		{
+			mock.dice.set_next_roll(RandomDice::HIGHEST);
+		}
+		std::unique_ptr<Creature> mimic =
+			MonsterCreator::create(Vector2D{ 0, 0 }, "mimic", ctx);
+		ASSERT_NE(mimic->actorData.name, "mimic");
+
+		EXPECT_EQ(saved_and_loaded(*mimic)->get_monster_key(), "mimic");
+	}
+
+	// Loaded over a creature that had one, so a key left behind would show.
+	TEST_F(CreatureRecordSaveTest, ACreatureOfNoRecordLoadsAsOne)
+	{
+		nlohmann::json record;
+		blank()->save(record);
+		std::unique_ptr<Creature> loaded = blank();
+		loaded->set_monster_key("goblin");
+
+		loaded->load(record);
+
+		EXPECT_EQ(loaded->get_monster_key(), std::nullopt);
+	}
+
+	// Always written, so a save without it is damaged.
+	TEST_F(CreatureRecordSaveTest, ASaveSilentAboutTheRecordIsRefused)
+	{
+		nlohmann::json record;
+		blank()->save(record);
+		record.erase("monsterKey");
+
+		EXPECT_THROW(blank()->load(record), nlohmann::json::out_of_range);
 	}
 
 	// The player is saved through the same members. hands_only differs from the

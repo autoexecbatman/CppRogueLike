@@ -720,6 +720,11 @@ namespace CppRL
 		return standardMonsters;
 	}
 
+	std::string_view MonsterRegistry::key_of(MonsterId id)
+	{
+		return monster_key(id);
+	}
+
 	TileRef MonsterRegistry::get_tile(MonsterId id) const
 	{
 		if (standardMonsters.contains(id))

@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <optional>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 #include "src/Creature.h"
 #include "src/EquipmentSlot.h"
@@ -8,6 +12,7 @@
 #include "src/MonsterCreator.h"
 #include "src/MonsterHitDice.h"
 #include "src/MonsterRegistry.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -88,6 +93,55 @@ namespace CppRL
 						ctx))
 				<< key;
 		}
+	}
+
+	// Every record, the editor's own among them, is named by what it builds.
+	TEST_F(MonsterCreatorTest, AMonsterBuiltByKeyRemembersItsRecord)
+	{
+		const std::string added = mock.monsterRegistry.add_custom(
+			MonsterParams{ mock.monsterRegistry.get_params("wolf") });
+
+		const std::vector<std::string> keys =
+			mock.monsterRegistry.get_all_keys();
+		ASSERT_TRUE(std::ranges::contains(keys, added));
+		for (const std::string& key : keys)
+		{
+			EXPECT_EQ(
+				MonsterCreator::create(Vector2D{ 0, 0 }, key, ctx)
+					->get_monster_key(),
+				key);
+		}
+	}
+
+	// The weaver's id, key and shown name all differ.
+	TEST_F(MonsterCreatorTest, AMonsterBuiltByIdRemembersItsRecord)
+	{
+		const auto weaver = MonsterCreator::create(
+			Vector2D{ 0, 0 },
+			MonsterId::SPIDER_WEAVER,
+			ctx);
+
+		EXPECT_EQ(weaver->get_monster_key(), "spider_weaver");
+		EXPECT_NE(weaver->actorData.name, "spider_weaver");
+	}
+
+	TEST_F(MonsterCreatorTest, AKeyWithNoRecordIsRefused)
+	{
+		EXPECT_THROW(
+			[[maybe_unused]] const auto refused =
+				MonsterCreator::create(Vector2D{ 0, 0 }, "oger", ctx),
+			std::out_of_range);
+	}
+
+	// Changed params may match no record, so nothing is claimed for them.
+	TEST_F(MonsterCreatorTest, AMonsterBuiltFromBareParamsNamesNoRecord)
+	{
+		const auto goblin = MonsterCreator::create_from_params(
+			Vector2D{ 0, 0 },
+			mock.monsterRegistry.get_params("goblin"),
+			ctx);
+
+		EXPECT_EQ(goblin->get_monster_key(), std::nullopt);
 	}
 
 } // namespace CppRL

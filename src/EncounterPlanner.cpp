@@ -221,10 +221,7 @@ namespace CppRL
 				break; // no more walkable positions
 			}
 			ctx.creatureManager->add_creature(
-				MonsterCreator::create_from_params(
-					*pos,
-					ctx.monsterRegistry->get_params(key),
-					ctx),
+				MonsterCreator::create(*pos, key, ctx),
 				ctx);
 		}
 	}

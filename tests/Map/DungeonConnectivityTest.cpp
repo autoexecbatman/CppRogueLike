@@ -50,6 +50,7 @@
 #include "src/Item.h"
 #include "src/LevelManager.h"
 #include "src/Map.h"
+#include "src/MonsterRegistry.h"
 #include "src/Palette.h"
 #include "src/Pathfinding.h"
 #include "src/Paths.h"
@@ -392,6 +393,46 @@ namespace CppRL
 			ASSERT_TRUE(map.has_wall_border())
 				<< "seed " << seed << " carved into the map's edge";
 		}
+	}
+
+	// Every spawn on a new level names its record: the rooms' encounters, a
+	// jailer, and a warden, whose own name says nothing of the record.
+	TEST_F(DungeonConnectivityTest, EveryMonsterOnALevelNamesItsRecord)
+	{
+		int monsters = 0;
+		int jailers = 0;
+		int wardens = 0;
+		for (const unsigned int seed : std::views::iota(1u, DUNGEONS + 1))
+		{
+			Map map{ MAP_WIDTH, MAP_HEIGHT };
+			generate_into(map, seed);
+
+			for (const auto& creature : creatures)
+			{
+				assert(creature && "a level holds a null creature");
+				const auto& key = creature->get_monster_key();
+				ASSERT_TRUE(key.has_value())
+					<< "seed " << seed << ": " << creature->actorData.name
+					<< " names no record";
+				EXPECT_EQ(
+					creature->get_corpse_name(),
+					mock.monsterRegistry.get_params(*key).corpseName);
+				++monsters;
+				jailers += *key == "dungeon_jailer" ? 1 : 0;
+				if (*key == "dungeon_warden")
+				{
+					++wardens;
+					EXPECT_NE(
+						creature->actorData.name,
+						mock.monsterRegistry.get_params(*key).name)
+						<< "the warden went without a name of its own";
+				}
+			}
+		}
+
+		EXPECT_GT(monsters, 0);
+		EXPECT_GT(jailers, 0);
+		EXPECT_GT(wardens, 0);
 	}
 
 	// One floor tile on each edge in turn, so a check that skips a side is

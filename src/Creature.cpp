@@ -344,6 +344,13 @@ namespace CppRL
 				lifespanRecord.at("magicalYears").get<int>(),
 			};
 		}
+		// Null for a creature built from no monster record.
+		const nlohmann::json& keyRecord = source.at("monsterKey");
+		monsterKey.reset();
+		if (!keyRecord.is_null())
+		{
+			monsterKey = keyRecord.get<std::string>();
+		}
 		spellcasting = parse_spellcasting(source.at("spellcasting"));
 		nextActionTime = source.at("nextActionTime").get<int>();
 		damageResistance = source.at("dr").get<int>();
@@ -523,6 +530,9 @@ namespace CppRL
 				{ "yearsLived", lifespan->yearsLived },
 				{ "magicalYears", lifespan->magicalYears },
 			} :
+			nlohmann::json(nullptr);
+		output["monsterKey"] = monsterKey.has_value() ?
+			nlohmann::json(*monsterKey) :
 			nlohmann::json(nullptr);
 		output["spellcasting"] = encode_spellcasting(spellcasting);
 		output["nextActionTime"] = nextActionTime;

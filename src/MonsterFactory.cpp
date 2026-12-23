@@ -96,15 +96,9 @@ namespace CppRL
 							assert(
 								ctx.creatureManager &&
 								"spawn_table createFunc[key]: called without a creatureManager");
-							assert(
-								ctx.monsterRegistry &&
-								"spawn_table createFunc[key]: called without a monsterRegistry");
 
 							ctx.creatureManager->add_creature(
-								MonsterCreator::create_from_params(
-									pos,
-									ctx.monsterRegistry->get_params(key),
-									ctx),
+								MonsterCreator::create(pos, key, ctx),
 								ctx);
 						},
 					});
