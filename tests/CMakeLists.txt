@@ -80,6 +80,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/ItemSpawnTableTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterSpawnTableTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/BuffStateTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/NewcomerPaceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InvisibilitySpellTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/AdventurerLayerTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/BestiarySheetTest.cpp

@@ -772,9 +772,10 @@ namespace CppRL
 			// looks, whatever moved him.
 			ctx.player_concrete().leave_shadows_if_moved(ctx);
 			ctx.creatureManager->update_creatures(*ctx.creatures, ctx);
-			ctx.creatureManager->spawn_creatures(ctx);
 
+			const int roundsBefore = ctx.gameState->get_rounds_run();
 			apply_round_upkeep(ctx);
+			ctx.creatureManager->check_for_newcomers(roundsBefore, ctx);
 
 			ctx.gameState->set_game_status(GameStatus::IDLE);
 		}

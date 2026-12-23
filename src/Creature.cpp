@@ -293,6 +293,7 @@ namespace CppRL
 		awareUntilTime = source.at("awareUntilTime").get<int>();
 		attitude = parse_attitude(source.at("attitude").get<std::string>());
 		displaceable = source.at("displaceable").get<bool>();
+		newcomer = source.at("newcomer").get<bool>();
 		morale = source.at("morale").get<int>();
 		corpseWeight = source.at("corpseWeight").get<int>();
 		corpseName = source.at("corpseName").get<std::string>();
@@ -491,6 +492,7 @@ namespace CppRL
 		output["awareUntilTime"] = awareUntilTime;
 		output["attitude"] = encode_attitude(attitude);
 		output["displaceable"] = displaceable;
+		output["newcomer"] = newcomer;
 		output["morale"] = morale;
 		output["corpseWeight"] = corpseWeight;
 		output["corpseName"] = corpseName;

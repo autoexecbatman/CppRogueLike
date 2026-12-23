@@ -3,6 +3,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace CppRL
@@ -16,17 +17,25 @@ namespace CppRL
 	struct DungeonRoom;
 	struct GameContext;
 
+	// How monsters come to a level in play, as data/content/encounters.json
+	// holds it: every roundsBetweenChecks rounds a newcomer comes on
+	// chancePercent in a hundred, while fewer than limit newcomers live. The
+	// monsters a level is built with count toward nothing here.
+	//
+	// The file's 10 and 10 are the DMG's pace for a dangerous part of a dungeon
+	// (PDF page 795): a check each turn, and an encounter on 1 in 10.
+	struct NewcomerRules
+	{
+		int roundsBetweenChecks{ 0 };
+		int chancePercent{ 0 };
+		int limit{ 0 };
+	};
+
 	// - Handles all creature lifecycle and management
 	class CreatureManager
 	{
 	private:
-		int maxCreatures{ 10 };
-		int spawnRate{ 2 };
-
-		// Helper methods
-		bool can_spawn_creature(
-			std::span<const std::unique_ptr<Creature>> creatures,
-			int max_creatures) const noexcept;
+		NewcomerRules newcomerRules{};
 
 		// A tile somewhere on the level a monster may come to, out of the
 		// player's sight and reach, or nullopt when no room has one. Each room
@@ -55,10 +64,33 @@ namespace CppRL
 		//       ctx);
 		void add_creature(std::unique_ptr<Creature> creature, GameContext& ctx);
 
-		// Brings one monster to the level every spawnRate rounds while there is
-		// room for it under maxCreatures. It never appears in the player's
-		// sight or within SpawnUtils::MIN_ARRIVAL_STEPS steps of the player.
-		void spawn_creatures(GameContext& ctx);
+		// Reads the pace of newcomers. Throws when the file will not open, a
+		// field is missing, or a value is not a whole number or could not be a
+		// pace.
+		//
+		// Example:
+		//   manager.load_newcomer_rules(Paths::ENCOUNTERS);
+		//   manager.get_newcomer_rules().limit;   // -> 10
+		void load_newcomer_rules(std::string_view path);
+
+		[[nodiscard]] const NewcomerRules& get_newcomer_rules() const noexcept
+		{
+			return newcomerRules;
+		}
+
+		// Makes the check each due round owes, for the rounds run since
+		// roundsBefore. Counted by rounds, so a player who acts twice in one
+		// draws no more monsters than a player who acts once.
+		//
+		// Example, a check every 10 rounds and 12 rounds run:
+		//   manager.check_for_newcomers(9, ctx);   // -> one check, round 10
+		//   manager.check_for_newcomers(12, ctx);  // -> none owed
+		void check_for_newcomers(int roundsBefore, GameContext& ctx);
+
+		// Brings one monster to the level, unless the limit of living newcomers
+		// is reached or no tile is fit. It never appears in the player's sight
+		// or within SpawnUtils::MIN_ARRIVAL_STEPS steps of the player.
+		void admit_newcomer(GameContext& ctx);
 
 		// Queries
 		Creature* get_actor_at_position(

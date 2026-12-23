@@ -79,7 +79,7 @@ namespace CppRL
 			for (int arrival = 0; arrival < ARRIVALS; ++arrival)
 			{
 				mock.creatures.clear();
-				mock.creature_mgr.spawn_creatures(ctx);
+				mock.creature_mgr.admit_newcomer(ctx);
 				for (const auto& creature : mock.creatures)
 				{
 					columns.push_back(creature->position.x);

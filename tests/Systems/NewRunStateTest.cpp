@@ -97,6 +97,7 @@ namespace CppRL
 			game.monsterRegistry.load(Paths::MONSTERS);
 			game.itemRegistry.load(Paths::ITEMS);
 			game.itemRegistry.load_enhanced_rules(Paths::ENHANCED_RULES);
+			game.creatureManager.load_newcomer_rules(Paths::ENCOUNTERS);
 			game.init_world();
 			game.palette.load(Paths::TILE_CONFIG);
 			game.prefabLibrary.load(Paths::PREFABS);

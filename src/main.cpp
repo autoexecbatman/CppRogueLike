@@ -84,6 +84,10 @@ int main()
 		game->monsterRegistry.load(CppRL::Paths::MONSTERS);
 		game->monsterRegistry.refuse_unknown_spells(game->spellRegistry);
 	};
+	const auto load_encounters = [&game]()
+	{
+		game->creatureManager.load_newcomer_rules(CppRL::Paths::ENCOUNTERS);
+	};
 	const auto load_items = [&game]()
 	{
 		game->itemRegistry.load(CppRL::Paths::ITEMS);
@@ -126,6 +130,7 @@ int main()
 		{ "Loading body plans", load_body_plans },
 		{ "Loading spells", load_spells },
 		{ "Loading monsters", load_monsters },
+		{ "Loading encounters", load_encounters },
 		{ "Loading items", load_items },
 		{ "Loading item tiles", load_item_tiles },
 		{ "Initializing world", init_world },

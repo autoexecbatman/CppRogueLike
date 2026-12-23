@@ -122,6 +122,8 @@ namespace CppRL
 		// whether a priest may attempt to turn this creature
 		bool undead{ false };
 		bool displaceable{ true }; // whether the player may swap places with it
+		// whether this creature came to the level after play began on it
+		bool newcomer{ false };
 		int webStuckTurns{ 0 }; // turns remaining before the web lets go
 		int webStrength{ 0 }; // strength of the web holding this creature
 		Web* trappingWeb{ nullptr }; // the web holding it, destroyed on escape
@@ -798,6 +800,12 @@ namespace CppRL
 		}
 
 		void set_displaceable(bool value) noexcept { displaceable = value; }
+
+		// Whether this creature came to the level after play began on it, which
+		// is what the limit on newcomers counts.
+		[[nodiscard]] bool is_newcomer() const noexcept { return newcomer; }
+
+		void set_newcomer(bool value) noexcept { newcomer = value; }
 
 		// Whether this creature lies asleep or held, so that it cannot act and
 		// no attack on it misses.

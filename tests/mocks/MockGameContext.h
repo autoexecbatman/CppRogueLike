@@ -151,6 +151,7 @@ namespace CppRL
 			monsterRegistry.load(Paths::MONSTERS);
 			itemRegistry.load(Paths::ITEMS);
 			itemRegistry.load_enhanced_rules(Paths::ENHANCED_RULES);
+			creature_mgr.load_newcomer_rules(Paths::ENCOUNTERS);
 
 			// Loaded as main.cpp loads it. An empty library lets generation
 			// pass in a fixture while the game aborts on its first map, and a

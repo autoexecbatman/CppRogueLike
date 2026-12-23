@@ -1,17 +1,24 @@
+#include <algorithm>
 #include <cassert>
+#include <format>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "Creature.h"
 #include "CreatureManager.h"
 #include "GameContext.h"
 #include "Map.h"
+#include "Paths.h"
 #include "RandomDice.h"
 #include "SpawnUtils.h"
-#include "TurnSchedule.h"
 #include "Vector2D.h"
 
 namespace CppRL
@@ -83,30 +90,118 @@ namespace CppRL
 			{ return creature && creature->is_dead(); });
 	}
 
-	void CreatureManager::spawn_creatures(GameContext& ctx)
+	void CreatureManager::load_newcomer_rules(std::string_view path)
+	{
+		const auto resolved = Paths::resolve(path);
+		std::ifstream file(resolved);
+		if (!file.is_open())
+		{
+			throw std::runtime_error(
+				std::format(
+					"CreatureManager::load_newcomer_rules -- cannot open '{}'",
+					resolved.string()));
+		}
+
+		const nlohmann::json root = nlohmann::json::parse(file);
+		const nlohmann::json& newcomers = root.at("newcomers");
+		const auto whole_number = [&](const char* field)
+		{
+			const nlohmann::json& value = newcomers.at(field);
+			// Read as an int, a fraction would lose its part after the point.
+			if (!value.is_number_integer())
+			{
+				throw std::runtime_error(
+					std::format(
+						"CreatureManager::load_newcomer_rules -- '{}': {} is "
+						"{}, which is not a whole number",
+						resolved.string(),
+						field,
+						value.dump()));
+			}
+			return value.get<int>();
+		};
+		const NewcomerRules read{
+			.roundsBetweenChecks = whole_number("roundsBetweenChecks"),
+			.chancePercent = whole_number("chancePercent"),
+			.limit = whole_number("limit"),
+		};
+		if (read.roundsBetweenChecks < 1 || read.chancePercent < 0 ||
+			read.chancePercent > 100 || read.limit < 0)
+		{
+			throw std::runtime_error(
+				std::format(
+					"CreatureManager::load_newcomer_rules -- '{}' is no pace: "
+					"roundsBetweenChecks {}, chancePercent {}, limit {}",
+					resolved.string(),
+					read.roundsBetweenChecks,
+					read.chancePercent,
+					read.limit));
+		}
+		newcomerRules = read;
+	}
+
+	void CreatureManager::check_for_newcomers(
+		int roundsBefore,
+		GameContext& ctx)
+	{
+		assert(
+			ctx.gameState &&
+			"CreatureManager::check_for_newcomers: called without a gameState");
+		assert(
+			ctx.dice &&
+			"CreatureManager::check_for_newcomers: called without dice");
+		assert(
+			newcomerRules.roundsBetweenChecks > 0 &&
+			"CreatureManager::check_for_newcomers: no pace was loaded");
+
+		const int checksOwed = ctx.gameState->get_rounds_run() /
+				newcomerRules.roundsBetweenChecks -
+			roundsBefore / newcomerRules.roundsBetweenChecks;
+		for (int check = 0; check < checksOwed; ++check)
+		{
+			if (ctx.dice->d100() <= newcomerRules.chancePercent)
+			{
+				admit_newcomer(ctx);
+			}
+		}
+	}
+
+	void CreatureManager::admit_newcomer(GameContext& ctx)
 	{
 		assert(
 			ctx.creatures &&
-			"CreatureManager::spawn_creatures: called without creatures");
+			"CreatureManager::admit_newcomer: called without creatures");
 		assert(
-			ctx.map &&
-			"CreatureManager::spawn_creatures: called without a map");
+			ctx.map && "CreatureManager::admit_newcomer: called without a map");
 
-		// One new monster every spawnRate rounds, read as rounds: the clock
-		// moves about a hundred units an action.
-		if (rounds_completed_at(ctx.gameState->get_time()) % spawnRate == 0)
+		const auto is_living_newcomer = [](const auto& creature)
 		{
-			if (can_spawn_creature(*ctx.creatures, maxCreatures))
-			{
-				// Nowhere fit for one is a legal outcome: the round passes
-				// without a monster.
-				const std::optional<Vector2D> spawnPos =
-					find_spawn_position(ctx);
-				if (spawnPos)
-				{
-					ctx.map->add_monster(*spawnPos, ctx);
-				}
-			}
+			assert(
+				creature &&
+				"CreatureManager::admit_newcomer: creatures holds a null entry");
+			return creature->is_newcomer() && !creature->is_dead();
+		};
+		if (std::ranges::count_if(*ctx.creatures, is_living_newcomer) >=
+			newcomerRules.limit)
+		{
+			return;
+		}
+
+		// Nowhere fit for one is a legal outcome: the check passes without a
+		// monster.
+		const std::optional<Vector2D> spawnPos = find_spawn_position(ctx);
+		if (!spawnPos)
+		{
+			return;
+		}
+
+		const size_t firstNewcomer = ctx.creatures->size();
+		ctx.map->add_monster(*spawnPos, ctx);
+		for (
+			size_t index = firstNewcomer; index < ctx.creatures->size();
+			++index)
+		{
+			ctx.creatures->at(index)->set_newcomer(true);
 		}
 	}
 
@@ -125,13 +220,6 @@ namespace CppRL
 			}
 		}
 		return nullptr;
-	}
-
-	bool CreatureManager::can_spawn_creature(
-		std::span<const std::unique_ptr<Creature>> creatures,
-		int max_creatures) const noexcept
-	{
-		return creatures.size() < static_cast<size_t>(max_creatures);
 	}
 
 	std::optional<Vector2D> CreatureManager::find_spawn_position(

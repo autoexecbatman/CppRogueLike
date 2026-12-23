@@ -32,6 +32,8 @@ namespace CppRL
 		inline constexpr std::string_view ITEMS = "data/content/items.json";
 		inline constexpr std::string_view ENHANCED_RULES =
 			"data/content/enhanced_rules.json";
+		inline constexpr std::string_view ENCOUNTERS =
+			"data/content/encounters.json";
 		inline constexpr std::string_view TILE_CONFIG =
 			"data/tiles/tile_config.json";
 

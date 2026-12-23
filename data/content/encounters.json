@@ -1,0 +1,7 @@
+{
+  "newcomers": {
+    "roundsBetweenChecks": 10,
+    "chancePercent": 10,
+    "limit": 10
+  }
+}

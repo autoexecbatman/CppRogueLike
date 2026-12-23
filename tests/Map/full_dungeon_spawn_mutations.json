@@ -27,8 +27,8 @@
     },
     {
       "file": "src/CreatureManager.cpp",
-      "original": "\t\t\t\tconst std::optional<Vector2D> spawnPos =\n\t\t\t\t\tfind_spawn_position(ctx);\n\t\t\t\tif (spawnPos)\n\t\t\t\t{\n\t\t\t\t\tctx.map->add_monster(*spawnPos, ctx);\n\t\t\t\t}",
-      "mutated": "\t\t\t\tconst std::optional<Vector2D> spawnPos =\n\t\t\t\t\tfind_spawn_position(ctx);\n\t\t\t\tif (!spawnPos)\n\t\t\t\t{\n\t\t\t\t\tctx.map->add_monster(Vector2D{ 2, 2 }, ctx);\n\t\t\t\t}",
+      "original": "\t\tif (!spawnPos)\n\t\t{\n\t\t\treturn;\n\t\t}\n\n\t\tconst size_t firstNewcomer = ctx.creatures->size();\n\t\tctx.map->add_monster(*spawnPos, ctx);",
+      "mutated": "\t\tconst size_t firstNewcomer = ctx.creatures->size();\n\t\tctx.map->add_monster(spawnPos.value_or(Vector2D{ 2, 2 }), ctx);",
       "catches": "a monster put down precisely when there was nowhere to put one"
     }
   ]

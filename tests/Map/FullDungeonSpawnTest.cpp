@@ -31,6 +31,7 @@
 #include "src/DungeonRoom.h"
 #include "src/LevelManager.h"
 #include "src/Map.h"
+#include "src/Paths.h"
 #include "src/Player.h"
 #include "src/SpawnUtils.h"
 #include "src/TileType.h"
@@ -65,6 +66,7 @@ namespace CppRL
 			// the empty path survived until this was here.
 			ctx.levelManager = &levels;
 
+			manager.load_newcomer_rules(Paths::ENCOUNTERS);
 			map.init_tiles();
 			carve(TileType::FLOOR);
 			rooms.push_back(
@@ -108,7 +110,7 @@ namespace CppRL
 		carve(TileType::WATER);
 		const size_t before = creatures.size();
 
-		manager.spawn_creatures(ctx);
+		manager.admit_newcomer(ctx);
 
 		EXPECT_EQ(creatures.size(), before)
 			<< "a monster was put somewhere there was no room";
@@ -116,12 +118,12 @@ namespace CppRL
 
 	TEST_F(FullDungeonSpawnTest, ARoomWithSpaceDoesSpawn)
 	{
-		// The guard in spawn_creatures has to be readable both ways: with
+		// The guard in admit_newcomer has to be readable both ways: with
 		// somewhere to put a monster, one appears. Without this the fix could
 		// be "never spawn" and pass.
 		const size_t before = creatures.size();
 
-		manager.spawn_creatures(ctx);
+		manager.admit_newcomer(ctx);
 
 		EXPECT_GT(creatures.size(), before)
 			<< "a dry room with space produced no monster";

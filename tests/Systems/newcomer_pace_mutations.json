@@ -1,0 +1,149 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=NewcomerPaceTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "\t\tconst int checksOwed = ctx.gameState->get_rounds_run() /\n\t\t\t\tnewcomerRules.roundsBetweenChecks -\n\t\t\troundsBefore / newcomerRules.roundsBetweenChecks;",
+      "mutated": "\t\tconst int checksOwed = 1;",
+      "catches": "a check on every action, so a player who acts twice in a round draws twice the monsters"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "ctx.dice->d100() <= newcomerRules.chancePercent",
+      "mutated": "ctx.dice->d100() < newcomerRules.chancePercent",
+      "catches": "the top roll of the chance refused, so 10 in a hundred plays as 9"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "ctx.dice->d100() <= newcomerRules.chancePercent",
+      "mutated": "ctx.dice->d100() <= 100",
+      "catches": "every check bringing a monster, ten times the pace"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "return creature->is_newcomer() && !creature->is_dead();",
+      "mutated": "return !creature->is_dead();",
+      "catches": "the monsters a level began with counted, so nobody comes until it is nearly cleared"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "return creature->is_newcomer() && !creature->is_dead();",
+      "mutated": "return creature->is_newcomer();",
+      "catches": "a dead newcomer still holding a place"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "is_living_newcomer) >=\n\t\t\tnewcomerRules.limit",
+      "mutated": "is_living_newcomer) >\n\t\t\tnewcomerRules.limit",
+      "catches": "one newcomer more than the limit"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "ctx.creatures->at(index)->set_newcomer(true);",
+      "mutated": "ctx.creatures->at(index)->set_newcomer(false);",
+      "catches": "newcomers never marked, so the limit never stops them"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "const size_t firstNewcomer = ctx.creatures->size();",
+      "mutated": "const size_t firstNewcomer = 0;",
+      "catches": "the monsters already there marked as newcomers when one arrives"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.roundsBetweenChecks < 1",
+      "mutated": "read.roundsBetweenChecks < 0",
+      "catches": "a gap of no rounds accepted, which divides by zero in play"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.roundsBetweenChecks < 1",
+      "mutated": "read.roundsBetweenChecks < 2",
+      "catches": "a check every round refused"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.chancePercent < 0",
+      "mutated": "read.chancePercent < -1",
+      "catches": "a chance under nothing accepted"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.chancePercent < 0",
+      "mutated": "read.chancePercent < 1",
+      "catches": "a chance of nothing refused, which is how newcomers are turned off"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.chancePercent > 100",
+      "mutated": "read.chancePercent > 101",
+      "catches": "a chance over a hundred accepted"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.chancePercent > 100",
+      "mutated": "read.chancePercent > 99",
+      "catches": "a certain arrival refused"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.limit < 0",
+      "mutated": "read.limit < -1",
+      "catches": "a limit under nobody accepted"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "read.limit < 0",
+      "mutated": "read.limit < 1",
+      "catches": "a limit of nobody refused"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "if (!file.is_open())",
+      "mutated": "if (false)",
+      "catches": "a missing file reported as broken JSON, without its name"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "newcomer = source.at(\"newcomer\").get<bool>();",
+      "mutated": "newcomer = false;",
+      "catches": "every newcomer forgotten on load, so the limit starts again from nobody"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "output[\"newcomer\"] = newcomer;",
+      "mutated": "output[\"newcomer\"] = false;",
+      "catches": "every newcomer saved as one the level began with"
+    },
+    {
+      "file": "src/GameLoopCoordinator.cpp",
+      "original": "ctx.creatureManager->check_for_newcomers(roundsBefore, ctx);",
+      "mutated": "ctx.creatureManager->check_for_newcomers(0, ctx);",
+      "catches": "every check since the game began owed again on each action"
+    },
+    {
+      "file": "data/content/encounters.json",
+      "original": "\"chancePercent\": 10,",
+      "mutated": "\"chancePercent\": 11,",
+      "catches": "the owner's pace changed in the game's own file"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "if (!value.is_number_integer())",
+      "mutated": "if (false)",
+      "catches": "a fraction cut to a whole number, so a chance of 0.5 plays as never"
+    }
+  ]
+}
