@@ -51,6 +51,8 @@ namespace CppRL
 	protected:
 		void SetUp() override
 		{
+			// In the rock with no way to the room, so no tile is too near.
+			player = std::make_unique<Player>(Vector2D{ 18, 18 });
 			ctx = mock.to_game_context();
 			ctx.playerOwner = &player;
 			ctx.creatures = &creatures;

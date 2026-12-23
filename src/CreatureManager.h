@@ -28,9 +28,9 @@ namespace CppRL
 			std::span<const std::unique_ptr<Creature>> creatures,
 			int max_creatures) const noexcept;
 
-		// A tile somewhere on the level a creature can be put on, or nullopt
-		// when no room has one. Each room is visited at most once from a random
-		// start, so this always returns.
+		// A tile somewhere on the level a monster may come to, out of the
+		// player's sight and reach, or nullopt when no room has one. Each room
+		// is visited at most once from a random start, so this always returns.
 		std::optional<Vector2D> find_spawn_position(GameContext& ctx);
 
 	public:
@@ -55,7 +55,9 @@ namespace CppRL
 		//       ctx);
 		void add_creature(std::unique_ptr<Creature> creature, GameContext& ctx);
 
-		// Spawning
+		// Brings one monster to the level every spawnRate rounds while there is
+		// room for it under maxCreatures. It never appears in the player's
+		// sight or within SpawnUtils::MIN_ARRIVAL_STEPS steps of the player.
 		void spawn_creatures(GameContext& ctx);
 
 		// Queries

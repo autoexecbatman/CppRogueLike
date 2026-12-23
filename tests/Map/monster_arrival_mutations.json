@@ -1,0 +1,65 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MonsterArrivalTest.*:FullDungeonSpawnTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/SpawnUtils.cpp",
+      "original": "return ctx.map->is_in_fov(here) ||",
+      "mutated": "return false ||",
+      "catches": "a monster appearing in plain view across a pool"
+    },
+    {
+      "file": "src/SpawnUtils.cpp",
+      "original": "(steps && *steps < MIN_ARRIVAL_STEPS);",
+      "mutated": "false;",
+      "catches": "a monster appearing out of sight a step or two away"
+    },
+    {
+      "file": "src/SpawnUtils.cpp",
+      "original": "(steps && *steps < MIN_ARRIVAL_STEPS);",
+      "mutated": "(steps && *steps <= MIN_ARRIVAL_STEPS);",
+      "catches": "a square exactly at the limit refused"
+    },
+    {
+      "file": "src/SpawnUtils.cpp",
+      "original": "(steps && *steps < MIN_ARRIVAL_STEPS);",
+      "mutated": "(steps && *steps < MIN_ARRIVAL_STEPS - 1);",
+      "catches": "a square one step inside the limit accepted"
+    },
+    {
+      "file": "src/SpawnUtils.cpp",
+      "original": "(steps && *steps < MIN_ARRIVAL_STEPS);",
+      "mutated": "(!steps || *steps < MIN_ARRIVAL_STEPS);",
+      "catches": "a square with no way to the player counted as too near"
+    },
+    {
+      "file": "src/SpawnUtils.cpp",
+      "original": "std::erase_if(free, is_too_near);",
+      "mutated": "",
+      "catches": "the near squares left in the draw"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "SpawnUtils::find_random_arrival_position(room, ctx);",
+      "mutated": "SpawnUtils::find_random_room_position(room, ctx);",
+      "catches": "a newcomer placed as a level being built places its monsters"
+    },
+    {
+      "file": "src/CreatureManager.cpp",
+      "original": "offset < roomCount;",
+      "mutated": "offset < 1;",
+      "catches": "a round lost because the first room drawn was the player's"
+    }
+  ]
+}

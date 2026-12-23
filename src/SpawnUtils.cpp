@@ -2,9 +2,11 @@
 #include <optional>
 #include <vector>
 
+#include "Creature.h"
 #include "DungeonRoom.h"
 #include "GameContext.h"
 #include "Map.h"
+#include "Pathfinding.h"
 #include "RandomDice.h"
 #include "SpawnUtils.h"
 #include "TileType.h"
@@ -136,6 +138,46 @@ namespace CppRL
 				"SpawnUtils::find_random_room_position: called without dice");
 
 			return pick_one(free_tiles_in(room, ctx), ctx);
+		}
+
+		// The room's free tiles less every one the player sees or could walk to
+		// in fewer than MIN_ARRIVAL_STEPS steps. The steps come from the
+		// Dijkstra map around the player that monsters descend, for the
+		// player's own mobility, because the monster is not chosen yet.
+		std::optional<Vector2D> find_random_arrival_position(
+			const DungeonRoom& room,
+			GameContext& ctx)
+		{
+			assert(
+				ctx.map &&
+				"SpawnUtils::find_random_arrival_position: called without a map");
+			assert(
+				ctx.pathfinder &&
+				"SpawnUtils::find_random_arrival_position: called without a pathfinder");
+			assert(
+				ctx.tileConfig &&
+				"SpawnUtils::find_random_arrival_position: called without a tileConfig");
+			assert(
+				ctx.player() &&
+				"SpawnUtils::find_random_arrival_position: called without a player");
+
+			const Creature& player = *ctx.player();
+			const Pathfinding::Mobility mobility =
+				Pathfinding::mobility_of(player, *ctx.tileConfig);
+			const auto is_too_near = [&](Vector2D here)
+			{
+				const std::optional<int> steps = ctx.pathfinder->cost_to(
+					player.position,
+					here,
+					mobility,
+					ctx);
+				return ctx.map->is_in_fov(here) ||
+					(steps && *steps < MIN_ARRIVAL_STEPS);
+			};
+
+			std::vector<Vector2D> free = free_tiles_in(room, ctx);
+			std::erase_if(free, is_too_near);
+			return pick_one(free, ctx);
 		}
 
 	} // namespace SpawnUtils

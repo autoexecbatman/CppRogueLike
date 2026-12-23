@@ -98,7 +98,7 @@ namespace CppRL
 		{
 			if (can_spawn_creature(*ctx.creatures, maxCreatures))
 			{
-				// Nowhere to put one is a legal outcome: the round passes
+				// Nowhere fit for one is a legal outcome: the round passes
 				// without a monster.
 				const std::optional<Vector2D> spawnPos =
 					find_spawn_position(ctx);
@@ -154,8 +154,8 @@ namespace CppRL
 			return std::nullopt;
 		}
 
-		// A random start, then once round every room, so a full dungeon is told
-		// from bad luck and the loop ends.
+		// A random start, then once round every room, so a level with no fit
+		// tile is told from bad luck and the loop ends.
 		const size_t start = static_cast<size_t>(
 			ctx.dice->roll(0, static_cast<int>(roomCount) - 1));
 		for (size_t offset = 0; offset < roomCount; ++offset)
@@ -163,7 +163,7 @@ namespace CppRL
 			const DungeonRoom& room =
 				ctx.rooms->at((start + offset) % roomCount);
 			const std::optional<Vector2D> pos =
-				SpawnUtils::find_random_room_position(room, ctx);
+				SpawnUtils::find_random_arrival_position(room, ctx);
 			if (pos)
 			{
 				return pos;
