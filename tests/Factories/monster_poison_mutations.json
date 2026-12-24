@@ -1,0 +1,245 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MonsterPoisonTest.*:LevelLoadTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "params.poison = parse_poison(entry.at(\"poison\"));",
+      "mutated": "",
+      "catches": "a record's poison never read"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "\t\t\t\t{ \"poison\", encode_poison(params.poison) },\n",
+      "mutated": "",
+      "catches": "a record's poison lost when the editor saves"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "if (!is_valid_monster_poison(poison))",
+      "mutated": "if (false)",
+      "catches": "a poison the game cannot inject accepted"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "if (!value.is_number_integer())",
+      "mutated": "if (false)",
+      "catches": "a fraction read as the number before its point"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "\t\t\t\t.isDeadly = record.at(\"deadly\").get<bool>(),\n",
+      "mutated": "",
+      "catches": "a record's deadly poison read as an ordinary one"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "{ \"deadly\", poison->isDeadly },",
+      "mutated": "{ \"deadly\", false },",
+      "catches": "a deadly poison saved as an ordinary one"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "{ \"onset_rounds\", poison->onsetRounds },",
+      "mutated": "{ \"onset_rounds\", poison->saveBonus },",
+      "catches": "the onset saved as the save bonus"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "{ \"hit_points_lost\", poison->hitPointsLost },",
+      "mutated": "{ \"hit_points_lost\", poison->onsetRounds },",
+      "catches": "the hit points saved as the onset"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "{ \"amount\", poison->penalty->amount },",
+      "mutated": "{ \"amount\", 1 },",
+      "catches": "every penalty saved as the hairy spider's"
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "{ \"rounds\", to_text(poison->penalty->rounds) },",
+      "mutated": "{ \"rounds\", \"1d4+1\" },",
+      "catches": "every penalty saved with the hairy spider's rounds"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "\t\tif (poison.saveBonus < MONSTER_POISON_SAVE_BONUS_MINIMUM ||\n\t\t\tpoison.saveBonus > MONSTER_POISON_SAVE_BONUS_MAXIMUM)\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "a save bonus of any size accepted"
+    },
+    {
+      "file": "src/MonsterPoison.h",
+      "original": "MONSTER_POISON_SAVE_BONUS_MINIMUM = -19;",
+      "mutated": "MONSTER_POISON_SAVE_BONUS_MINIMUM = -18;",
+      "catches": "the lowest save bonus refused"
+    },
+    {
+      "file": "src/MonsterPoison.h",
+      "original": "MONSTER_POISON_SAVE_BONUS_MAXIMUM = 19;",
+      "mutated": "MONSTER_POISON_SAVE_BONUS_MAXIMUM = 20;",
+      "catches": "a save bonus past the die accepted"
+    },
+    {
+      "file": "src/MonsterPoison.h",
+      "original": "MONSTER_POISON_ONSET_MINIMUM = 1;",
+      "mutated": "MONSTER_POISON_ONSET_MINIMUM = 0;",
+      "catches": "a dose due before a round has passed accepted"
+    },
+    {
+      "file": "src/MonsterPoison.h",
+      "original": "MONSTER_POISON_ONSET_MAXIMUM = 180;",
+      "mutated": "MONSTER_POISON_ONSET_MAXIMUM = 181;",
+      "catches": "an onset past the table's slowest accepted"
+    },
+    {
+      "file": "src/MonsterPoison.h",
+      "original": "MONSTER_POISON_HIT_POINTS_MAXIMUM = 30;",
+      "mutated": "MONSTER_POISON_HIT_POINTS_MAXIMUM = 31;",
+      "catches": "hit points past the table's costliest accepted"
+    },
+    {
+      "file": "src/MonsterPoison.h",
+      "original": "MONSTER_POISON_PENALTY_MAXIMUM = 20;",
+      "mutated": "MONSTER_POISON_PENALTY_MAXIMUM = 21;",
+      "catches": "a penalty past the whole of armour class accepted"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "return poison.onsetRounds == 0 && poison.hitPointsLost == 0 &&\n\t\t\t\t!hasPenalty;",
+      "mutated": "return poison.hitPointsLost == 0 &&\n\t\t\t\t!hasPenalty;",
+      "catches": "an onset on a deadly poison, which nothing would read"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "return poison.onsetRounds == 0 && poison.hitPointsLost == 0 &&\n\t\t\t\t!hasPenalty;",
+      "mutated": "return poison.onsetRounds == 0 &&\n\t\t\t\t!hasPenalty;",
+      "catches": "hit points on a deadly poison, which nothing would read"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "return poison.onsetRounds == 0 && poison.hitPointsLost == 0 &&\n\t\t\t\t!hasPenalty;",
+      "mutated": "return poison.onsetRounds == 0 && poison.hitPointsLost == 0;",
+      "catches": "a penalty on a deadly poison, which nothing would read"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "poison.penalty->amount < 1",
+      "mutated": "poison.penalty->amount < 0",
+      "catches": "a penalty of nothing accepted"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "poison.penalty->rounds.min_total() < 1",
+      "mutated": "poison.penalty->rounds.min_total() < 0",
+      "catches": "a penalty whose least roll is no round accepted"
+    },
+    {
+      "file": "src/MonsterPoison.cpp",
+      "original": "const int leastHitPoints = hasPenalty ? 0 : 1;",
+      "mutated": "const int leastHitPoints = 0;",
+      "catches": "a poison that does nothing accepted"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "\t\tcase FieldId::POISON_ONSET:\n\t\t{\n\t\t\t// A deadly poison works at once and has no onset to adjust.\n\t\t\tif (working.poison.has_value() && !working.poison->isDeadly)\n",
+      "mutated": "\t\tcase FieldId::POISON_ONSET:\n\t\t{\n\t\t\t// A deadly poison works at once and has no onset to adjust.\n\t\t\tif (working.poison.has_value())\n",
+      "catches": "an onset the editor gives a deadly poison"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "\t\tcase FieldId::POISON_HIT_POINTS:\n\t\t{\n\t\t\tif (working.poison.has_value() && !working.poison->isDeadly)\n",
+      "mutated": "\t\tcase FieldId::POISON_HIT_POINTS:\n\t\t{\n\t\t\tif (working.poison.has_value())\n",
+      "catches": "hit points the editor gives a deadly poison"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "\t\tcase FieldId::POISON_PENALTY:\n\t\t{\n\t\t\tif (working.poison.has_value() && !working.poison->isDeadly)\n",
+      "mutated": "\t\tcase FieldId::POISON_PENALTY:\n\t\t{\n\t\t\tif (working.poison.has_value())\n",
+      "catches": "a penalty the editor gives a deadly poison"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "const int least = working.poison->penalty.has_value() ? 0 : 1;",
+      "mutated": "const int least = 0;",
+      "catches": "the editor stepping a poison down to one that does nothing"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "const int least = working.poison->penalty.has_value() ? 0 : 1;",
+      "mutated": "const int least = 1;",
+      "catches": "a poison with a penalty made to take hit points as well"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "const int least = working.poison->hitPointsLost > 0 ? 0 : 1;",
+      "mutated": "const int least = 0;",
+      "catches": "the only harm a poison does taken away in the editor"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "PoisonPenalty{ 0, DiceExpr{ 0, 0, 1 } }",
+      "mutated": "PoisonPenalty{ 0, DiceExpr{ 0, 0, 0 } }",
+      "catches": "a new penalty that lasts no rounds, which the loader refuses"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "PoisonPenalty penalty = working.poison->penalty.value_or(\n\t\t\t\t\tPoisonPenalty{ 0, DiceExpr{ 0, 0, 1 } });",
+      "mutated": "PoisonPenalty penalty{ 0, DiceExpr{ 0, 0, 1 } };",
+      "catches": "a penalty forgotten when its amount is stepped"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "\t\t\t\t.onsetRounds = MONSTER_POISON_ONSET_MINIMUM,\n",
+      "mutated": "",
+      "catches": "a new poison in the editor with no onset, which the loader refuses"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "\t\t\t\t.hitPointsLost = 1,\n",
+      "mutated": "",
+      "catches": "a new poison in the editor that does nothing, which the loader refuses"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "least_poison(saveBonus) :",
+      "mutated": "least_poison(0) :",
+      "catches": "the save bonus lost when a deadly poison is made ordinary"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "MonsterPoison{ .saveBonus = saveBonus, .isDeadly = true };",
+      "mutated": "MonsterPoison{ .isDeadly = true };",
+      "catches": "the save bonus lost when a poison is made deadly"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "if (parse_dice_expression(text).min_total() >= 1)",
+      "mutated": "if (parse_dice_expression(text).min_total() >= 0)",
+      "catches": "rounds the loader refuses taken from the keyboard"
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "\t\t\treturn \"there is no penalty to last that long\";",
+      "mutated": "\t\t\treturn std::nullopt;",
+      "catches": "rounds taken for a penalty that is not there"
+    },
+    {
+      "file": "src/GameStateManager.cpp",
+      "original": "if (!std::ranges::contains(recordKeys, *key))",
+      "mutated": "if (false)",
+      "catches": "a monster whose record is gone let into the level"
+    }
+  ]
+}

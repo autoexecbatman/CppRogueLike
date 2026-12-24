@@ -1,14 +1,14 @@
 // file: MonsterBehaviourDataTest.cpp
 // What a monster record says about behaviour, and what is built from it: the Ai named
-// by its save name ("monster", "ranged_monster", "mimic", "spider", "giant_spider",
+// by its save name ("monster", "ranged_monster", "mimic", "spider",
 // "web_spinner", "shopkeeper"), whether it walks webs, its attitude, and whether the
 // player may swap places with it. A Confused Ai wraps another and is never authored, so
 // a record naming it is refused.
 //
-// The shopkeeper has no Monstrous Manual entry. Its record is a human with 1d1+99 hit
-// points - level 1, and 100 before its Constitution - peaceful and not displaceable, and
-// its Ai opens its shop once it is built. It is spawned only through its own gate, never
-// as an ordinary entry in the spawn table.
+// The shopkeeper's record is a human with 1d1+99 hit points - level 1, and 100
+// before its Constitution - peaceful and not displaceable, and its Ai opens its
+// shop once it is built. It is spawned only through its own gate, never as an
+// ordinary entry in the spawn table.
 //
 // Run it:
 //
@@ -135,9 +135,8 @@ namespace CppRL
 	}
 
 	// Built, the shopkeeper is peaceful, cannot be swapped with, and has a
-	// shop. Every die at its highest gives Constitution 19 (Table 8,
-	// man-sized), worth 5 a die as a warrior (Player's Handbook Table 3), so
-	// its one 1d1+99 die is 1 + 99 + 5.
+	// shop. Every die at its highest gives Constitution 19, worth 5 a die as a
+	// warrior, so its one 1d1+99 die is 1 + 99 + 5.
 	TEST_F(
 		MonsterBehaviourDataTest,
 		AShopkeeperIsBuiltPeacefulImmovableAndWithAShop)

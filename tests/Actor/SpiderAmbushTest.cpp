@@ -1,13 +1,12 @@
 // Checks what a hidden spider does in the turn the player discovers it beside them.
 //
-// What it is for. The Player's Handbook, PDF pages of the 2e archive: "If the ambush
-// succeeds, the ambushing group gets its initial attack and the other group must roll
-// for surprise in the next round" (224). The initial attack is the spider's normal
-// bite - an attack roll against armour class, the bite's own dice, and no strike at all
-// against a player whose Sanctuary the spider fails to save against. The surprise roll
-// is 1d10, surprised on 1 to 3 (223), with the Dexterity reaction adjustment added (31).
-// A surprised player takes one more round of the spider's attacks, at +1 to hit (Table
-// 51, page 181) and without any armour class bonus for high Dexterity (224).
+// What it is for. The ambusher strikes first, and its victim rolls for surprise
+// in the round after. The first strike is the spider's normal bite - an attack
+// roll against armour class, the bite's own dice, and no strike at all against
+// a player whose Sanctuary the spider fails to save against. The surprise roll
+// is 1d10, surprised on 1 to 3, with the Dexterity reaction adjustment added. A
+// surprised player takes one more round of the spider's attacks, at +1 to hit
+// and without any armour class bonus for high Dexterity.
 //
 // Every roll is scripted in the order the game asks for it: the sanctuary save if the
 // player is protected; the attack roll, the damage die and the player's save against
@@ -43,6 +42,8 @@
 #include "src/LogMessage.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
+#include "src/Paths.h"
 #include "src/Player.h"
 #include "src/RandomDice.h"
 #include "src/SavingThrow.h"
@@ -60,6 +61,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
 			player->healthPool = std::make_unique<HealthPool>(STARTING_HP);
@@ -93,6 +95,7 @@ namespace CppRL
 			spider.set_strength(8);
 			spider.set_dexterity(10);
 			spider.set_natural_attack("fangs");
+			spider.set_monster_key("spider_small");
 
 			// Lying in wait, with ten rounds of the ambush left.
 			auto ambusher = std::make_unique<AiSpider>();

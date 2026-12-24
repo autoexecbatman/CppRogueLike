@@ -1,17 +1,13 @@
 // file: SpiderVenomTest.cpp
-// The web weaver's venom, by the book.
+// The web weaver's venom.
 //
-// What it is for. The game's three spiders are invented, so each is matched to the
-// Monstrous Manual spider it is closest to (PDF pages 1876-1879 of the 2e archive). The
-// web weaver - a web-spinner, 1d8 bite, THAC0 17, armour class 5 - is the Manual's giant
-// spider, a web-spinner with a 1-8 bite, THAC0 17 and armour class 4: "Their poison is
-// Type F, which causes immediate death if the victim fails the saving throw." Table 51
-// (Dungeon Master's Guide, PDF page 737) prints Type F as "Death/0": all hit points lost
-// on a failure, nothing at all on a success.
+// What it is for. The web weaver is a web-spinner with a 1d8 bite and a deadly
+// poison: a failed save costs every hit point left, and a made one costs
+// nothing.
 //
-// Poison is injected "by bite or sting" (PDF page 736), so a bite that never landed
-// injects nothing. The saving throw is the victim's against paralyzation, poison and death
-// magic, with the Constitution adjustment its own table prints.
+// Poison needs a wound to enter by, so a bite that never landed injects
+// nothing. The saving throw is the victim's against paralyzation, poison and
+// death magic, with its Constitution adjustment.
 //
 // Every roll is scripted in the order the game asks for it: the attack roll, the damage
 // die, then the save against the venom.
@@ -38,6 +34,8 @@
 #include "src/HealthPool.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
+#include "src/Paths.h"
 #include "src/Player.h"
 #include "src/SavingThrow.h"
 #include "src/TileRef.h"
@@ -53,6 +51,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
 			player->healthPool = std::make_unique<HealthPool>(STARTING_HP);
@@ -88,6 +87,7 @@ namespace CppRL
 			spinner.set_strength(8);
 			spinner.set_dexterity(10);
 			spinner.set_natural_attack("fangs");
+			spinner.set_monster_key("spider_weaver");
 			spinner.ai = std::make_unique<AiWebSpinner>();
 		}
 

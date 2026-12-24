@@ -61,6 +61,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterRoundTripTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterSizeTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterIntelligenceRatingTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterPoisonTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterStrengthTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterDamageBookTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterAbilityScoresTest.cpp
@@ -214,6 +215,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/ConstitutionRegenerationTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/RingEffectsTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/RingOfProtectionTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Actor/MonsterStrikeTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/SpiderVenomTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/HairySpiderVenomTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/PoisonOnsetTest.cpp
@@ -336,7 +338,6 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/AiMonsterRanged.cpp
     ${PARENT_SOURCE_DIR}/AiSpider.cpp
     ${PARENT_SOURCE_DIR}/AiWebSpinner.cpp
-    ${PARENT_SOURCE_DIR}/AiGiantSpider.cpp
 
     # Menu
     ${PARENT_SOURCE_DIR}/AnimationBarrierMenu.cpp
@@ -434,6 +435,8 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/Pickup.cpp
     ${PARENT_SOURCE_DIR}/MonsterCreator.cpp
     ${PARENT_SOURCE_DIR}/MonsterSpellcasting.cpp
+    ${PARENT_SOURCE_DIR}/MonsterPoison.cpp
+    ${PARENT_SOURCE_DIR}/MonsterStrike.cpp
     ${PARENT_SOURCE_DIR}/MonsterRegistry.cpp
     ${PARENT_SOURCE_DIR}/ItemFactory.cpp
     ${PARENT_SOURCE_DIR}/ItemCreator.cpp

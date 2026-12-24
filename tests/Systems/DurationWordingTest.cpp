@@ -1,15 +1,15 @@
 // file: DurationWordingTest.cpp
 //
-// Every message that tells the player how long an effect lasts names the count in rounds,
-// the unit the game's clock and every buff duration are counted in. The book's turn is ten
-// rounds ("Ten combat rounds equal a turn", PHB PDF page 184), so a round count printed
-// as turns overstates the effect tenfold.
+// Every message that tells the player how long an effect lasts names the count
+// in rounds, the unit the game's clock and every buff duration are counted in.
+// A turn is ten rounds, so a round count printed as turns overstates the effect
+// tenfold.
 //
-// Each test drinks or casts with a known duration from a 1st-level caster and reads the
-// stored message. The expected counts come from the rules: a potion of 3 turns lasts 30
-// rounds; Protection From Evil, Silence, Web and Hold Person last 2 rounds per level;
-// Sanctuary 2 rounds plus 1 per level; Bless 6 rounds (PDF page 426); Shield 5 rounds as
-// the game has it, which is issue 0266's question.
+// Each test drinks or casts with a known duration from a 1st-level caster and
+// reads the stored message. A potion of 3 turns lasts 30 rounds; Protection
+// From Evil, Silence, Web and Hold Person last 2 rounds per level; Sanctuary 2
+// rounds plus 1 per level; Bless 6 rounds; Shield 5 rounds as the game has it,
+// which is issue 0266's question.
 //
 // Run it:
 //
@@ -193,12 +193,13 @@ namespace CppRL
 		expect_rounds("3 rounds");
 	}
 
-	// Bless lasts 6 rounds.
+	// Bless lasts 6 rounds, and gives the +1 to hit it names.
 	TEST_F(DurationWordingTest, BlessNamesItsRounds)
 	{
 		cast("bless");
 
 		expect_rounds("6 rounds");
+		EXPECT_EQ(buffs.calculate_hit_modifier(*caster), 1);
 	}
 
 	// Shield lasts the 5 rounds the game gives it.

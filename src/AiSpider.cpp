@@ -1,5 +1,4 @@
 #include <cassert>
-#include <memory>
 #include <optional>
 #include <vector>
 
@@ -9,10 +8,7 @@
 #include "Ai.h"
 #include "AiMonster.h"
 #include "AiSpider.h"
-#include "AttackKind.h"
-#include "AttackResult.h"
 #include "BuffSystem.h"
-#include "BuffType.h"
 #include "Colors.h"
 #include "Creature.h"
 #include "DataManager.h"
@@ -20,8 +16,8 @@
 #include "GameContext.h"
 #include "Map.h"
 #include "MessageSystem.h"
+#include "MonsterStrike.h"
 #include "Pathfinding.h"
-#include "SavingThrow.h"
 #include "TurnSchedule.h"
 #include "Vector2D.h"
 
@@ -39,17 +35,12 @@ namespace CppRL
 		constexpr int LOST_PLAYER_AMBUSH_BONUS = 20;
 		// How far it will walk to an ambush spot, in steps.
 		constexpr int AMBUSH_WALK = 8;
-		// The venom lands a round after the bite, as the spider's entry says.
-		constexpr int HAIRY_SPIDER_VENOM_ONSET_ROUNDS = 1;
-		// "Victims receive a +2 bonus to saving throws vs. the hairy spiders'
-		// weak poison."
-		constexpr int HAIRY_SPIDER_SAVE_BONUS = 2;
-		// PHB: surprised on a 1, 2 or 3 of 1d10
+		// A 1d10 at or below this is a surprise.
 		constexpr int SURPRISED_AT_OR_BELOW = 3;
 
-		// Rolls the surprise check an ambush's victim makes (PHB, The Surprise
-		// Roll): 1d10 plus the Dexterity reaction adjustment, surprised at 3 or
-		// less. The roll is the answer, so every call spends a die.
+		// Rolls the surprise check an ambush's victim makes: 1d10 plus the
+		// Dexterity reaction adjustment, surprised at 3 or less. The roll is
+		// the answer, so every call spends a die.
 		//
 		// Example, Dexterity 17, reaction adjustment +2:
 		//   is_surprised(player, ctx);
@@ -145,9 +136,8 @@ namespace CppRL
 		ambushSpot.reset();
 		move_or_attack(owner, *ctx.player(), ctx);
 
-		// PHB: the ambushed victim rolls for surprise after the bite; a spider
-		// Sanctuary turned away gets no round. The surprise roll comes last
-		// because it spends a die, and only a round that can happen should.
+		// The surprise roll comes after the bite, and last of all because it
+		// spends a die. A spider turned away by Sanctuary gets no round.
 		if (ambushSprung && distanceToPlayer <= 1 && !ctx.player()->is_dead() &&
 			!ctx.buffSystem
 				->is_turned_away_by_sanctuary(owner, *ctx.player(), ctx) &&
@@ -158,7 +148,7 @@ namespace CppRL
 				"You are caught off guard!",
 				MessageCompletion::FINISHED);
 			ctx.player()->add_state(ActorState::IS_SURPRISED);
-			bite(owner, *ctx.player(), ctx);
+			MonsterStrike::strike(owner, *ctx.player(), ctx);
 			ctx.player()->remove_state(ActorState::IS_SURPRISED);
 		}
 	}
@@ -217,80 +207,11 @@ namespace CppRL
 	{
 		if (owner.get_tile_distance(target.position) <= 1)
 		{
-			bite(owner, target, ctx);
+			MonsterStrike::strike(owner, target, ctx);
 			return;
 		}
 
 		walk_toward(owner, target.position, ctx);
-	}
-
-	void AiSpider::bite(Creature& owner, Creature& target, GameContext& ctx)
-	{
-		const AttackResult result =
-			owner.attacker->attack(target, AttackKind::MELEE, ctx);
-
-		// Poison "must be injected into the bloodstream by bite or sting" (DMG,
-		// PDF page 736), so a bite that never landed injects nothing.
-		if (result != AttackResult::LANDED)
-		{
-			return;
-		}
-
-		inject_venom(owner, target, ctx);
-	}
-
-	void AiSpider::inject_venom(
-		Creature& owner,
-		Creature& target,
-		GameContext& ctx)
-	{
-		assert(
-			ctx.dataManager &&
-			"AiSpider::inject_venom: called without a dataManager");
-		assert(ctx.dice && "AiSpider::inject_venom: called without dice");
-
-		// Monstrous Manual hairy spider: +2 to save; on a failure -1 AC and
-		// attack after one round, for 1d4+1 rounds. Its Dexterity-check penalty
-		// is left out: the game has no check separate from the score.
-		const int constitutionAdjustment =
-			ctx.dataManager->constitution_for(target.get_constitution())
-				.PoisonSave;
-		if (SavingThrows::is_made(
-				target,
-				SavingThrow::PARALYZATION_POISON_DEATH,
-				HAIRY_SPIDER_SAVE_BONUS + constitutionAdjustment,
-				ctx))
-		{
-			ctx.messageSystem->message(
-				owner.actorData.color,
-				owner.actorData.name,
-				MessageCompletion::CONTINUED);
-			ctx.messageSystem->message(
-				ColorPairId::WHITE_BLACK,
-				" injects a weak poison, and it does not take hold.",
-				MessageCompletion::FINISHED);
-			return;
-		}
-
-		ctx.messageSystem->message(
-			owner.actorData.color,
-			owner.actorData.name,
-			MessageCompletion::CONTINUED);
-		ctx.messageSystem->message(
-			ColorPairId::WHITE_RED,
-			" injects a weak poison that will take hold!",
-			MessageCompletion::FINISHED);
-
-		// Weak poison: it takes no hit points, only the point off everything it
-		// touches.
-		target.take_poison(
-			PendingPoison{
-				.roundsUntilOnset = HAIRY_SPIDER_VENOM_ONSET_ROUNDS,
-				.damage = 0,
-				.effect = BuffType::HAIRY_SPIDER_VENOM,
-				.effectValue = -HAIRY_SPIDER_VENOM_PENALTY,
-				.effectRounds = ctx.dice->d4() + 1,
-			});
 	}
 
 	std::optional<Vector2D> AiSpider::find_ambush_position(

@@ -30,6 +30,7 @@
 #include "src/ItemCreator.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerAttacker.h"
@@ -95,6 +96,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			game.tileConfig.load(Paths::TILE_CONFIG);
 			game.itemRegistry.load(Paths::ITEMS);
 
@@ -105,6 +107,7 @@ namespace CppRL
 				hunter,
 				DamageInfo{ "1d4", DamageType::PHYSICAL });
 			hunter.set_natural_attack("fist");
+			hunter.set_monster_key("goblin");
 			hunter.set_body_plan(
 				{ EquipmentSlot::RIGHT_HAND, EquipmentSlot::MISSILE_WEAPON });
 			make_combatant(decoy);

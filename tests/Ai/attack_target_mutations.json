@@ -15,8 +15,8 @@
   "mutations": [
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\towner.attacker->attack(target, AttackKind::MELEE, ctx);",
-      "mutated": "\t\towner.attacker->attack(*ctx.player(), AttackKind::MELEE, ctx);",
+      "original": "\t\t\tMonsterStrike::strike(owner, target, ctx);\n\t\t\treturn;",
+      "mutated": "\t\t\tMonsterStrike::strike(owner, *ctx.player(), ctx);\n\t\t\treturn;",
       "catches": "a hunter striking the player whoever it was handed"
     },
     {
@@ -27,8 +27,8 @@
     },
     {
       "file": "src/AiSpider.cpp",
-      "original": "\t\t\tbite(owner, target, ctx);\n\t\t\treturn;",
-      "mutated": "\t\t\tbite(owner, *ctx.player(), ctx);\n\t\t\treturn;",
+      "original": "\t\t\tMonsterStrike::strike(owner, target, ctx);\n\t\t\treturn;",
+      "mutated": "\t\t\tMonsterStrike::strike(owner, *ctx.player(), ctx);\n\t\t\treturn;",
       "catches": "a spider biting the player whoever it was handed"
     }
   ]

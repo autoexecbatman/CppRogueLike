@@ -367,7 +367,6 @@ namespace CppRL
 			AiType::MIMIC,
 			AiType::SPIDER,
 			AiType::WEB_SPINNER,
-			AiType::GIANT_SPIDER,
 		};
 
 		for (const auto kind : kinds)
@@ -399,7 +398,7 @@ namespace CppRL
 			EXPECT_TRUE(is_authorable_ai_type(kind)) << encode_ai_type(kind);
 			EXPECT_NE(kind, AiType::CONFUSED_MONSTER);
 		}
-		EXPECT_EQ(AUTHORABLE_AI_TYPES.size(), 7u)
+		EXPECT_EQ(AUTHORABLE_AI_TYPES.size(), 6u)
 			<< "every AiType but CONFUSED_MONSTER";
 	}
 

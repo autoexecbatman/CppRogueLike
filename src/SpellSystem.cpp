@@ -96,7 +96,7 @@ namespace CppRL
 				0.5f);
 		}
 
-		// AD&D 2e: 1 missile at level 1, +1 every 2 levels, max 5
+		// 1 missile at level 1, +1 every 2 levels, max 5
 		int calculate_num_missiles(int casterLevel)
 		{
 			return std::min(5, 1 + (casterLevel - 1) / 2);
@@ -130,17 +130,16 @@ namespace CppRL
 			std::unreachable();
 		}
 
-		// Table 24's sixth and seventh columns are footnoted: a priest reaches
-		// them only at these Wisdom scores. The rows are counted from one, so
-		// the fifth column is five rows and the sixth is six.
+		// A priest reaches the sixth and seventh spell levels only at these
+		// Wisdom scores. The rows are counted from one, so the fifth level is
+		// five rows and the sixth is six.
 		constexpr std::size_t SIXTH_SPELL_LEVEL_ROW = 5;
 		constexpr std::size_t SEVENTH_SPELL_LEVEL_ROW = 6;
 		constexpr int WISDOM_FOR_SIXTH_LEVEL = 17;
 		constexpr int WISDOM_FOR_SEVENTH_LEVEL = 18;
 
-		// The table's row for that level. A caster past the last printed row
-		// keeps what the last row gave it, which is where the book stops rather
-		// than a number of our own.
+		// The table's row for that level. A caster past the last row keeps what
+		// the last row gave it.
 		const std::vector<int>& row_for_level(
 			const std::vector<std::vector<int>>& table,
 			int level)
@@ -194,8 +193,8 @@ namespace CppRL
 			// Who a spell lands on.
 			using SpellTargets = std::variant<PlayerChooses, AimedAt>;
 
-			// AD&D 2e: a fireball's 20-foot radius is two tiles, and its range
-			// ten tiles plus one a level.
+			// A fireball's 20-foot radius is two tiles, and its range ten tiles
+			// plus one a level.
 			constexpr int FIREBALL_RADIUS = 2;
 
 			// How far a caster of that level can place a fireball, in tiles.
@@ -511,13 +510,12 @@ namespace CppRL
 
 			bool cast_bless(Creature& caster, GameContext& ctx)
 			{
-				// AD&D 2e, PHB page 426: 6 rounds.
 				const int duration = 6;
 
 				ctx.buffSystem->add_buff(
 					caster,
 					BuffType::BLESS,
-					0,
+					1,
 					duration,
 					BuffApplication::ADD,
 					ctx.gameState->get_time());
@@ -533,9 +531,8 @@ namespace CppRL
 				return true;
 			}
 
-			// AD&D 2e, Player's Handbook page 277: evil creatures attacking the
-			// protected suffer -2 on attack rolls. Duration is 2 rounds per
-			// caster level.
+			// Evil creatures take -2 on attack rolls against the protected one.
+			// Duration is 2 rounds per caster level.
 			//
 			// Only the to-hit penalty is implemented. The spell's other two
 			// effects
@@ -569,8 +566,7 @@ namespace CppRL
 
 			bool cast_sanctuary(Creature& caster, GameContext& ctx)
 			{
-				// AD&D 2e, PHB page 436: 2 rounds + 1 round/level. Cancelled by
-				// attacking.
+				// 2 rounds + 1 round/level. Cancelled by attacking.
 				const int casterLevel = caster_level(caster);
 				const int duration = 2 + casterLevel;
 
@@ -599,8 +595,8 @@ namespace CppRL
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx)
 			{
-				// AD&D 2e: Duration 2 rounds/level. Targeted single creature.
-				// Prevents spellcasting.
+				// Duration 2 rounds/level. Targeted single creature. Prevents
+				// spellcasting.
 				int casterLevel = caster_level(caster);
 				int duration = 2 * casterLevel;
 				int range = 5 + casterLevel;
@@ -685,8 +681,8 @@ namespace CppRL
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx)
 			{
-				// AD&D 2e: Save vs. Paralyzation (d20 >= 10) or be entangled.
-				// Duration 2 rounds/level.
+				// Save vs. Paralyzation (d20 >= 10) or be entangled. Duration 2
+				// rounds/level.
 				int casterLevel = caster_level(caster);
 				int range = 5 * casterLevel;
 				int radius = 2;
@@ -727,8 +723,7 @@ namespace CppRL
 							continue;
 						}
 
-						// AD&D 2e: a save versus paralyzation avoids the
-						// entanglement.
+						// A save versus paralyzation avoids the entanglement.
 						if (!SavingThrows::is_made(
 								*creature,
 								SavingThrow::PARALYZATION_POISON_DEATH,
@@ -1000,8 +995,7 @@ namespace CppRL
 
 			bool cast_shield(Creature& caster, GameContext& ctx)
 			{
-				// A flat 5 rounds, where the book (PHB page 278) gives 5 rounds
-				// per level.
+				// A flat 5 rounds, whatever the caster's level.
 				const int duration = 5;
 
 				// Spell: ADD +4 AC
@@ -1032,9 +1026,8 @@ namespace CppRL
 				assert(
 					ctx.dice && "SpellSystem::cast_sleep: called without dice");
 
-				// PHB p.279: 2d4 Hit Dice of monsters, fewest first, 5 rounds a
-				// level; undead and 4+3 HD are immune. Creatures here carry
-				// whole Hit Dice, so 4+3 becomes anything above four.
+				// 2d4 Hit Dice of monsters, fewest first, 5 rounds a level.
+				// Undead and more than four Hit Dice are immune.
 				constexpr int SLEEP_MAX_HIT_DICE = 4;
 				constexpr int SLEEP_ROUNDS_PER_LEVEL = 5;
 
@@ -1147,9 +1140,8 @@ namespace CppRL
 					ctx.dice &&
 					"SpellSystem::cast_hold_person: called without dice");
 
-				// AD&D 2e: paralyzes up to 1d4 humanoids in FOV; save vs.
-				// spells (d20 >= 15) negates Duration: 2 rounds per caster
-				// level
+				// Paralyzes up to 1d4 humanoids in FOV; save vs. spells (d20 >=
+				// 15) negates. Duration: 2 rounds per level
 				int casterLevel = caster_level(caster);
 				int duration = 2 * casterLevel;
 				int maxTargets = ctx.dice->roll(1, 4);
@@ -1175,9 +1167,8 @@ namespace CppRL
 						continue;
 					}
 
-					// The caster selects each person; one whose Sanctuary turns
-					// the caster away is not selected, and the hold goes to
-					// another (PHB page 309).
+					// One whose Sanctuary turns the caster away is not
+					// selected, and the hold goes to another.
 					if (ctx.buffSystem->is_turned_away_by_sanctuary(
 							caster,
 							*creature,
@@ -1240,9 +1231,8 @@ namespace CppRL
 				return true;
 			}
 
-			// PHB page 291: the spell lasts "until the recipient attacks any
-			// creature, or until 24 hours have passed". The attack break is
-			// BuffSystem's; this is the day.
+			// The spell ends when its bearer attacks, or after a day. The
+			// attack break is BuffSystem's; this is the day.
 			inline constexpr int INVISIBILITY_SPELL_ROUNDS =
 				24 * ROUNDS_PER_HOUR;
 
@@ -1308,7 +1298,6 @@ namespace CppRL
 				assert(
 					ctx.map && "SpellSystem::cast_knock: called without a map");
 
-				// AD&D 2e: Knock opens any locked door within range.
 				// Scan a 7-tile radius for the nearest locked door and open it.
 				constexpr int KNOCK_RADIUS = 7;
 
@@ -1352,7 +1341,7 @@ namespace CppRL
 						ColorPairId::WHITE_BLACK,
 						"No locked doors are nearby.");
 					ctx.messageSystem->finalize_message();
-					// Spell slot consumed even on miss - AD&D 2e rule
+					// Spell slot consumed even on miss
 					return true;
 				}
 
@@ -1375,12 +1364,10 @@ namespace CppRL
 		CasterClass classState,
 		int level)
 	{
-		// AD&D 2e spell progression tables
 		// Returns slots per spell level [level1, level2, level3, ...]
 
-		// Priest Spell Progression, PHB Table 24 (PDF page 72), levels 1 to 20.
-		// Columns six and seven need Wisdom 17 and 18, which get_spell_slots
-		// applies.
+		// Priest spell slots, levels 1 to 20. Columns six and seven need Wisdom
+		// 17 and 18, which get_spell_slots applies.
 		if (classState == CasterClass::CLERIC)
 		{
 			static const std::vector<std::vector<int>> clericSlots = {
@@ -1408,7 +1395,7 @@ namespace CppRL
 			return row_for_level(clericSlots, level);
 		}
 
-		// Wizard Spell Progression, Table 21 (PDF page 66), to 20th level.
+		// Wizard spell slots, to 20th level.
 		if (classState == CasterClass::WIZARD)
 		{
 			static const std::vector<std::vector<int>> wizardSlots = {
@@ -1443,8 +1430,7 @@ namespace CppRL
 		int wisdom,
 		const DataManager& dataManager)
 	{
-		// "Bonus spells are cumulative", so a score is worth every row up to
-		// it.
+		// A score earns the bonus spells of every row up to it.
 		std::vector<int> perSpellLevel;
 		for (const WisdomAttributes& row : dataManager.get_wisdom_attributes())
 		{
@@ -1475,16 +1461,14 @@ namespace CppRL
 	{
 		std::vector<int> slots = progression_slots(classState, level);
 
-		// Table 5's bonus spells and Table 24's two footnotes are a priest's
-		// alone.
+		// Wisdom's bonus spells and its two limits are a priest's alone.
 		if (classState != CasterClass::CLERIC)
 		{
 			return slots;
 		}
 
-		// "* Usable only by priests with 17 or greater Wisdom" on the sixth
-		// column, and 18 on the seventh, so a priest below those never reaches
-		// those rows.
+		// The sixth column asks a Wisdom of 17 and the seventh 18, so a priest
+		// below those never reaches those rows.
 		std::size_t reachableRows = SIXTH_SPELL_LEVEL_ROW;
 		if (wisdom >= WISDOM_FOR_SIXTH_LEVEL)
 		{
@@ -1499,9 +1483,8 @@ namespace CppRL
 			slots.resize(reachableRows);
 		}
 
-		// "these spells are available only when the priest is entitled to
-		// spells of the appropriate level", so a bonus with no row of its own
-		// is not granted.
+		// A priest must reach a spell level before a bonus spell of it counts,
+		// so a bonus with no row of its own is not granted.
 		const std::vector<int> bonus = bonus_priest_spells(wisdom, dataManager);
 		for (
 			std::size_t index = 0; index < bonus.size() && index < slots.size();
@@ -1526,8 +1509,8 @@ namespace CppRL
 		const Creature& caster,
 		const DataManager& dataManager)
 	{
-		// Table 5 is Wisdom's, and only priests risk a fizzle; a wizard casts
-		// on Intelligence.
+		// Only priests risk a fizzle, which hangs on Wisdom; a wizard casts on
+		// Intelligence.
 		if (caster_class(caster) != CasterClass::CLERIC)
 		{
 			return 0;
@@ -1547,9 +1530,7 @@ namespace CppRL
 			return false;
 		}
 
-		// "if the number rolled is less than or equal to the listed chance for
-		// spell failure, the spell is expended with absolutely no effect
-		// whatsoever."
+		// A roll at or under the failure chance spends the spell for nothing.
 		return dice.d100() <= chance;
 	}
 
@@ -1643,7 +1624,7 @@ namespace CppRL
 			"SpellSystem::burst_fireball: called without creatures");
 		assert(ctx.dice && "SpellSystem::burst_fireball: called without dice");
 
-		// AD&D 2e: 1d6 per caster level, max 10d6
+		// 1d6 per caster level, max 10d6
 		FireballBurst burst{};
 		burst.diceCount = std::min(casterLevel, 10);
 		for (int die = 0; die < burst.diceCount; ++die)
@@ -1696,8 +1677,8 @@ namespace CppRL
 		const int strength =
 			DamageResolver::resistance_strength(DamageType::FIRE, target, ctx);
 
-		// AD&D 2e: a save versus spell halves the damage, with the ring's bonus
-		// added to the roll as the book adds it.
+		// A save versus spell halves the damage, with the ring's bonus added to
+		// the roll.
 		const bool saved = SavingThrows::is_made(
 			target,
 			SavingThrow::SPELL,

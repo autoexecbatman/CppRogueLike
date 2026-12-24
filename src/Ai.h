@@ -26,7 +26,6 @@ namespace CppRL
 		MIMIC,
 		SPIDER,
 		WEB_SPINNER,
-		GIANT_SPIDER,
 	};
 
 	// The name a save carries for this Ai.
@@ -70,10 +69,6 @@ namespace CppRL
 		{
 			return "web_spinner";
 		}
-		case AiType::GIANT_SPIDER:
-		{
-			return "giant_spider";
-		}
 		}
 
 		return "monster";
@@ -81,14 +76,13 @@ namespace CppRL
 
 	// The Ai a monster record may name. A Confused Ai wraps another for as long
 	// as a spell lasts and is never authored.
-	inline constexpr std::array<AiType, 7> AUTHORABLE_AI_TYPES = {
+	inline constexpr std::array<AiType, 6> AUTHORABLE_AI_TYPES = {
 		AiType::MONSTER,
 		AiType::RANGED_MONSTER,
 		AiType::SHOPKEEPER,
 		AiType::MIMIC,
 		AiType::SPIDER,
 		AiType::WEB_SPINNER,
-		AiType::GIANT_SPIDER,
 	};
 
 	// Whether a monster record may name this Ai.
@@ -107,7 +101,7 @@ namespace CppRL
 	//
 	// Example:
 	//   next_authorable_ai_type(AiType::MONSTER); // -> AiType::RANGED_MONSTER
-	//   next_authorable_ai_type(AiType::GIANT_SPIDER); // -> AiType::MONSTER
+	//   next_authorable_ai_type(AiType::WEB_SPINNER); // -> AiType::MONSTER
 	[[nodiscard]] inline AiType next_authorable_ai_type(AiType type)
 	{
 		const auto found = std::ranges::find(AUTHORABLE_AI_TYPES, type);
@@ -124,8 +118,8 @@ namespace CppRL
 	// on.
 	//
 	// Example:
-	//   parse_ai_type("giant_spider"); // -> AiType::GIANT_SPIDER
-	//   parse_ai_type("wyvern");       // throws std::runtime_error
+	//   parse_ai_type("web_spinner"); // -> AiType::WEB_SPINNER
+	//   parse_ai_type("wyvern");      // throws std::runtime_error
 	inline AiType parse_ai_type(std::string_view name)
 	{
 		if (name == "monster")
@@ -155,10 +149,6 @@ namespace CppRL
 		if (name == "web_spinner")
 		{
 			return AiType::WEB_SPINNER;
-		}
-		if (name == "giant_spider")
-		{
-			return AiType::GIANT_SPIDER;
 		}
 
 		throw std::runtime_error(std::format("unknown ai type '{}'", name));

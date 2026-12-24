@@ -1,0 +1,125 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MonsterStrikeTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\tMonsterStrike::strike(owner, target, ctx);\n\t\t\treturn;",
+      "mutated": "\t\t\towner.attacker->attack(target, AttackKind::MELEE, ctx);\n\t\t\treturn;",
+      "catches": "an ordinary monster striking past the shared strike, so its poison never lands"
+    },
+    {
+      "file": "src/AiMonster.cpp",
+      "original": "\t\t\t\t\tMonsterStrike::strike(owner, *ctx.player(), ctx);",
+      "mutated": "\t\t\t\t\towner.attacker->attack(*ctx.player(), AttackKind::MELEE, ctx);",
+      "catches": "a cornered monster striking without its poison"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\t\tif (poison.has_value())\n\t\t{\n\t\t\tinject(owner, target, *poison, ctx);\n\t\t}",
+      "mutated": "\t\tif (poison.has_value())\n\t\t{\n\t\t}",
+      "catches": "a record's poison read and never injected"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\t\tif (result != AttackResult::LANDED || target.is_dead())\n\t\t{\n\t\t\treturn;\n\t\t}",
+      "mutated": "",
+      "catches": "poison from a blow that missed"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\t\tif (poison.has_value())\n\t\t{\n\t\t\tinject(owner, target, *poison, ctx);\n\t\t}",
+      "mutated": "\t\tinject(owner, target, poison.value_or(MonsterPoison{}), ctx);",
+      "catches": "a monster without poison rolling its victim a save"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "poison.saveBonus + constitutionAdjustment,",
+      "mutated": "constitutionAdjustment,",
+      "catches": "the record's save bonus never read"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "poison.saveBonus + constitutionAdjustment,",
+      "mutated": "constitutionAdjustment - poison.saveBonus,",
+      "catches": "a save bonus applied as a penalty"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": ".damage = poison.hitPointsLost,",
+      "mutated": ".damage = 15,",
+      "catches": "the huge spider's fifteen points given to every poison"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": ".roundsUntilOnset = poison.onsetRounds,",
+      "mutated": ".roundsUntilOnset = 15,",
+      "catches": "the huge spider's fifteen rounds given to every poison"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "roll_dice(dice, poison.penalty->rounds)",
+      "mutated": "dice->d4() + 1",
+      "catches": "the hairy spider's rounds given to every penalty"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\" injects a venom that will take hold!\"",
+      "mutated": "\" injects a deadly venom!\"",
+      "catches": "a delayed venom announced as death"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\" injects a deadly venom!\"",
+      "mutated": "\" injects a venom that will take hold!\"",
+      "catches": "a death announced as a venom still to come"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\t\t\t\towner.actorData.name,",
+      "mutated": "\t\t\t\ttarget.actorData.name,",
+      "catches": "the victim named as the biter"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": " || target.is_dead()",
+      "mutated": "",
+      "catches": "a corpse poisoned, so a monster dies twice and leaves two bodies"
+    },
+    {
+      "file": "src/AiMonsterConfused.cpp",
+      "original": "\t\t\tMonsterStrike::strike(owner, *actor, ctx);",
+      "mutated": "",
+      "catches": "a confused monster that bumps into the player and never strikes"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "dose.effectValue = -poison.penalty->amount;",
+      "mutated": "dose.effectValue = -1;",
+      "catches": "the hairy spider's one point given to every penalty"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "if (poison.penalty.has_value())",
+      "mutated": "if (poison.hitPointsLost == 0 && poison.penalty.has_value())",
+      "catches": "a penalty lost on a poison that takes hit points too"
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "if (poison.hitPointsLost == 0)",
+      "mutated": "if (false)",
+      "catches": "a weak poison worded as one that wounds"
+    }
+  ]
+}

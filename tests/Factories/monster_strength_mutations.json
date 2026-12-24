@@ -111,8 +111,8 @@
     },
     {
       "file": "data/content/monsters.json",
-      "original": "      \"display\": \"3d8\",\n      \"type\": \"physical\"\n    },\n    \"depth_max\": 0,\n    \"depth_min\": 7,\n",
-      "mutated": "      \"display\": \"3d24\",\n      \"type\": \"physical\"\n    },\n    \"depth_max\": 0,\n    \"depth_min\": 7,\n",
+      "original": "      \"display\": \"3d8\",\n      \"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 7,\n",
+      "mutated": "      \"display\": \"3d24\",\n      \"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 7,\n",
       "catches": "the stone golem back on the 3d24 its entry never printed"
     },
     {

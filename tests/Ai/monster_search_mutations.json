@@ -81,8 +81,8 @@
     },
     {
       "file": "src/AiMonster.cpp",
-      "original": "\t\t\twanderGoal.reset();\n\t\t}\n\t\t// \"Loses track",
-      "mutated": "\t\t}\n\t\t// \"Loses track",
+      "original": "\t\t\twanderGoal.reset();\n\t\t}\n\t\t// A monster that failed its save",
+      "mutated": "\t\t}\n\t\t// A monster that failed its save",
       "catches": "a walk between rooms resumed after a hunt"
     },
     {

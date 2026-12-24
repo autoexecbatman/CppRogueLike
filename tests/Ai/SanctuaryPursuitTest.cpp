@@ -1,15 +1,13 @@
 // file: SanctuaryPursuitTest.cpp
 // A monster that failed its save against Sanctuary stops hunting the warded creature.
 //
-// What it is for. The Player's Handbook, PDF page 436 of the 2e archive: a failed save
-// means "the opponent loses track of and totally ignores the warded creature for the
-// duration of the spell". The attack was already turned away, but the monster kept
-// walking up to the player and trying again every round, which is neither losing track
-// of them nor ignoring them.
+// What it is for. A monster that fails its save leaves the bearer alone until
+// the spell ends. It stops walking up to the player, and it stops trying again
+// every round.
 //
-// The roll stays where "attempting to strike" happens, at the attack. The AI reads the
-// recorded result and never rolls, because the same page says "those not attempting to
-// attack the subject remain unaffected" - a monster that has not attacked has not saved.
+// The roll stays at the attack, which is what the spell asks a save for. The AI
+// reads the recorded result and never rolls, because the spell does nothing to
+// a monster that has not attacked.
 //
 // Run it:
 //
@@ -40,6 +38,7 @@
 #include "src/Map.h"
 #include "src/MessageSystem.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerAttacker.h"
@@ -71,6 +70,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			// The web spinner's own update can lay a web, which needs TILE_WEB.
 			// Without this the spinner case passed only because an out-of-range
 			// scripted roll stopped the web being built at all.
@@ -96,6 +96,7 @@ namespace CppRL
 			goblin.set_strength(8);
 			goblin.set_dexterity(10);
 			goblin.set_natural_attack("bite");
+			goblin.set_monster_key("goblin");
 			goblin.ai = std::make_unique<AiMonster>();
 
 			ctx = game.context();
@@ -240,8 +241,7 @@ namespace CppRL
 
 	TEST_F(SanctuaryPursuitTest, AMonsterThatNeverAttackedIsNotTurnedAway)
 	{
-		// "Those not attempting to attack the subject remain unaffected":
-		// reading the record must not roll a save, so a monster that has never
+		// Reading the record must not roll a save, so a monster that has never
 		// swung still hunts.
 		ctx.buffSystem->add_buff(
 			*player,

@@ -15,10 +15,9 @@
 namespace CppRL
 {
 
-	// Unified buff system - single source of truth for all timed effects AD&D
-	// 2e, Player's Handbook page 277: "all attacks made by evil (or evilly
-	// enchanted) creatures against the protected creature suffer -2 penalties
-	// to attack rolls".
+	// Unified buff system - single source of truth for all timed effects.
+	// Protection From Evil puts attackers who are evil, or enchanted by evil,
+	// at -2 to hit its bearer.
 	inline constexpr int PROTECTION_FROM_EVIL_PENALTY = -2;
 
 	enum class BuffType
@@ -50,11 +49,6 @@ namespace CppRL
 		// item off ends only it.
 		ITEM_INVISIBILITY,
 	};
-
-	// The hairy spider's weak poison: "the victim's AC and attack rolls are
-	// penalized by 1" (Monstrous Manual). One number for both halves, so the AC
-	// path and the to-hit table read the same constant.
-	inline constexpr int HAIRY_SPIDER_VENOM_PENALTY = 1;
 
 	// Every BuffType, in the order the enum declares them, so a cycle through
 	// the editor's field reaches all of them and adding one is a single edit
@@ -292,7 +286,7 @@ namespace CppRL
 		// count would fall by one each time, so a hasted creature would run its
 		// own Haste out in half the rounds it bought. Set through expiry_time
 		// in TurnSchedule.h; nothing decrements it. None is a buff that lasts
-		// until something breaks it, as a hide does (PHB page 87).
+		// until something breaks it, as a hide does.
 		std::optional<int> expiryTime{};
 		BuffApplication application{ BuffApplication::ADD };
 		// Note: Modifier stack pattern - no originalStat needed, effective
@@ -300,8 +294,7 @@ namespace CppRL
 
 		// The saves opponents have rolled against this casting. Sanctuary is
 		// the one that asks: each opponent saves once and the result holds
-		// while the casting lasts, so the record lives and ends with it (PHB
-		// page 436).
+		// while the casting lasts, so the record lives and ends with it.
 		std::vector<OpponentSave> opponentSaves{};
 	};
 

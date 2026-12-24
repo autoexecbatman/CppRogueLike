@@ -15,7 +15,7 @@
   "mutations": [
     {
       "file": "src/AiWebSpinner.cpp",
-      "original": "\t\tbite(owner, *ctx.player(), ctx);",
+      "original": "\t\t\tMonsterStrike::strike(owner, *ctx.player(), ctx);\n",
       "mutated": "",
       "catches": "a spinner that never bites"
     },

@@ -10,14 +10,13 @@
 #include "Actor.h"
 #include "Ai.h"
 #include "AiMonster.h"
-#include "AttackKind.h"
-#include "Attacker.h"
 #include "BuffSystem.h"
 #include "Creature.h"
 #include "DungeonRoom.h"
 #include "GameContext.h"
 #include "Map.h"
 #include "MonsterSpellcasting.h"
+#include "MonsterStrike.h"
 #include "Pathfinding.h"
 #include "TurnSchedule.h"
 #include "Vector2D.h"
@@ -38,11 +37,10 @@ namespace CppRL
 			DIR_SE,
 		};
 
-		// How long a creature looks round where it lost the player; the book
-		// gives no number.
+		// How long a creature looks round where it lost the player.
 		constexpr int SEARCH_ROUNDS = 10;
 
-		// AD&D 2e: Move away from player, up the cost map this creature would
+		// Moves away from the player, up the cost map this creature would
 		// descend to reach it.
 		void flee(Creature& owner, GameContext& ctx)
 		{
@@ -96,23 +94,19 @@ namespace CppRL
 			}
 			else
 			{
-				// At escape apex - no tile further from player is available.
-				// AD&D 2e: fight back only if the threat is adjacent; otherwise
-				// hold ground.
+				// No tile further from the player is free, so it fights an
+				// adjacent threat and holds its ground otherwise.
 				if (owner.get_tile_distance(ctx.player()->position) <= 1)
 				{
 					owner.remove_state(ActorState::IS_FLEEING);
-					owner.attacker->attack(
-						*ctx.player(),
-						AttackKind::MELEE,
-						ctx);
+					MonsterStrike::strike(owner, *ctx.player(), ctx);
 				}
 				// else: hold position, keep IS_FLEEING - player has not
 				// cornered us yet
 			}
 		}
 
-		// AD&D 2e: Roll 2d10 against morale score; set IS_FLEEING on failure.
+		// Rolls 2d10 against the morale score and sets IS_FLEEING on a failure.
 		void check_morale(Creature& owner, GameContext& ctx)
 		{
 			assert(ctx.dice && "check_morale: called without dice");
@@ -283,7 +277,7 @@ namespace CppRL
 		int distanceToTarget = owner.get_tile_distance(target.position);
 		if (distanceToTarget <= 1)
 		{
-			owner.attacker->attack(target, AttackKind::MELEE, ctx);
+			MonsterStrike::strike(owner, target, ctx);
 			return;
 		}
 
@@ -361,7 +355,7 @@ namespace CppRL
 			"AiMonster::sees_player: called without a buffSystem");
 
 		// Reading the Sanctuary record costs no save: a save is owed only to an
-		// opponent already swinging (PHB page 436).
+		// opponent already swinging.
 		return ctx.map->is_in_fov(owner.position) &&
 			!ctx.player()->is_invisible() &&
 			!ctx.buffSystem->ignores_warded_creature(owner, *ctx.player());
@@ -377,7 +371,7 @@ namespace CppRL
 			searchEndTime.reset();
 			wanderGoal.reset();
 		}
-		// "Loses track of and totally ignores the warded creature."
+		// A monster that failed its save against Sanctuary forgets the player.
 		else if (ctx.buffSystem->ignores_warded_creature(owner, *ctx.player()))
 		{
 			forget_player();

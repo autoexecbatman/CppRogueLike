@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include <optional>
 #include <ranges>
 #include <unordered_map>
@@ -30,9 +31,8 @@ namespace CppRL
 			{ BuffType::WEBBED, ActorState::IS_HELD },
 		};
 
-		// OCP: Data-driven AC calculation - BuffTypes that affect armor class
-		// AD&D 2e: Lower AC = better defense, so buff values are negated when
-		// calculating AC
+		// OCP: Data-driven AC calculation - BuffTypes that affect armor class.
+		// A lower AC is a better defense, so buff values are negated.
 		const std::unordered_set<BuffType> ac_affecting_buffs = {
 			BuffType::SHIELD,
 			BuffType::HAIRY_SPIDER_VENOM,
@@ -40,8 +40,8 @@ namespace CppRL
 			// BuffType::PROTECTION_FROM_EVIL, etc.
 		};
 
-		// OCP: Data-driven combat mechanics - Buffs that break when attacking
-		// AD&D 2e: Invisibility ends when you attack
+		// OCP: Data-driven combat mechanics - Buffs that break when attacking,
+		// as invisibility does.
 		const std::unordered_set<BuffType> buffs_broken_by_attacking = {
 			BuffType::INVISIBILITY,
 			BuffType::SANCTUARY,
@@ -49,13 +49,11 @@ namespace CppRL
 			BuffType::ITEM_INVISIBILITY,
 		};
 
-		// OCP: Data-driven hit calculation - BuffTypes that modify to-hit rolls
-		// AD&D 2e: Bless gives +1 to hit, future buffs may give other bonuses
-		const std::unordered_map<BuffType, int> buff_hit_modifiers = {
-			{ BuffType::BLESS, 1 },
-			{ BuffType::HAIRY_SPIDER_VENOM, -HAIRY_SPIDER_VENOM_PENALTY },
-			// Future extensions: {BuffType::PRAYER, 1}, {BuffType::CURSE, -1},
-			// etc.
+		// OCP: Data-driven hit calculation - BuffTypes whose value is added to
+		// to-hit rolls. A blessing's is positive and a venom's negative.
+		const std::unordered_set<BuffType> hit_affecting_buffs = {
+			BuffType::BLESS,
+			BuffType::HAIRY_SPIDER_VENOM,
 		};
 
 		// The test for one type of buff, to hand to a search of a creature's
@@ -134,12 +132,12 @@ namespace CppRL
 		// type already there.
 		//
 		// Example:
-		//   grant_buff(cleric, BuffType::BLESS, 0, 360, BuffApplication::ADD);
+		//   grant_buff(cleric, BuffType::BLESS, 1, 360, BuffApplication::ADD);
 		//   // blessed until 360
 		//   grant_buff(
 		//       cleric,
 		//       BuffType::BLESS,
-		//       0,
+		//       1,
 		//       std::nullopt,
 		//       BuffApplication::ADD);
 		//   // now until broken
@@ -156,13 +154,13 @@ namespace CppRL
 
 			if (found != creature.activeBuffs.end())
 			{
-				// A save is good against "that casting of the spell" (Player's
-				// Handbook, PDF page 436), so a casting over a running one is
-				// met with fresh saves.
+				// A save holds for one casting, so a casting over a running one
+				// is met with fresh saves.
 				found->opponentSaves.clear();
 
-				// AD&D 2e: Same buff type - take highest value, extend duration
-				if (value > found->value)
+				// Same buff type - take the stronger, extend duration. A
+				// penalty is negative, so strength is the size of the value.
+				if (std::abs(value) > std::abs(found->value))
 				{
 					found->value = value; // Better buff, update value
 					// The new casting's ending replaces the old one
@@ -287,9 +285,8 @@ namespace CppRL
 
 	int BuffSystem::calculate_ac_bonus(const Creature& creature) const noexcept
 	{
-		// AD&D 2e: Lower AC = better defense, so we negate buff values Example:
-		// Shield spell with value=4 contributes -4 to AC (4 points of
-		// protection)
+		// A lower AC is a better defense, so values are negated: a Shield of
+		// value 4 contributes -4.
 		int total = 0;
 		auto is_ac_affecting = [](const Buff& buff)
 		{
@@ -308,9 +305,9 @@ namespace CppRL
 
 	// Returns the to-hit penalty the target's wards impose on this attacker.
 	//
-	// AD&D 2e page 277: Protection from Evil penalises evil attackers by -2. A
-	// non-evil attacker walks through the ward untouched, which is the whole
-	// point of the spell being keyed to alignment.
+	// Protection from Evil penalises evil attackers by -2. A non-evil attacker
+	// walks through the ward untouched, which is the whole point of the spell
+	// being keyed to alignment.
 	//
 	// Example:
 	//   calculate_ward_penalty(goblin, wardedCleric);  // -> -2, goblin is evil
@@ -392,15 +389,15 @@ namespace CppRL
 	int BuffSystem::calculate_hit_modifier(
 		const Creature& creature) const noexcept
 	{
-		// AD&D 2e: Sum all to-hit bonuses from active buffs
-		// Example: Bless gives +1, Prayer gives +1, total = +2
+		// Sum all to-hit bonuses from active buffs. Example: Bless gives +1,
+		// Prayer gives +1, total = +2
 		int total = 0;
 
 		for (const auto& buff : creature.activeBuffs)
 		{
-			if (buff_hit_modifiers.contains(buff.type))
+			if (hit_affecting_buffs.contains(buff.type))
 			{
-				total += buff_hit_modifiers.at(buff.type);
+				total += buff.value;
 			}
 		}
 
@@ -410,8 +407,8 @@ namespace CppRL
 	std::vector<BuffType> BuffSystem::remove_buffs_broken_by_attacking(
 		Creature& creature) noexcept
 	{
-		// AD&D 2e: Remove all buffs that break when attacking (e.g.,
-		// Invisibility, Sanctuary)
+		// Remove all buffs that break when attacking (e.g., Invisibility,
+		// Sanctuary)
 		auto is_broken_by_attack = [](const Buff& buff)
 		{
 			return buffs_broken_by_attacking.contains(buff.type);

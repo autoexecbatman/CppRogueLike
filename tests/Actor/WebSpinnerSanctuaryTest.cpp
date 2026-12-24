@@ -1,17 +1,17 @@
 // Checks that a web spinner's bite obeys Sanctuary as every other monster's attack does.
 //
-// What it is for. The Player's Handbook, PDF page 436 of the 2e archive: "any opponent
-// attempting to strike or otherwise directly attack the protected creature must roll a
-// saving throw vs. spell". The save is made where every attack resolves, so a web
-// spinner's bite and its venom are held off by it like any other attack.
+// What it is for. Sanctuary makes an attacker save before it may touch the
+// bearer. The save is made where every attack resolves, so a web spinner's bite
+// and its venom are held off by it like any other attack.
 //
 // Every roll is scripted in the order the game asks for it: the sanctuary save if the
 // player is protected, then the attack roll, the damage die and the player's save
 // against the venom, queued at the top of the die so no venom lands on the bite.
 //
-// WebSpinnerQuarryTest checks the other half of the spell: a spinner that failed its save
-// "totally ignores the warded creature", so it neither bites nor aims a web at it. Laying
-// a web is an area effect, which the spell does not stop, so no save is rolled to spin.
+// WebSpinnerQuarryTest checks the other half of the spell: a spinner that
+// failed its save leaves the bearer alone, so it neither bites nor aims a web.
+// Laying a web is an area effect, which the spell does not stop, so no save is
+// rolled to spin.
 //
 // Run it, from build/bin/Debug:
 //
@@ -38,6 +38,7 @@
 #include "src/HealthPool.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/RandomDice.h"
@@ -74,6 +75,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
 			player->healthPool = std::make_unique<HealthPool>(STARTING_HP);
@@ -107,6 +109,7 @@ namespace CppRL
 			spinner.set_strength(8);
 			spinner.set_dexterity(10);
 			spinner.set_natural_attack("fangs");
+			spinner.set_monster_key("spider_weaver");
 			spinner.ai = std::make_unique<AiWebSpinner>();
 		}
 

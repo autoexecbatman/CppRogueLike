@@ -1,24 +1,13 @@
 // file: HairySpiderVenomTest.cpp
-// The small spider's venom, by the book.
+// The small spider's venom.
 //
-// What it is for. The game's three spiders are invented, so each is matched to the
-// Monstrous Manual spider it is closest to (PDF pages 1876-1879 of the 2e archive).
-// The small spider is the Manual's hairy spider - a hunting spider, THAC0 20, the
-// lowest experience of the three - whose poison is not in Table 51 at all. Its entry
-// prints the whole rule: "Victims receive a +2 bonus to saving throws vs. the hairy
-// spiders' weak poison. If the saving throw fails, the victim's AC and attack rolls
-// are penalized by 1, and Dexterity is penalized by -3 with respect to Dexterity
-// checks. These effects begin one round after the bite and last for 1d4+1 rounds."
+// What it is for. The small spider's poison is weak: a save at +2, and on a
+// failure one point off armour class and one off attack rolls, from the
+// round after the bite and for 1d4+1 rounds. It takes no hit points.
 //
-// So this venom does no damage at all, which is what the 1d3 points it used to take
-// got wrong. It penalises, it is resisted at +2, it lands a round late, and it wears
-// off. The Dexterity penalty has nothing to attach to - the game has no Dexterity
-// check separate from the score - and is left out.
-//
-// Poison is injected "by bite or sting" (PDF page 736), so a bite that never landed
-// injects nothing. The saving throw is the victim's against paralyzation, poison and
-// death magic, with the Constitution adjustment its own table prints and the +2 the
-// spider's entry grants on top.
+// Poison needs a wound to enter by, so a bite that never landed injects
+// nothing. The saving throw is the victim's against paralyzation, poison and
+// death magic, with its Constitution adjustment and the spider's own +2.
 //
 // Every roll is scripted in the order the game asks for it: the attack roll, the
 // damage die, the save against the venom, then the 1d4 that sets how long it lasts.
@@ -48,6 +37,8 @@
 #include "src/Map.h"
 #include "src/MessageSystem.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
+#include "src/Paths.h"
 #include "src/Player.h"
 #include "src/SavingThrow.h"
 #include "src/TileRef.h"
@@ -65,6 +56,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
 			player->healthPool = std::make_unique<HealthPool>(STARTING_HP);
@@ -100,6 +92,7 @@ namespace CppRL
 			spider.set_strength(8);
 			spider.set_dexterity(10);
 			spider.set_natural_attack("fangs");
+			spider.set_monster_key("spider_small");
 			spider.ai = std::make_unique<AiSpider>();
 		}
 
@@ -175,8 +168,7 @@ namespace CppRL
 		static constexpr int STARTING_HP = 100;
 		static constexpr int BITE_DIE = 4;
 		static constexpr int HIT_ROLL = 10;
-		// "Victims receive a +2 bonus to saving throws vs. the hairy spiders'
-		// weak poison."
+		// The hairy spider's poison is weak, so its victim saves at +2.
 		static constexpr int SPIDERS_OWN_SAVE_BONUS = 2;
 
 		Game game{ TEST_DICE_SEED };
@@ -190,8 +182,7 @@ namespace CppRL
 		};
 	};
 
-	// "the victim's AC and attack rolls are penalized by 1... These effects
-	// begin one round after the bite and last for 1d4+1 rounds."
+	// Both penalties start in the round after the bite.
 	TEST_F(
 		HairySpiderVenomTest,
 		AFailedSaveCostsOnePointOfArmourClassAndOneToHit)
@@ -233,9 +224,8 @@ namespace CppRL
 			<< "the bite's damage is all it costs";
 	}
 
-	// "last for 1d4+1 rounds": the venom carries that many when it lands. How
-	// many ticks of which system spend them is the buff system's business - the
-	// book only says how long, so that is what this asks.
+	// The venom carries 1d4+1 rounds when it lands. How many ticks of which
+	// system spend them is the buff system's business.
 	TEST_F(HairySpiderVenomTest, TheVenomLastsOneDFourPlusOneRounds)
 	{
 		// The 1d4 shows two, so three rounds.
@@ -257,8 +247,7 @@ namespace CppRL
 	// And it does run out, taking its point with it.
 	TEST_F(HairySpiderVenomTest, ThePenaltyGoesWhenTheVenomDoes)
 	{
-		// The largest 1d4 the book allows, so five rounds; ten is past any of
-		// them.
+		// The largest 1d4, so five rounds; ten is past any of them.
 		script({ HIT_ROLL, 1, venom_save_target() - 1, 4 });
 		one_turn();
 		rounds_pass(1);
@@ -274,11 +263,9 @@ namespace CppRL
 		EXPECT_EQ(ctx.buffSystem->calculate_hit_modifier(*player), 0);
 	}
 
-	// "Victims receive a +2 bonus to saving throws vs. the hairy spiders' weak poison."
-	//
-	// This is the case the bonus decides. The roll is two under what the victim
-	// would otherwise need, so without the spider's +2 it fails and the venom
-	// takes hold; with it, the save is made and nothing does.
+	// The case the bonus decides. The roll is two under what the victim would
+	// otherwise need, so without the spider's +2 it fails and the venom takes
+	// hold; with it, the save is made and nothing does.
 	TEST_F(HairySpiderVenomTest, TheSaveTakesTheSpidersOwnTwoPointBonus)
 	{
 		script({ HIT_ROLL, 1, venom_save_target() });
@@ -288,8 +275,8 @@ namespace CppRL
 		EXPECT_FALSE(
 			ctx.buffSystem->has_buff(*player, BuffType::HAIRY_SPIDER_VENOM));
 
-		// One under that roll is a failure even with the bonus, which is what
-		// says the boundary is where the book puts it.
+		// One under that roll is a failure even with the bonus, which fixes the
+		// boundary.
 		script({ HIT_ROLL, 1, venom_save_target() - 1, 2 });
 		one_turn();
 		rounds_pass(1);
@@ -334,9 +321,8 @@ namespace CppRL
 			std::string::npos);
 	}
 
-	// "These effects begin one round after the bite": the round it lands in is
-	// the round the penalty appears, so that is the round it has to be
-	// announced.
+	// The penalty appears one round after the bite, so that is the round it
+	// has to be announced.
 	TEST_F(HairySpiderVenomTest, TheOnsetIsAnnouncedWhenItArrives)
 	{
 		script({ HIT_ROLL, 1, venom_save_target() - 1, 2 });

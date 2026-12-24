@@ -43,29 +43,12 @@ namespace CppRL
 		bool isAmbushing{ false }; // Is this spider currently in ambush mode?
 		bool webLaid{ false }; // Tracks if this spider has created a web
 
-		// Bites a target it stands beside, with its venom, and otherwise walks
-		// toward it. A spider takes no morale check.
+		// Bites a target it stands beside and otherwise walks toward it. A
+		// spider takes no morale check.
 		void move_or_attack(
 			Creature& owner,
 			Creature& target,
 			GameContext& ctx) override;
-
-		// One round of the spider's attacks: its bite, and the venom a bite
-		// that lands injects.
-		//
-		// Example, beside the player:
-		//   bite(owner, *ctx.player(), ctx);
-		//   // attack roll, damage on a hit, then the venom
-		void bite(Creature& owner, Creature& target, GameContext& ctx);
-
-		// What this spider's venom does to a victim its bite has just landed
-		// on. This one is the Monstrous Manual's hairy spider, whose weak
-		// poison penalises rather than wounds; the kinds with a Table 51 poison
-		// override it.
-		virtual void inject_venom(
-			Creature& owner,
-			Creature& target,
-			GameContext& ctx);
 
 		// A spot by the walls to lie in wait on, picked at random from those
 		// within eight steps' walk; its own square when that already serves.

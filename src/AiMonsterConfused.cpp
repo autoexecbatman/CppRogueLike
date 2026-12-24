@@ -6,10 +6,10 @@
 
 #include "Ai.h"
 #include "AiMonsterConfused.h"
-#include "AttackKind.h"
 #include "Creature.h"
 #include "GameContext.h"
 #include "Map.h"
+#include "MonsterStrike.h"
 #include "Pathfinding.h"
 #include "RandomDice.h"
 #include "Vector2D.h"
@@ -21,7 +21,7 @@ namespace CppRL
 	{
 		// Lower end of each axis of a confused step: any neighbour, or none.
 		constexpr int MIN_DIRECTION = -1;
-		// Upper end of that roll; not the 2e Confusion table (PHB, PDF p. 321).
+		// Upper end of that roll.
 		constexpr int MAX_DIRECTION = 1;
 	} // namespace
 
@@ -75,7 +75,7 @@ namespace CppRL
 		const auto& actor = ctx.map->get_actor(destination, ctx);
 		if (actor && owner.attacker)
 		{
-			owner.attacker->attack(*actor, AttackKind::MELEE, ctx);
+			MonsterStrike::strike(owner, *actor, ctx);
 			return;
 		}
 

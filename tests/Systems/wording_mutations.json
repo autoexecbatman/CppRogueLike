@@ -66,6 +66,18 @@
       "original": "Wording::rounds(durationRounds)",
       "mutated": "Wording::counted(durationRounds, \"turn\", \"turns\")",
       "catches": "the potion message wording its own duration, in turns"
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "\t\t\t\t\tBuffType::BLESS,\n\t\t\t\t\t1,\n",
+      "mutated": "\t\t\t\t\tBuffType::BLESS,\n\t\t\t\t\t0,\n",
+      "catches": "a blessing that says +1 to hit and gives nothing"
+    },
+    {
+      "file": "src/BuffSystem.cpp",
+      "original": "\t\tconst std::unordered_set<BuffType> hit_affecting_buffs = {\n\t\t\tBuffType::BLESS,\n\t\t\tBuffType::HAIRY_SPIDER_VENOM,\n",
+      "mutated": "\t\tconst std::unordered_set<BuffType> hit_affecting_buffs = {\n\t\t\tBuffType::HAIRY_SPIDER_VENOM,\n",
+      "catches": "a blessing that never reaches the attack roll"
     }
   ]
 }

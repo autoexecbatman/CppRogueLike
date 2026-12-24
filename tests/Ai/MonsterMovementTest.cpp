@@ -31,6 +31,7 @@
 #include "src/HealthPool.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerAttacker.h"
@@ -72,6 +73,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			game.tileConfig.load(Paths::TILE_CONFIG);
 			game.bodyPlanRegistry.load(Paths::BODY_PLANS);
 
@@ -95,6 +97,7 @@ namespace CppRL
 			monster.set_strength(8);
 			monster.set_dexterity(10);
 			monster.set_natural_attack("bite");
+			monster.set_monster_key("goblin");
 			monster.set_body_plan(game.bodyPlanRegistry.get("humanoid"));
 
 			ctx = game.context();

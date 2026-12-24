@@ -21,8 +21,8 @@
     },
     {
       "file": "src/Ai.h",
-      "original": "\t\tif (name == \"giant_spider\")\n\t\t{\n\t\t\treturn AiType::GIANT_SPIDER;\n\t\t}",
-      "mutated": "\t\tif (name == \"giant_spider\")\n\t\t{\n\t\t\treturn AiType::SPIDER;\n\t\t}",
+      "original": "\t\tif (name == \"web_spinner\")\n\t\t{\n\t\t\treturn AiType::WEB_SPINNER;\n\t\t}",
+      "mutated": "\t\tif (name == \"web_spinner\")\n\t\t{\n\t\t\treturn AiType::SPIDER;\n\t\t}",
       "catches": "a name parsed back as the wrong Ai"
     },
     {

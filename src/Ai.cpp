@@ -4,7 +4,6 @@
 #include <nlohmann/json.hpp>
 
 #include "Ai.h"
-#include "AiGiantSpider.h"
 #include "AiMimic.h"
 #include "AiMonster.h"
 #include "AiMonsterConfused.h"
@@ -71,12 +70,6 @@ namespace CppRL
 		case AiType::WEB_SPINNER:
 		{
 			ai = std::make_unique<AiWebSpinner>();
-			break;
-		}
-
-		case AiType::GIANT_SPIDER:
-		{
-			ai = std::make_unique<AiGiantSpider>();
 			break;
 		}
 

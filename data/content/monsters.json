@@ -15,6 +15,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 2,
     "depth_scale": 0.20000000298023224,
@@ -71,6 +72,7 @@
       "display": "1",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 3,
     "depth_min": 1,
     "depth_scale": -0.30000001192092896,
@@ -122,6 +124,7 @@
       "display": "2d4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 7,
     "depth_min": 3,
     "depth_scale": 0.20000000298023224,
@@ -181,6 +184,7 @@
       "display": "3d4",
       "type": "fire"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 7,
     "depth_scale": 0.5,
@@ -232,6 +236,7 @@
       "display": "3d10+4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 9,
     "depth_scale": 1.0,
@@ -283,6 +288,7 @@
       "display": "1d10",
       "type": "fire"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 3,
     "depth_scale": 0.30000001192092896,
@@ -334,6 +340,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 8,
     "depth_min": 4,
     "depth_scale": 0.30000001192092896,
@@ -385,6 +392,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 6,
     "depth_min": 2,
     "depth_scale": 0.10000000149011612,
@@ -437,6 +445,7 @@
       "display": "1d2",
       "type": "poison"
     },
+    "poison": null,
     "depth_max": 4,
     "depth_min": 1,
     "depth_scale": -0.20000000298023224,
@@ -488,6 +497,7 @@
       "display": "1d3",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 4,
     "depth_min": 1,
     "depth_scale": -0.20000000298023224,
@@ -539,6 +549,7 @@
       "display": "1d3",
       "type": "poison"
     },
+    "poison": null,
     "depth_max": 7,
     "depth_min": 3,
     "depth_scale": 0.10000000149011612,
@@ -590,6 +601,7 @@
       "display": "1d8",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 6,
     "depth_min": 3,
     "depth_scale": 0.10000000149011612,
@@ -646,6 +658,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 5,
     "depth_min": 1,
     "depth_scale": -0.20000000298023224,
@@ -702,6 +715,7 @@
       "display": "3d8",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 7,
     "depth_scale": 0.5,
@@ -756,6 +770,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 6,
     "depth_min": 3,
     "depth_scale": 0.0,
@@ -807,6 +822,7 @@
       "display": "2d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 6,
     "depth_scale": 0.5,
@@ -861,6 +877,7 @@
       "display": "1d8",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 5,
     "depth_min": 2,
     "depth_scale": -0.10000000149011612,
@@ -917,6 +934,7 @@
       "display": "2d4",
       "type": "cold"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 3,
     "depth_scale": 0.30000001192092896,
@@ -968,6 +986,7 @@
       "display": "1d4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 4,
     "depth_min": 1,
     "depth_scale": -0.20000000298023224,
@@ -1024,6 +1043,7 @@
       "display": "1d10",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 8,
     "depth_scale": 0.800000011920929,
@@ -1076,6 +1096,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 3,
     "depth_scale": 0.30000001192092896,
@@ -1132,6 +1153,7 @@
       "display": "1d4",
       "type": "poison"
     },
+    "poison": null,
     "depth_max": 9,
     "depth_min": 5,
     "depth_scale": 0.30000001192092896,
@@ -1183,6 +1205,7 @@
       "display": "3d4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 6,
     "depth_scale": 0.5,
@@ -1238,6 +1261,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 8,
     "depth_min": 4,
     "depth_scale": 0.30000001192092896,
@@ -1297,6 +1321,7 @@
       "display": "1d8",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 2,
     "depth_scale": 0.0,
@@ -1353,6 +1378,7 @@
       "display": "2d6",
       "type": "fire"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 9,
     "depth_scale": 1.0,
@@ -1407,6 +1433,7 @@
       "display": "1",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 3,
     "depth_min": 1,
     "depth_scale": -0.30000001192092896,
@@ -1458,6 +1485,7 @@
       "display": "1d4+1",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 7,
     "depth_min": 3,
     "depth_scale": 0.10000000149011612,
@@ -1510,6 +1538,7 @@
       "display": "1d4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 1,
     "depth_scale": 0.0,
@@ -1566,6 +1595,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 6,
     "depth_min": 1,
     "depth_scale": 0.10000000149011612,
@@ -1604,7 +1634,7 @@
   },
   "spider_giant": {
     "ac": 6,
-    "ai": "giant_spider",
+    "ai": "spider",
     "can_swim": true,
     "can_fly": false,
     "walks_webs": true,
@@ -1617,6 +1647,13 @@
     "damage": {
       "display": "1d6",
       "type": "physical"
+    },
+    "poison": {
+      "deadly": false,
+      "hit_points_lost": 15,
+      "onset_rounds": 15,
+      "penalty": null,
+      "save_bonus": 1
     },
     "depth_max": 0,
     "depth_min": 2,
@@ -1669,6 +1706,16 @@
       "display": "1",
       "type": "physical"
     },
+    "poison": {
+      "deadly": false,
+      "hit_points_lost": 0,
+      "onset_rounds": 1,
+      "penalty": {
+        "amount": 1,
+        "rounds": "1d4+1"
+      },
+      "save_bonus": 2
+    },
     "depth_max": 0,
     "depth_min": 1,
     "depth_scale": -0.30000001192092896,
@@ -1719,6 +1766,13 @@
     "damage": {
       "display": "1d8",
       "type": "physical"
+    },
+    "poison": {
+      "deadly": true,
+      "hit_points_lost": 0,
+      "onset_rounds": 0,
+      "penalty": null,
+      "save_bonus": 0
     },
     "depth_max": 0,
     "depth_min": 3,
@@ -1771,6 +1825,7 @@
       "display": "1d8+4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 4,
     "depth_scale": 0.5,
@@ -1822,6 +1877,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 7,
     "depth_scale": 0.5,
@@ -1877,6 +1933,7 @@
       "display": "2d4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 8,
     "depth_min": 4,
     "depth_scale": 0.20000000298023224,
@@ -1928,6 +1985,7 @@
       "display": "1d4",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 8,
     "depth_min": 4,
     "depth_scale": 0.20000000298023224,
@@ -1980,6 +2038,7 @@
       "display": "1d4+1",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 5,
     "depth_min": 1,
     "depth_scale": -0.10000000149011612,
@@ -2031,6 +2090,7 @@
       "display": "1d6",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 9,
     "depth_min": 5,
     "depth_scale": 0.20000000298023224,
@@ -2083,6 +2143,7 @@
       "display": "2d8",
       "type": "poison"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 6,
     "depth_scale": 0.4000000059604645,
@@ -2134,6 +2195,7 @@
       "display": "1d8",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 6,
     "depth_min": 2,
     "depth_scale": 0.10000000149011612,
@@ -2186,6 +2248,7 @@
       "display": "1d6+1",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 2,
     "depth_scale": 0.0,
@@ -2243,6 +2306,7 @@
       "display": "1d8+3",
       "type": "physical"
     },
+    "poison": null,
     "depth_max": 0,
     "depth_min": 2,
     "depth_scale": 0.0,

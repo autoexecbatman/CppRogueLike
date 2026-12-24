@@ -37,6 +37,7 @@
 #include "src/HealthPool.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerAttacker.h"
@@ -73,6 +74,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			game.tileConfig.load(Paths::TILE_CONFIG);
 			game.bodyPlanRegistry.load(Paths::BODY_PLANS);
 
@@ -133,6 +135,7 @@ namespace CppRL
 			made->set_strength(8);
 			made->set_dexterity(10);
 			made->set_natural_attack("bite");
+			made->set_monster_key("goblin");
 			made->set_body_plan(game.bodyPlanRegistry.get("humanoid"));
 			made->ai = Ai::make(kind);
 			creatures.clear();
@@ -214,7 +217,6 @@ namespace CppRL
 				AiType::MONSTER,
 				AiType::RANGED_MONSTER,
 				AiType::SPIDER,
-				AiType::GIANT_SPIDER,
 				AiType::WEB_SPINNER,
 			})
 		{
@@ -297,7 +299,7 @@ namespace CppRL
 		EXPECT_TRUE(reached(take_turns(6), SEEN_AT));
 	}
 
-	// "Loses track of and totally ignores the warded creature" (PHB page 436).
+	// A failed save against Sanctuary ends the hunt.
 	TEST_F(MonsterSearchTest, AWardedPlayerIsForgotten)
 	{
 		quiet_dice();

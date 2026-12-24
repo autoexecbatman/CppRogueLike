@@ -4,6 +4,7 @@
 #include <cctype>
 #include <format>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -22,6 +23,7 @@
 #include "IntelligenceRating.h"
 #include "MonsterEditor.h"
 #include "MonsterHitDice.h"
+#include "MonsterPoison.h"
 #include "MonsterRegistry.h"
 #include "MonsterStrength.h"
 #include "RecordEditor.h"
@@ -49,6 +51,41 @@ namespace CppRL
 				ctx.monsterRegistry &&
 				"MonsterEditorModel: called without a monsterRegistry");
 			return *ctx.monsterRegistry;
+		}
+
+		// The least poison that does anything: a hit point, a round on.
+		//
+		// Example:
+		//   least_poison(2);   // -> { 2, false, 1, 1, std::nullopt }
+		MonsterPoison least_poison(int saveBonus)
+		{
+			return MonsterPoison{
+				.saveBonus = saveBonus,
+				.onsetRounds = MONSTER_POISON_ONSET_MINIMUM,
+				.hitPointsLost = 1,
+			};
+		}
+
+		// Why this text cannot be a penalty's rounds, or nothing when it can.
+		//
+		// Example:
+		//   rounds_refusal("1d4+1");   // -> nullopt
+		//   rounds_refusal("d4");      // -> "not a dice expression: d4"
+		//   rounds_refusal("0");       // -> "a penalty lasts at least 1 round"
+		std::optional<std::string> rounds_refusal(std::string_view text)
+		{
+			try
+			{
+				if (parse_dice_expression(text).min_total() >= 1)
+				{
+					return std::nullopt;
+				}
+			}
+			catch (const std::invalid_argument& refusal)
+			{
+				return refusal.what();
+			}
+			return "a penalty lasts at least 1 round";
 		}
 
 		// Alignment fields cycle through their axis rather than being typed, so
@@ -294,9 +331,9 @@ namespace CppRL
 		{
 			if (working.strength.has_value())
 			{
-				return "Printed in its entry";
+				return "Set score";
 			}
-			return "Table 6 by size";
+			return "Rolled by size";
 		}
 		case FieldId::STR_SCORE:
 		{
@@ -349,6 +386,58 @@ namespace CppRL
 		case FieldId::DMG_TYPE:
 		{
 			return std::string(damage_type_name(working.damage.damageType));
+		}
+		case FieldId::POISON:
+		{
+			return working.poison.has_value() ? "yes" : "no";
+		}
+		case FieldId::POISON_SAVE:
+		{
+			return working.poison.has_value() ?
+				std::format("{:+}", working.poison->saveBonus) :
+				"-";
+		}
+		case FieldId::POISON_DEADLY:
+		{
+			if (!working.poison.has_value())
+			{
+				return "-";
+			}
+			return working.poison->isDeadly ? "yes" : "no";
+		}
+		case FieldId::POISON_ONSET:
+		{
+			if (!working.poison.has_value() || working.poison->isDeadly)
+			{
+				return "-";
+			}
+			return std::format("{}", working.poison->onsetRounds);
+		}
+		case FieldId::POISON_HIT_POINTS:
+		{
+			if (!working.poison.has_value() || working.poison->isDeadly)
+			{
+				return "-";
+			}
+			return std::format("{}", working.poison->hitPointsLost);
+		}
+		case FieldId::POISON_PENALTY:
+		{
+			if (!working.poison.has_value() || working.poison->isDeadly)
+			{
+				return "-";
+			}
+			return working.poison->penalty.has_value() ?
+				std::format("{}", working.poison->penalty->amount) :
+				"none";
+		}
+		case FieldId::POISON_PENALTY_ROUNDS:
+		{
+			// Empty with no penalty, since this is what opens for typing.
+			return working.poison.has_value() &&
+					working.poison->penalty.has_value() ?
+				to_text(working.poison->penalty->rounds) :
+				"";
 		}
 		case FieldId::AI_TYPE:
 		{
@@ -522,7 +611,7 @@ namespace CppRL
 		}
 		case FieldId::STR_SCORE:
 		{
-			// A Table 6 monster has no score to adjust.
+			// A Strength rolled by size has no score to adjust.
 			if (!working.strength.has_value())
 			{
 				break;
@@ -586,6 +675,67 @@ namespace CppRL
 				working.damage.dice.num,
 				working.damage.dice.sides,
 				clamp_val(working.damage.dice.bonus, delta, -99, 99));
+			break;
+		}
+		case FieldId::POISON_SAVE:
+		{
+			if (working.poison.has_value())
+			{
+				working.poison->saveBonus = clamp_val(
+					working.poison->saveBonus,
+					delta,
+					MONSTER_POISON_SAVE_BONUS_MINIMUM,
+					MONSTER_POISON_SAVE_BONUS_MAXIMUM);
+			}
+			break;
+		}
+		case FieldId::POISON_ONSET:
+		{
+			// A deadly poison works at once and has no onset to adjust.
+			if (working.poison.has_value() && !working.poison->isDeadly)
+			{
+				working.poison->onsetRounds = clamp_val(
+					working.poison->onsetRounds,
+					delta,
+					MONSTER_POISON_ONSET_MINIMUM,
+					MONSTER_POISON_ONSET_MAXIMUM);
+			}
+			break;
+		}
+		case FieldId::POISON_HIT_POINTS:
+		{
+			if (working.poison.has_value() && !working.poison->isDeadly)
+			{
+				// Without a penalty, hit points are the only harm it can do.
+				const int least = working.poison->penalty.has_value() ? 0 : 1;
+				working.poison->hitPointsLost = clamp_val(
+					working.poison->hitPointsLost,
+					delta,
+					least,
+					MONSTER_POISON_HIT_POINTS_MAXIMUM);
+			}
+			break;
+		}
+		case FieldId::POISON_PENALTY:
+		{
+			if (working.poison.has_value() && !working.poison->isDeadly)
+			{
+				// A new penalty lasts one round, until its own row says longer.
+				PoisonPenalty penalty = working.poison->penalty.value_or(
+					PoisonPenalty{ 0, DiceExpr{ 0, 0, 1 } });
+				// With no hit points to take, it is the only harm left.
+				const int least = working.poison->hitPointsLost > 0 ? 0 : 1;
+				penalty.amount = clamp_val(
+					penalty.amount,
+					delta,
+					least,
+					MONSTER_POISON_PENALTY_MAXIMUM);
+				working.poison->penalty.reset();
+				if (penalty.amount > 0)
+				{
+					working.poison->penalty = penalty;
+				}
+			}
 			break;
 		}
 		case FieldId::CASTER_LEVEL:
@@ -678,8 +828,8 @@ namespace CppRL
 		}
 		else if (field == FieldId::STR_SOURCE)
 		{
-			// A printed Strength starts at 10, the middle of 3d6, for the
-			// author to set to the entry's figure.
+			// A Strength given as a score starts at 10, the middle of 3d6, for
+			// the author to set.
 			constexpr MonsterStrength startingPrintedStrength{
 				10,
 				MONSTER_STRENGTH_EXCEPTIONAL_NONE,
@@ -700,6 +850,28 @@ namespace CppRL
 				working.damage.dice,
 				next_damage_type(working.damage.damageType),
 			};
+		}
+		else if (field == FieldId::POISON)
+		{
+			if (working.poison.has_value())
+			{
+				working.poison.reset();
+			}
+			else
+			{
+				working.poison = least_poison(0);
+			}
+		}
+		else if (field == FieldId::POISON_DEADLY)
+		{
+			// Death takes everything at once, so only the save is kept.
+			if (working.poison.has_value())
+			{
+				const int saveBonus = working.poison->saveBonus;
+				working.poison = working.poison->isDeadly ?
+					least_poison(saveBonus) :
+					MonsterPoison{ .saveBonus = saveBonus, .isDeadly = true };
+			}
 		}
 		else if (field == FieldId::CASTER_CLASS)
 		{
@@ -770,6 +942,15 @@ namespace CppRL
 			working.naturalAttack = std::move(newValue);
 			break;
 		}
+		case FieldId::POISON_PENALTY_ROUNDS:
+		{
+			assert(
+				working.poison.has_value() &&
+				working.poison->penalty.has_value() &&
+				"MonsterEditorModel: rounds set on a poison with no penalty");
+			working.poison->penalty->rounds = parse_dice_expression(newValue);
+			break;
+		}
 		case FieldId::INNATE_SPELL:
 		{
 			if (working.innatePowers.empty())
@@ -813,6 +994,15 @@ namespace CppRL
 		FieldId field,
 		std::string_view text) const
 	{
+		if (field == FieldId::POISON_PENALTY_ROUNDS)
+		{
+			if (working.poison.has_value() &&
+				working.poison->penalty.has_value())
+			{
+				return rounds_refusal(text);
+			}
+			return "there is no penalty to last that long";
+		}
 		if (field != FieldId::INNATE_SPELL || text.empty())
 		{
 			return std::nullopt;

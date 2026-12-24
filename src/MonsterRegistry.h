@@ -19,6 +19,7 @@
 #include "EquipmentSlot.h"
 #include "IntelligenceRating.h"
 #include "MonsterHitDice.h"
+#include "MonsterPoison.h"
 #include "MonsterStrength.h"
 #include "SpellRegistry.h"
 #include "Spellcasting.h"
@@ -110,20 +111,20 @@ namespace CppRL
 		int corpseNutrition{ 0 };
 		CorpseEdibility corpseEdibility{ CorpseEdibility::EDIBLE };
 		std::string corpseTaste{};
-		// The size its Monstrous Manual entry prints, which the DMG reads its
-		// ability scores by.
+		// The size its ability scores are read by.
 		CreatureSize size{ CreatureSize::MEDIUM };
-		// The Intelligence rating its Monstrous Manual entry prints, which the
-		// DMG reads its Intelligence, Wisdom and Charisma by.
+		// The rating its Intelligence, Wisdom and Charisma are read by.
 		IntelligenceRating intelligence{ IntelligenceRating::AVERAGE };
 
-		// Ability scores The Strength its Monstrous Manual entry prints, or
-		// none, in which case it is rolled on Table 6 by size when the monster
-		// is built.
+		// The Strength it always has, or none, in which case it is rolled by
+		// size when the monster is built.
 		std::optional<MonsterStrength> strength{};
 
 		// Damage this creature deals
 		DamageInfo damage{};
+
+		// The poison a blow of its that lands injects, or none.
+		std::optional<MonsterPoison> poison{};
 
 		// One item this creature starts wearing or wielding. The key names an
 		// entry in items.json and is snake_case like every other data
@@ -155,9 +156,8 @@ namespace CppRL
 		AiType aiType{ AiType::MONSTER };
 		// Whether it can cross deep water.
 		bool canSwim{ false };
-		// Whether it crosses ground by flying over it, which is a second
-		// movement rate in the Monstrous Manual: "Movement: 1, Fl 24 (B)" for a
-		// bat. A flier over water is not in it and holds no breath there.
+		// Whether it crosses ground by flying over it, as a bat does. A flier
+		// over water is not in it and holds no breath there.
 		bool canFly{ false };
 		// Whether it crosses webs without being caught, its own or another's.
 		bool walksWebs{ false };

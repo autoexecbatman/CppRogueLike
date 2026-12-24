@@ -25,6 +25,7 @@ namespace CppRL
 	struct Vector2D;
 	struct DungeonRoom;
 	struct GameContext;
+	class MonsterRegistry;
 
 	// Writes every trap on the level into j["traps"], an array even when there
 	// are none.
@@ -56,15 +57,19 @@ namespace CppRL
 	// Reads every creature in j["creatures"] into the level, replacing whatever
 	// it held. The list is required: a missing "creatures" throws
 	// json::out_of_range, and one that is not an array throws
-	// std::runtime_error.
+	// std::runtime_error. So does a monster whose record monsters does not
+	// hold, since what it does is read from there.
 	//
 	// Example, a level abandoned with one goblin, loaded from a save of two:
-	//   load_creatures(saved, creatures);
+	//   load_creatures(saved, monsters, creatures);
 	//   // creatures.size() -> 2, the saved two
-	//   load_creatures(json::object(), creatures);
+	//   load_creatures(json::object(), monsters, creatures);
 	//   // throws: key 'creatures' not found
+	//   load_creatures(savedWithAnOgre2, monsters, creatures);
+	//   // throws, once the editor has removed ogre_2, naming it
 	void load_creatures(
 		const nlohmann::json& source,
+		const MonsterRegistry& monsters,
 		std::vector<std::unique_ptr<Creature>>& creatures);
 
 	// Writes every room on the level into j["rooms"]: an array even when there

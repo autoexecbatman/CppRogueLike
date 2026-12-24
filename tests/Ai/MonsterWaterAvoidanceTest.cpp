@@ -35,6 +35,7 @@
 #include "src/HealthPool.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerAttacker.h"
@@ -77,6 +78,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			game.tileConfig.load(Paths::TILE_CONFIG);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
@@ -99,6 +101,7 @@ namespace CppRL
 			goblin.set_strength(8);
 			goblin.set_dexterity(10);
 			goblin.set_natural_attack("bite");
+			goblin.set_monster_key("goblin");
 			goblin.ai = std::make_unique<AiMonster>();
 
 			ctx = game.context();
@@ -282,6 +285,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			game.tileConfig.load(Paths::TILE_CONFIG);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
@@ -304,6 +308,7 @@ namespace CppRL
 			goblin.set_strength(8);
 			goblin.set_dexterity(10);
 			goblin.set_natural_attack("bite");
+			goblin.set_monster_key("goblin");
 			goblin.ai = std::make_unique<AiMonster>();
 
 			ctx = game.context();

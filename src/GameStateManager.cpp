@@ -1,4 +1,5 @@
 // GameStateManager.cpp - Handles game state persistence and level management
+#include <algorithm>
 #include <cassert>
 #include <exception>
 #include <filesystem>
@@ -7,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -28,6 +30,7 @@
 #include "Map.h"
 #include "MenuManager.h"
 #include "MessageSystem.h"
+#include "MonsterRegistry.h"
 #include "Paths.h"
 #include "Player.h"
 #include "Renderer.h"
@@ -222,6 +225,7 @@ namespace CppRL
 
 	void load_creatures(
 		const nlohmann::json& source,
+		const MonsterRegistry& monsters,
 		std::vector<std::unique_ptr<Creature>>& creatures)
 	{
 		// Replace rather than append, as every loader of a level container
@@ -237,12 +241,31 @@ namespace CppRL
 					creatureRecords.type_name()));
 		}
 
+		const std::vector<std::string> recordKeys = monsters.get_all_keys();
 		for (const auto& creatureData : creatureRecords)
 		{
 			auto creature = std::make_unique<Creature>(
 				Vector2D{ 0, 0 },
 				ActorData{ TileRef{}, "Unnamed", ColorPairId::WHITE_BLACK });
 			creature->load(creatureData);
+
+			// A monster acts by its record, so one without a record is refused.
+			const std::optional<std::string>& key = creature->get_monster_key();
+			if (!key.has_value())
+			{
+				throw std::runtime_error(
+					std::format(
+						"load_creatures: the monster '{}' names no record",
+						creature->actorData.name));
+			}
+			if (!std::ranges::contains(recordKeys, *key))
+			{
+				throw std::runtime_error(
+					std::format(
+						"load_creatures: the monster '{}' was built from the record '{}', which is gone",
+						creature->actorData.name,
+						*key));
+			}
 			creatures.push_back(std::move(creature));
 		}
 	}
@@ -580,6 +603,9 @@ namespace CppRL
 			ctx.creatures != nullptr &&
 			"GameStateManager::load_game: called without creatures");
 		assert(
+			ctx.monsterRegistry != nullptr &&
+			"GameStateManager::load_game: called without a monsterRegistry");
+		assert(
 			ctx.floorInventory != nullptr &&
 			"GameStateManager::load_game: called without a floorInventory");
 		assert(
@@ -632,7 +658,7 @@ namespace CppRL
 		ctx.player()->load(saveDocument.at("player"));
 		ctx.stairs->load(saveDocument.at("stairs"));
 
-		load_creatures(saveDocument, *ctx.creatures);
+		load_creatures(saveDocument, *ctx.monsterRegistry, *ctx.creatures);
 
 		// After every actor is built, because building one issues an id that
 		// its own saved id then overwrites - so the counter has to be put back

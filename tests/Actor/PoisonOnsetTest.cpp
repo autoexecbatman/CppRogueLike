@@ -1,18 +1,14 @@
 // file: PoisonOnsetTest.cpp
 // Poison that takes hold later, and the game's giant spider, which carries it.
 //
-// What it is for. Every poison in Table 51 has an onset (Dungeon Master's
-// Guide, PDF page 737 of the 2e archive), so the bite is long over when the
-// poison lands. A creature carries every dose it has taken, each with what it
-// will cost and the rounds left before it arrives.
+// What it is for. A poison may wait out an onset, so the bite is long over when
+// it lands. A creature carries every dose it has taken, each with what it will
+// cost and the rounds left before it arrives.
 //
-// The game's giant spider - a hunting spider with a 1d6 bite and THAC0 19 - is the
-// Monstrous Manual's huge spider (PDF page 1878), which hunts, bites for 1-6 and has
-// THAC0 19. "Huge spiders also posses Type A poison, with the same effects as that of a
-// large spider. Victims receive a +1 to saving throws vs. the poison of the huge spider",
-// and the large spider's is "Type A, the onset time is 15 minutes. Victims take 15 points
-// of damage, or no damage if a saving throw vs. poison ... is successful." A round is a
-// minute and a game turn is a round, so the fifteen points land fifteen rounds later.
+// The game's giant spider hunts, with a 1d6 bite and THAC0 19. Its
+// victim saves at +1: a failure costs 15 points, 15 minutes after the bite, and
+// a success costs nothing. A round is a minute and a game turn is a round, so
+// the fifteen points land fifteen rounds later.
 //
 // Run it:
 //
@@ -27,7 +23,7 @@
 #include <nlohmann/json.hpp>
 
 #include "src/Actor.h"
-#include "src/AiGiantSpider.h"
+#include "src/AiSpider.h"
 #include "src/ArmorClass.h"
 #include "src/BuffSystem.h"
 #include "src/BuffType.h"
@@ -41,6 +37,8 @@
 #include "src/HealthPool.h"
 #include "src/Map.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
+#include "src/Paths.h"
 #include "src/Player.h"
 #include "src/SavingThrow.h"
 #include "src/TileRef.h"
@@ -56,6 +54,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 
 			player->experienceReward = std::make_unique<ExperienceReward>(0);
 			player->healthPool = std::make_unique<HealthPool>(STARTING_HP);
@@ -91,7 +90,8 @@ namespace CppRL
 			spider.set_strength(8);
 			spider.set_dexterity(10);
 			spider.set_natural_attack("fangs");
-			spider.ai = std::make_unique<AiGiantSpider>();
+			spider.set_monster_key("spider_giant");
+			spider.ai = std::make_unique<AiSpider>();
 		}
 
 		void TearDown() override
@@ -253,7 +253,7 @@ namespace CppRL
 	}
 
 	// Two bites of the weak venom cost one point off, and the condition does
-	// not deepen: "-1" is what the venom does (Monstrous Manual, hairy spider).
+	// not deepen.
 	TEST_F(PoisonOnsetTest, ASecondWeakDoseDeepensNothing)
 	{
 		for (int bite = 0; bite < 2; ++bite)
@@ -275,6 +275,30 @@ namespace CppRL
 				*player,
 				BuffType::HAIRY_SPIDER_VENOM),
 			-1);
+	}
+
+	// Two penalties of different sizes at once: the worse is the one felt,
+	// whichever came first.
+	TEST_F(PoisonOnsetTest, TheWorseOfTwoPenaltiesIsTheOneFelt)
+	{
+		const auto feel = [this](int penalty)
+		{
+			player->take_poison(
+				PendingPoison{
+					.roundsUntilOnset = 1,
+					.damage = 0,
+					.effect = BuffType::HAIRY_SPIDER_VENOM,
+					.effectValue = -penalty,
+					.effectRounds = 3,
+				});
+			tick_through(*player, 1);
+			return ctx.buffSystem->calculate_hit_modifier(*player);
+		};
+
+		EXPECT_EQ(feel(1), -1);
+		EXPECT_EQ(feel(3), -3);
+		EXPECT_EQ(feel(1), -3);
+		EXPECT_EQ(ctx.buffSystem->calculate_ac_bonus(*player), 3);
 	}
 
 	// The dose that kills is the last one felt.
@@ -428,8 +452,7 @@ namespace CppRL
 		EXPECT_EQ(tick_through(*player, 1), TYPE_A_DAMAGE);
 	}
 
-	// "No damage if a saving throw vs. poison is successful": a made save
-	// leaves nothing behind.
+	// Neither the damage nor a dose waiting to do it.
 	TEST_F(PoisonOnsetTest, AMadeSaveAgainstAGiantSpiderLeavesNoPoison)
 	{
 		script({ 20, BITE_DIE, 20 });
@@ -441,8 +464,8 @@ namespace CppRL
 		EXPECT_EQ(tick_through(*player, 30), 0);
 	}
 
-	// "Victims receive a +1 to saving throws vs. the poison of the huge
-	// spider": a roll one short of the bare target still makes it.
+	// The case the bonus decides: a roll one short of the bare target still
+	// makes it.
 	TEST_F(PoisonOnsetTest, TheHugeSpidersVictimSavesAtPlusOne)
 	{
 		const int needed = venom_save_target();

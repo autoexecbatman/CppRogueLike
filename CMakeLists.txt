@@ -147,6 +147,8 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/IntelligenceRating.h
     ${PROJECT_SOURCE_DIR}/MonsterAbilityTables.h
     ${PROJECT_SOURCE_DIR}/MonsterHitDice.h
+    ${PROJECT_SOURCE_DIR}/MonsterPoison.cpp
+    ${PROJECT_SOURCE_DIR}/MonsterPoison.h
     ${PROJECT_SOURCE_DIR}/MonsterStrength.h
     ${PROJECT_SOURCE_DIR}/TurnUndead.cpp
     ${PROJECT_SOURCE_DIR}/TurnUndead.h
@@ -181,8 +183,6 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/AiSpider.cpp
     ${PROJECT_SOURCE_DIR}/AiSpider.h
     ${PROJECT_SOURCE_DIR}/AiWebSpinner.cpp
-    ${PROJECT_SOURCE_DIR}/AiGiantSpider.cpp
-    ${PROJECT_SOURCE_DIR}/AiGiantSpider.h
     ${PROJECT_SOURCE_DIR}/AiWebSpinner.h
 
     # dnd_tables
@@ -390,6 +390,8 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/MonsterCreator.h
     ${PROJECT_SOURCE_DIR}/MonsterSpellcasting.cpp
     ${PROJECT_SOURCE_DIR}/MonsterSpellcasting.h
+    ${PROJECT_SOURCE_DIR}/MonsterStrike.cpp
+    ${PROJECT_SOURCE_DIR}/MonsterStrike.h
     ${PROJECT_SOURCE_DIR}/MonsterRegistry.cpp
     ${PROJECT_SOURCE_DIR}/MonsterRegistry.h
     ${PROJECT_SOURCE_DIR}/ItemFactory.cpp

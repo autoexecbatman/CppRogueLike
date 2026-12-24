@@ -1,22 +1,9 @@
 // file: SpiderStatBlockTest.cpp
-// The three spiders in monsters.json are the Monstrous Manual's hairy, huge and giant
-// spiders (Spider, PDF pages 1876-1877 of the local archive), by the owner's mapping:
-// spider_small is the hairy spider, spider_giant the huge spider and spider_weaver the
-// giant spider. Each expectation is that column's, read from the page:
+// The three spiders in monsters.json, by the owner's mapping: spider_small is a
+// hairy spider, spider_giant a huge spider and spider_weaver a giant spider.
 //
-//                 hairy        huge          giant
-//   Armor Class:  8            6             4
-//   Hit Dice:     1-1          2+2           3+3 or 4+4 (the 3+3 column is taken)
-//   THAC0:        20           19            3+3 HD: 17
-//   Damage:       1            1-6           1-8
-//   Morale:       Average (10) Average (8)   Elite (13)
-//   XP Value:     65           270           3+3 HD: 420
-//   Size:         T            M             L
-//   Intelligence: Low (5-7)    Animal (1)    Low (5-7)
-//
-// Hit dice are eight-sided with the bonus added once to the total, so 1-1 is 1d8-1.
-// Their poisons live in their Ai (AiSpider, AiGiantSpider, AiWebSpinner) and are not
-// restated here.
+// Hit dice are eight-sided with the bonus added once to the total, so 1-1 is
+// 1d8-1. The huge spider's poison waits 15 minutes, which is 15 rounds.
 //
 // Run it:
 //
@@ -25,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -33,9 +21,11 @@
 #include "src/Creature.h"
 #include "src/CreatureSize.h"
 #include "src/DamageInfo.h"
+#include "src/DiceExpr.h"
 #include "src/IntelligenceRating.h"
 #include "src/MonsterCreator.h"
 #include "src/MonsterHitDice.h"
+#include "src/MonsterPoison.h"
 #include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Vector2D.h"
@@ -46,7 +36,7 @@ namespace CppRL
 
 	namespace
 	{
-		struct BookSpider
+		struct ExpectedSpider
 		{
 			std::string_view key{};
 			int armorClass{ 0 };
@@ -59,47 +49,51 @@ namespace CppRL
 			CreatureSize size{ CreatureSize::MEDIUM };
 			IntelligenceRating rating{ IntelligenceRating::AVERAGE };
 			AiType ai{ AiType::SPIDER };
+			MonsterPoison poison{};
 		};
 
-		constexpr BookSpider BOOK_SPIDERS[] = {
+		constexpr ExpectedSpider EXPECTED_SPIDERS[] = {
 			{
-				"spider_small",
-				8,
-				1,
-				-1,
-				20,
-				"1",
-				10,
-				65,
-				CreatureSize::TINY,
-				IntelligenceRating::LOW,
-				AiType::SPIDER,
+				.key = "spider_small",
+				.armorClass = 8,
+				.hitDiceCount = 1,
+				.hitDiceBonus = -1,
+				.thaco = 20,
+				.damage = "1",
+				.morale = 10,
+				.xp = 65,
+				.size = CreatureSize::TINY,
+				.rating = IntelligenceRating::LOW,
+				.ai = AiType::SPIDER,
+				.poison = { 2, false, 1, 0, PoisonPenalty{ 1, { 1, 4, 1 } } },
 			},
 			{
-				"spider_giant",
-				6,
-				2,
-				2,
-				19,
-				"1d6",
-				8,
-				270,
-				CreatureSize::MEDIUM,
-				IntelligenceRating::ANIMAL,
-				AiType::GIANT_SPIDER,
+				.key = "spider_giant",
+				.armorClass = 6,
+				.hitDiceCount = 2,
+				.hitDiceBonus = 2,
+				.thaco = 19,
+				.damage = "1d6",
+				.morale = 8,
+				.xp = 270,
+				.size = CreatureSize::MEDIUM,
+				.rating = IntelligenceRating::ANIMAL,
+				.ai = AiType::SPIDER,
+				.poison = { 1, false, 15, 15, std::nullopt },
 			},
 			{
-				"spider_weaver",
-				4,
-				3,
-				3,
-				17,
-				"1d8",
-				13,
-				420,
-				CreatureSize::LARGE,
-				IntelligenceRating::LOW,
-				AiType::WEB_SPINNER,
+				.key = "spider_weaver",
+				.armorClass = 4,
+				.hitDiceCount = 3,
+				.hitDiceBonus = 3,
+				.thaco = 17,
+				.damage = "1d8",
+				.morale = 13,
+				.xp = 420,
+				.size = CreatureSize::LARGE,
+				.rating = IntelligenceRating::LOW,
+				.ai = AiType::WEB_SPINNER,
+				.poison = { 0, true, 0, 0, std::nullopt },
 			},
 		};
 	} // namespace
@@ -119,30 +113,34 @@ namespace CppRL
 		GameContext ctx{};
 	};
 
-	TEST_F(SpiderStatBlockTest, EachSpiderCarriesItsColumnOfTheBook)
+	TEST_F(SpiderStatBlockTest, EachRecordHoldsItsSpidersNumbers)
 	{
-		for (const BookSpider& book : BOOK_SPIDERS)
+		for (const ExpectedSpider& expected : EXPECTED_SPIDERS)
 		{
 			const MonsterParams& spider =
-				monsters.get_params(std::string{ book.key });
-			EXPECT_EQ(spider.ac, book.armorClass) << book.key;
-			ASSERT_EQ(spider.hitDice.counts.size(), 1u) << book.key;
-			EXPECT_EQ(spider.hitDice.sides, 8) << book.key;
-			EXPECT_EQ(spider.hitDice.counts.front().count, book.hitDiceCount)
-				<< book.key;
-			EXPECT_EQ(spider.hitDice.bonus, book.hitDiceBonus) << book.key;
-			EXPECT_EQ(spider.thaco, book.thaco) << book.key;
-			EXPECT_EQ(spider.damage.displayRoll, book.damage) << book.key;
-			EXPECT_EQ(spider.morale, book.morale) << book.key;
-			EXPECT_EQ(spider.hitDice.counts.front().xp, book.xp) << book.key;
-			EXPECT_EQ(spider.size, book.size) << book.key;
-			EXPECT_EQ(spider.intelligence, book.rating) << book.key;
+				monsters.get_params(std::string{ expected.key });
+			EXPECT_EQ(spider.ac, expected.armorClass) << expected.key;
+			ASSERT_EQ(spider.hitDice.counts.size(), 1u) << expected.key;
+			EXPECT_EQ(spider.hitDice.sides, 8) << expected.key;
+			EXPECT_EQ(
+				spider.hitDice.counts.front().count,
+				expected.hitDiceCount)
+				<< expected.key;
+			EXPECT_EQ(spider.hitDice.bonus, expected.hitDiceBonus)
+				<< expected.key;
+			EXPECT_EQ(spider.thaco, expected.thaco) << expected.key;
+			EXPECT_EQ(spider.damage.displayRoll, expected.damage)
+				<< expected.key;
+			EXPECT_EQ(spider.morale, expected.morale) << expected.key;
+			EXPECT_EQ(spider.hitDice.counts.front().xp, expected.xp)
+				<< expected.key;
+			EXPECT_EQ(spider.size, expected.size) << expected.key;
+			EXPECT_EQ(spider.intelligence, expected.rating) << expected.key;
 		}
 	}
 
-	// The hairy spider's "Damage/Attack: 1" is a fixed point, not dice: no die
-	// is rolled and the bite is worth exactly 1 before Strength and damage
-	// reduction.
+	// The hairy spider's bite is a fixed point: no die is rolled, and it is
+	// worth exactly 1 before Strength and damage reduction.
 	TEST_F(SpiderStatBlockTest, TheHairySpidersBiteIsExactlyOne)
 	{
 		const DamageInfo& bite = monsters.get_params("spider_small").damage;
@@ -152,22 +150,53 @@ namespace CppRL
 		EXPECT_EQ(bite.maxDamage, 1);
 	}
 
-	// Spiders walk on water and cross webs, theirs or another's, and each kind
-	// is built with the Ai that carries its poison.
-	TEST_F(
-		SpiderStatBlockTest,
-		ASpiderBuiltFromDataWalksWebsSwimsAndCarriesItsPoison)
+	TEST_F(SpiderStatBlockTest, EachRecordHoldsItsSpidersPoison)
 	{
-		for (const BookSpider& book : BOOK_SPIDERS)
+		for (const ExpectedSpider& expected : EXPECTED_SPIDERS)
+		{
+			const std::optional<MonsterPoison>& poison =
+				monsters.get_params(expected.key).poison;
+			ASSERT_TRUE(poison.has_value()) << expected.key;
+			EXPECT_EQ(poison->saveBonus, expected.poison.saveBonus)
+				<< expected.key;
+			EXPECT_EQ(poison->onsetRounds, expected.poison.onsetRounds)
+				<< expected.key;
+			EXPECT_EQ(poison->isDeadly, expected.poison.isDeadly)
+				<< expected.key;
+			EXPECT_EQ(poison->hitPointsLost, expected.poison.hitPointsLost)
+				<< expected.key;
+			ASSERT_EQ(
+				poison->penalty.has_value(),
+				expected.poison.penalty.has_value())
+				<< expected.key;
+			if (expected.poison.penalty.has_value())
+			{
+				EXPECT_EQ(
+					poison->penalty->amount,
+					expected.poison.penalty->amount)
+					<< expected.key;
+				EXPECT_EQ(
+					to_text(poison->penalty->rounds),
+					to_text(expected.poison.penalty->rounds))
+					<< expected.key;
+			}
+		}
+	}
+
+	// Spiders walk on water and cross webs, theirs or another's.
+	TEST_F(SpiderStatBlockTest, ASpiderBuiltFromDataWalksWebsAndSwims)
+	{
+		for (const ExpectedSpider& expected : EXPECTED_SPIDERS)
 		{
 			const auto spider =
-				MonsterCreator::create(Vector2D{ 0, 0 }, book.key, ctx);
+				MonsterCreator::create(Vector2D{ 0, 0 }, expected.key, ctx);
 
 			EXPECT_TRUE(spider->has_state(ActorState::CAN_WALK_WEBS))
-				<< book.key;
-			EXPECT_TRUE(spider->has_state(ActorState::CAN_SWIM)) << book.key;
-			ASSERT_TRUE(spider->ai) << book.key;
-			EXPECT_EQ(spider->ai->get_ai_type(), book.ai) << book.key;
+				<< expected.key;
+			EXPECT_TRUE(spider->has_state(ActorState::CAN_SWIM))
+				<< expected.key;
+			ASSERT_TRUE(spider->ai) << expected.key;
+			EXPECT_EQ(spider->ai->get_ai_type(), expected.ai) << expected.key;
 		}
 	}
 

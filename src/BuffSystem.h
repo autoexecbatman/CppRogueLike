@@ -36,13 +36,13 @@ namespace CppRL
 		//   // -> false, the creature's own
 		[[nodiscard]] static bool is_buff_imposed(ActorState state) noexcept;
 
-		// Grants a buff for a duration the book prints in rounds, read from
-		// `currentTime` on GameState's clock. A second casting of the same type
-		// keeps the better value and the later ending, and gives every opponent
-		// a fresh save against it.
+		// Grants a buff for a duration in rounds, read from `currentTime` on
+		// GameState's clock. A second casting of the same type keeps the better
+		// value and the later ending, and gives every opponent a fresh save
+		// against it.
 		//
 		// Example, blessing a cleric for three rounds at the start of the game:
-		//   add_buff(cleric, BuffType::BLESS, 0, 3, BuffApplication::ADD, 0);
+		//   add_buff(cleric, BuffType::BLESS, 1, 3, BuffApplication::ADD, 0);
 		//   update_creature_buffs(cleric, 359);
 		//   // has_buff(cleric, BuffType::BLESS) -> true, the last of it
 		//   update_creature_buffs(cleric, 360);
@@ -106,12 +106,11 @@ namespace CppRL
 			const Creature& attacker,
 			const Creature& target) const noexcept;
 
-		// Whether the warded creature's Sanctuary turns this attacker away. PHB
-		// page 436: an opponent attempting to attack saves against the spell;
-		// made, it "is unaffected by that casting"; failed, it "totally ignores
-		// the warded creature for the duration". The first ask rolls the save
-		// and records it on the casting; every later ask reads the record. No
-		// Sanctuary, no save.
+		// Whether the warded creature's Sanctuary turns this attacker away. An
+		// opponent saves against the casting: made, the ward means nothing to
+		// it; failed, it leaves the bearer alone until the spell ends. The
+		// first ask rolls the save and records it on the casting; every later
+		// ask reads the record. No Sanctuary, no save.
 		//
 		// Example, the goblin rolling a 1 against a fresh casting, the orc a
 		// 20:
@@ -128,11 +127,11 @@ namespace CppRL
 
 		// Whether this attacker has already lost track of the warded creature:
 		// a Sanctuary casting on `warded` holding a save this attacker failed.
-		// Asks the record and nothing else - **it never rolls**, because the
-		// same page grants a save only to an opponent "attempting to strike",
-		// and a creature deciding where to walk has not swung yet. That is what
-		// lets the artificial intelligence read the ward without spending a
-		// save that was never earned.
+		// Asks the record and nothing else - **it never rolls**, because a save
+		// is granted only to an opponent that attacks, and a creature deciding
+		// where to walk has not swung yet. That is what lets the artificial
+		// intelligence read the ward without spending a save that was never
+		// earned.
 		//
 		// Example, after the goblin failed its save and the orc made one:
 		//   ignores_warded_creature(goblin, player);

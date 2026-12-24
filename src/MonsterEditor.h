@@ -78,6 +78,13 @@ namespace CppRL
 			DMG_SIDES,
 			DMG_BONUS,
 			DMG_TYPE,
+			POISON,
+			POISON_SAVE,
+			POISON_DEADLY,
+			POISON_ONSET,
+			POISON_HIT_POINTS,
+			POISON_PENALTY,
+			POISON_PENALTY_ROUNDS,
 			AI_TYPE,
 			ETHICS,
 			MORALITY,
@@ -232,6 +239,48 @@ namespace CppRL
 				FieldId::DMG_TYPE,
 				FieldKind::TOGGLE,
 				"Dmg Type",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON,
+				FieldKind::TOGGLE,
+				"Poison",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON_SAVE,
+				FieldKind::ADJUST,
+				"Poison Save",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON_DEADLY,
+				FieldKind::TOGGLE,
+				"Poison Deadly",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON_ONSET,
+				FieldKind::ADJUST,
+				"Poison Onset",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON_HIT_POINTS,
+				FieldKind::ADJUST,
+				"Poison HP Lost",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON_PENALTY,
+				FieldKind::ADJUST,
+				"Poison Penalty",
+				std::nullopt,
+			},
+			Descriptor{
+				FieldId::POISON_PENALTY_ROUNDS,
+				FieldKind::TEXT,
+				"Penalty Rounds",
 				std::nullopt,
 			},
 			Descriptor{
@@ -435,14 +484,16 @@ namespace CppRL
 		// Sets a text field. The frame asks text_refusal first.
 		void field_set_string(FieldId field, std::string newValue);
 		// Why this text cannot go in the field, or nothing when it can: an
-		// innate spell has to be one the game holds. Empty text removes the
-		// power.
+		// innate spell has to be one the game holds, and a penalty's rounds
+		// dice it can last. Empty text removes the power.
 		//
 		// Example:
 		//   model.text_refusal(ctx, FieldId::INNATE_SPELL, "magic_missile");
 		//   // -> nullopt
 		//   model.text_refusal(ctx, FieldId::INNATE_SPELL, "magic misile");
 		//   // -> "no spell has the key 'magic misile'"
+		//   model.text_refusal(ctx, FieldId::POISON_PENALTY_ROUNDS, "d4");
+		//   // -> "not a dice expression: d4"
 		[[nodiscard]] std::optional<std::string> text_refusal(
 			const GameContext& ctx,
 			FieldId field,

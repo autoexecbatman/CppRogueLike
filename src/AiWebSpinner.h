@@ -43,13 +43,6 @@ namespace CppRL
 		// Check if a position is valid for placing a web
 		bool is_valid_web_position(Vector2D pos, GameContext& ctx);
 
-	protected:
-		// Type F: the victim saves against poison or dies where it stands.
-		void inject_venom(
-			Creature& owner,
-			Creature& target,
-			GameContext& ctx) override;
-
 	public:
 		void update(Creature& owner, GameContext& ctx) override;
 

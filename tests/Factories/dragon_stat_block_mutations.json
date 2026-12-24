@@ -51,14 +51,14 @@
     },
     {
       "file": "data/content/monsters.json",
-      "original": "\"type\": \"physical\"\n    },\n    \"depth_max\": 0,\n    \"depth_min\": 9,",
-      "mutated": "\"type\": \"physical\"\n    },\n    \"depth_max\": 0,\n    \"depth_min\": 8,",
+      "original": "\"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 9,",
+      "mutated": "\"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 8,",
       "catches": "a dragon met a level above the owner's ninth"
     },
     {
       "file": "data/content/monsters.json",
-      "original": "\"type\": \"physical\"\n    },\n    \"depth_max\": 0,\n    \"depth_min\": 9,",
-      "mutated": "\"type\": \"physical\"\n    },\n    \"depth_max\": 9,\n    \"depth_min\": 9,",
+      "original": "\"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 9,",
+      "mutated": "\"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 9,\n    \"depth_min\": 9,",
       "catches": "a dragon that stops appearing below the ninth level"
     },
     {

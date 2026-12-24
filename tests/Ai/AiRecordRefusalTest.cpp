@@ -50,7 +50,6 @@ namespace CppRL
 					std::make_unique<AiMonster>()));
 			kinds.push_back(Ai::make(AiType::MIMIC));
 			kinds.push_back(Ai::make(AiType::SPIDER));
-			kinds.push_back(Ai::make(AiType::GIANT_SPIDER));
 			kinds.push_back(Ai::make(AiType::WEB_SPINNER));
 			return kinds;
 		}
@@ -99,7 +98,7 @@ namespace CppRL
 				}
 			}
 		}
-		EXPECT_EQ(rows, 16u)
+		EXPECT_EQ(rows, 14u)
 			<< "the saves wrote a different set of fields than the ones counted when this was written";
 	}
 

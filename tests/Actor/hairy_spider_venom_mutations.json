@@ -14,45 +14,45 @@
   ],
   "mutations": [
     {
-      "file": "src/AiSpider.cpp",
-      "original": "constexpr int HAIRY_SPIDER_SAVE_BONUS = 2;",
-      "mutated": "constexpr int HAIRY_SPIDER_SAVE_BONUS = 1;",
+      "file": "data/content/monsters.json",
+      "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
+      "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 1\n    },\n",
       "catches": "the +2 the spider's own entry grants its victims, read as the huge spider's +1"
     },
     {
-      "file": "src/AiSpider.cpp",
-      "original": "\t\t\t\t.effectRounds = ctx.dice->d4() + 1,\n\t\t\t});",
-      "mutated": "\t\t\t\t.effectRounds = ctx.dice->d4(),\n\t\t\t});",
+      "file": "data/content/monsters.json",
+      "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
+      "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4\"\n      },\n      \"save_bonus\": 2\n    },\n",
       "catches": "1d4 rounds where the book prints 1d4+1"
     },
     {
-      "file": "src/AiSpider.cpp",
-      "original": "\t\t.effectValue = -HAIRY_SPIDER_VENOM_PENALTY,",
-      "mutated": "\t\t.effectValue = HAIRY_SPIDER_VENOM_PENALTY,",
+      "file": "src/MonsterStrike.cpp",
+      "original": "dose.effectValue = -poison.penalty->amount;",
+      "mutated": "dose.effectValue = poison.penalty->amount;",
       "catches": "the penalty applied as a bonus, so a bite improves the victim's armour class"
     },
     {
-      "file": "src/AiSpider.cpp",
-      "original": "\t\t.damage = 0,",
-      "mutated": "\t\t.damage = 3,",
+      "file": "data/content/monsters.json",
+      "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
+      "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 3,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
       "catches": "a weak poison taking hit points, which is the venom this replaced"
     },
     {
-      "file": "src/AiSpider.cpp",
-      "original": "\t\tif (SavingThrows::is_made(\n\t\t\t\ttarget,\n\t\t\t\tSavingThrow::PARALYZATION_POISON_DEATH,\n\t\t\t\tHAIRY_SPIDER_SAVE_BONUS + constitutionAdjustment,\n\t\t\t\tctx))",
-      "mutated": "\t\tif (false)",
+      "file": "src/MonsterStrike.cpp",
+      "original": "\t\t\tconst bool isResisted = SavingThrows::is_made(\n\t\t\t\ttarget,\n\t\t\t\tSavingThrow::PARALYZATION_POISON_DEATH,\n\t\t\t\tpoison.saveBonus + constitutionAdjustment,\n\t\t\t\tctx);",
+      "mutated": "\t\t\tconst bool isResisted = false;",
       "catches": "the saving throw skipped, so every bite that lands poisons"
     },
     {
-      "file": "src/BuffType.h",
-      "original": "inline constexpr int HAIRY_SPIDER_VENOM_PENALTY = 1;",
-      "mutated": "inline constexpr int HAIRY_SPIDER_VENOM_PENALTY = 2;",
+      "file": "data/content/monsters.json",
+      "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
+      "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 2,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
       "catches": "the one point the book prints for both armour class and attack rolls"
     },
     {
       "file": "src/BuffSystem.cpp",
-      "original": "\t{ BuffType::HAIRY_SPIDER_VENOM, -HAIRY_SPIDER_VENOM_PENALTY },",
-      "mutated": "",
+      "original": "\t\tconst std::unordered_set<BuffType> hit_affecting_buffs = {\n\t\t\tBuffType::BLESS,\n\t\t\tBuffType::HAIRY_SPIDER_VENOM,\n",
+      "mutated": "\t\tconst std::unordered_set<BuffType> hit_affecting_buffs = {\n\t\t\tBuffType::BLESS,\n",
       "catches": "the venom reaching armour class and leaving attack rolls alone"
     },
     {
@@ -74,16 +74,22 @@
       "catches": "the onset arriving in silence, which is the whole of what a venom taking no hit points looks like"
     },
     {
-      "file": "src/AiSpider.cpp",
-      "original": "\t\tctx.messageSystem->message(\n\t\t\tColorPairId::WHITE_RED,\n\t\t\t\" injects a weak poison that will take hold!\",\n\t\t\tMessageCompletion::FINISHED);\n",
-      "mutated": "",
+      "file": "src/MonsterStrike.cpp",
+      "original": "isResisted ? wording.resisted : wording.taken,",
+      "mutated": "isResisted ? wording.resisted : \"\",",
       "catches": "a bite that poisons without a word"
     },
     {
-      "file": "src/AiSpider.cpp",
-      "original": "\t\t\tctx.messageSystem->message(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\" injects a weak poison, and it does not take hold.\",\n\t\t\t\tMessageCompletion::FINISHED);\n",
-      "mutated": "",
+      "file": "src/MonsterStrike.cpp",
+      "original": "isResisted ? wording.resisted : wording.taken,",
+      "mutated": "isResisted ? \"\" : wording.taken,",
       "catches": "a save that is made leaving the bite unexplained"
+    },
+    {
+      "file": "src/BuffSystem.cpp",
+      "original": "if (std::abs(value) > std::abs(found->value))",
+      "mutated": "if (value > found->value)",
+      "catches": "a small penalty taking the place of a larger one"
     }
   ]
 }

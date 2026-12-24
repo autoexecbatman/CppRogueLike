@@ -23,9 +23,11 @@
 #include "CreatureSize.h"
 #include "DamageInfo.h"
 #include "DataFileText.h"
+#include "DiceExpr.h"
 #include "EquipmentSlot.h"
 #include "IntelligenceRating.h"
 #include "MonsterHitDice.h"
+#include "MonsterPoison.h"
 #include "MonsterRegistry.h"
 #include "MonsterStrength.h"
 #include "Paths.h"
@@ -150,10 +152,9 @@ namespace CppRL
 		}
 
 		// A record's hit dice: the die, the bonus added once to the total, and
-		// each count with the experience it is worth. Hit dice the book cannot
-		// write - no count, a gap or a fall between counts, a count below 1,
-		// negative experience, a die of no sides - are an authoring error and
-		// throw.
+		// each count with the experience it is worth. Throws on an authoring
+		// error: no count, a gap or a fall between counts, a count below 1,
+		// negative experience, a die of no sides.
 		//
 		// Example:
 		//   parse_hit_dice({
@@ -184,7 +185,7 @@ namespace CppRL
 			if (!is_valid_monster_hit_dice(hitDice))
 			{
 				throw std::runtime_error(
-					"MonsterRegistry -- hit dice the book cannot write: they need a die of at least one side, "
+					"MonsterRegistry -- invalid hit dice: they need a die of at least one side, "
 					"and counts from 1 up, each one more than the last, worth no negative experience");
 			}
 			return hitDice;
@@ -211,11 +212,10 @@ namespace CppRL
 			};
 		}
 
-		// A record's Strength: null when its entry prints none and it rolls
-		// Table 6, otherwise the score and percentile its entry prints. A
-		// Strength the book cannot write - no row in strength.json, or a
-		// percentile on anything but an 18 - is an authoring error and throws,
-		// naming what was wrong.
+		// A record's Strength: null when it is rolled by size, otherwise the
+		// score and percentile. Throws on an authoring error, naming what was
+		// wrong: a score with no row in strength.json, or a percentile on
+		// anything but an 18.
 		//
 		// Example:
 		//   parse_strength(nullptr); // -> std::nullopt
@@ -238,7 +238,7 @@ namespace CppRL
 			{
 				throw std::runtime_error(
 					std::format(
-						"MonsterRegistry -- Strength {}/{} is not one the book can write: the score runs {} to {}, and a percentile from 1 to {} rides only on an 18",
+						"MonsterRegistry -- invalid Strength {}/{}: the score runs {} to {}, and a percentile from 1 to {} rides only on an 18",
 						strength.score,
 						strength.exceptional,
 						MONSTER_STRENGTH_SCORE_MINIMUM,
@@ -264,6 +264,107 @@ namespace CppRL
 			return nlohmann::json{
 				{ "score", strength->score },
 				{ "exceptional", strength->exceptional },
+			};
+		}
+
+		// One of a poison's whole numbers. A fraction is refused, since reading
+		// it as an int would drop its part after the point.
+		//
+		// Example:
+		//   poison_number({ { "amount", 1 } }, "amount");     // -> 1
+		//   poison_number({ { "amount", 1.5 } }, "amount");   // throws
+		int poison_number(const nlohmann::json& record, const char* field)
+		{
+			const nlohmann::json& value = record.at(field);
+			if (!value.is_number_integer())
+			{
+				throw std::runtime_error(
+					std::format(
+						"MonsterRegistry -- a poison's {} is {}, which is not a whole number",
+						field,
+						value.dump()));
+			}
+			return value.get<int>();
+		}
+
+		// A poison's penalty: null for one that leaves none.
+		//
+		// Example:
+		//   parse_poison_penalty(nullptr);   // -> std::nullopt
+		//   parse_poison_penalty({ { "amount", 1 }, { "rounds", "1d4+1" } });
+		//   // -> PoisonPenalty{ 1, { 1, 4, 1 } }
+		std::optional<PoisonPenalty> parse_poison_penalty(
+			const nlohmann::json& record)
+		{
+			if (record.is_null())
+			{
+				return std::nullopt;
+			}
+			return PoisonPenalty{
+				poison_number(record, "amount"),
+				parse_dice_expression(record.at("rounds").get<std::string>()),
+			};
+		}
+
+		// A record's poison: null for a monster whose blow carries none. Throws
+		// on one the game cannot inject.
+		//
+		// Example:
+		//   parse_poison(nullptr);   // -> std::nullopt
+		//   // the huge spider's: save_bonus 1, deadly false, onset_rounds 15,
+		//   // hit_points_lost 15, penalty null
+		//   // -> MonsterPoison{ 1, false, 15, 15, std::nullopt }
+		//   // the same with onset_rounds 0 -> throws std::runtime_error
+		std::optional<MonsterPoison> parse_poison(const nlohmann::json& record)
+		{
+			if (record.is_null())
+			{
+				return std::nullopt;
+			}
+			const MonsterPoison poison{
+				.saveBonus = poison_number(record, "save_bonus"),
+				.isDeadly = record.at("deadly").get<bool>(),
+				.onsetRounds = poison_number(record, "onset_rounds"),
+				.hitPointsLost = poison_number(record, "hit_points_lost"),
+				.penalty = parse_poison_penalty(record.at("penalty")),
+			};
+			if (!is_valid_monster_poison(poison))
+			{
+				throw std::runtime_error(
+					std::format(
+						"MonsterRegistry -- the poison {} cannot be injected: see MonsterPoison.h for its ranges",
+						record.dump()));
+			}
+			return poison;
+		}
+
+		// The inverse of parse_poison: null for none.
+		//
+		// Example:
+		//   encode_poison(std::nullopt);   // -> null
+		//   encode_poison(MonsterPoison{ 0, true, 0, 0, std::nullopt });
+		//   // -> { "save_bonus": 0, "deadly": true, "onset_rounds": 0,
+		//   //      "hit_points_lost": 0, "penalty": null }
+		nlohmann::json encode_poison(const std::optional<MonsterPoison>& poison)
+		{
+			if (!poison.has_value())
+			{
+				return nullptr;
+			}
+			nlohmann::json penalty = nullptr;
+			if (poison->penalty.has_value())
+			{
+				penalty = nlohmann::json{
+					{ "amount", poison->penalty->amount },
+					{ "rounds", to_text(poison->penalty->rounds) },
+				};
+			}
+			return nlohmann::json{
+				{ "save_bonus", poison->saveBonus },
+				{ "deadly", poison->isDeadly },
+				{ "onset_rounds", poison->onsetRounds },
+				{ "hit_points_lost", poison->hitPointsLost },
+				{ "penalty", penalty },
 			};
 		}
 
@@ -426,9 +527,8 @@ namespace CppRL
 			// Optional by design: entries authored before turning existed are
 			// living.
 			params.undead = entry.value("undead", false);
-			// Required: every record the Monstrous Manual names carries the
-			// alignment its entry gives, so a missing one is an unfinished
-			// record rather than a monster with no side.
+			// Required: a missing alignment is an unfinished record rather than
+			// a monster with no side.
 			params.ethics =
 				Alignment::parse_ethics(entry.at("ethics").get<std::string>());
 			params.morality = Alignment::parse_morality(
@@ -438,16 +538,15 @@ namespace CppRL
 			params.corpseTaste = entry.at("corpse_taste").get<std::string>();
 			params.corpseEdibility = corpse_edibility_from_record(
 				entry.at("corpse_edible").get<bool>());
-			// Required: the book prints a size for every monster, and the
-			// ability scores are read by it.
+			// Required: the ability scores are read by the monster's size.
 			params.size =
 				parse_creature_size(entry.at("size").get<std::string>());
 			// Required for the same reason: Intelligence, Wisdom and Charisma
 			// are read by it.
 			params.intelligence = parse_intelligence_rating(
 				entry.at("intelligence").get<std::string>());
-			// Required: null is a monster whose entry prints no Strength, which
-			// a missing key is not.
+			// Required: null is a monster whose Strength is rolled by size,
+			// which a missing key is not.
 			params.strength = parse_strength(entry.at("strength"));
 			params.naturalAttack =
 				entry.at("natural_attack").get<std::string>();
@@ -462,6 +561,7 @@ namespace CppRL
 					"MonsterRegistry -- a monster names no body; use \"beast\" for one that wears nothing");
 			}
 			params.damage = parse_damage(entry.at("damage"));
+			params.poison = parse_poison(entry.at("poison"));
 			// Named by the Ai's save name; a Confused Ai wraps another and is
 			// never authored.
 			params.aiType = parse_ai_type(entry.at("ai").get<std::string>());
@@ -525,6 +625,7 @@ namespace CppRL
 				{ "equipment", encode_equipment(params.equipment) },
 				{ "body", params.bodyPlanName },
 				{ "damage", encode_damage(params.damage) },
+				{ "poison", encode_poison(params.poison) },
 				{ "ai", encode_ai_type(params.aiType) },
 				{ "can_swim", params.canSwim },
 				{ "can_fly", params.canFly },

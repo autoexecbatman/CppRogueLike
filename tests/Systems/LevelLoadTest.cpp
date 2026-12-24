@@ -32,6 +32,8 @@
 #include "src/ExperienceReward.h"
 #include "src/GameStateManager.h"
 #include "src/HealthPool.h"
+#include "src/MonsterRegistry.h"
+#include "src/Paths.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
 
@@ -41,8 +43,10 @@ namespace CppRL
 	class LevelLoadTest : public ::testing::Test
 	{
 	protected:
-		// A creature with the parts a save writes, named so a load can be told
-		// apart.
+		void SetUp() override { monsters.load(Paths::MONSTERS); }
+
+		// A creature with the parts a save writes, built from the record of
+		// that name, so a load can be told apart.
 		static std::unique_ptr<Creature> creature_named(const std::string& name)
 		{
 			auto creature = std::make_unique<Creature>(
@@ -52,6 +56,7 @@ namespace CppRL
 			creature->armorClass = std::make_unique<ArmorClass>(10);
 			creature->healthPool = std::make_unique<HealthPool>(6);
 			creature->ai = Ai::make(AiType::MONSTER);
+			creature->set_monster_key(name);
 			return creature;
 		}
 
@@ -74,13 +79,13 @@ namespace CppRL
 
 		// What load_creatures threw for `record`, or a failure if it threw
 		// nothing.
-		static std::string refusal_of_creatures(
+		std::string refusal_of_creatures(
 			const nlohmann::json& record,
 			std::vector<std::unique_ptr<Creature>>& level)
 		{
 			try
 			{
-				load_creatures(record, level);
+				load_creatures(record, monsters, level);
 			}
 			catch (const std::exception& refusal)
 			{
@@ -115,6 +120,8 @@ namespace CppRL
 			barrel->isBroken = true;
 			return barrel;
 		}
+
+		MonsterRegistry monsters{};
 	};
 
 	// A level abandoned with one goblin, loaded from a save of an orc and a
@@ -135,7 +142,7 @@ namespace CppRL
 
 		std::vector<std::unique_ptr<Creature>> level{};
 		level.push_back(creature_named("goblin"));
-		load_creatures(record, level);
+		load_creatures(record, monsters, level);
 
 		ASSERT_EQ(level.size(), 2u)
 			<< "the abandoned level's goblin is still there";
@@ -152,7 +159,7 @@ namespace CppRL
 
 		std::vector<std::unique_ptr<Creature>> level{};
 		level.push_back(creature_named("goblin"));
-		load_creatures(record, level);
+		load_creatures(record, monsters, level);
 
 		EXPECT_TRUE(level.empty());
 	}
@@ -172,6 +179,60 @@ namespace CppRL
 			nlohmann::json{ { "creatures", nlohmann::json::object() } },
 			level);
 		EXPECT_NE(notAList.find("creatures"), std::string::npos) << notAList;
+	}
+
+	// What a monster does is read from its record, so one whose record the
+	// editor has removed is refused, and the refusal names the record.
+	TEST_F(LevelLoadTest, AMonsterWhoseRecordIsGoneIsRefusedByName)
+	{
+		nlohmann::json record{};
+		record["creatures"] = nlohmann::json::array();
+		for (const char* name : { "goblin", "ogre_2" })
+		{
+			nlohmann::json creatureJson{};
+			creature_named(name)->save(creatureJson);
+			record["creatures"].push_back(creatureJson);
+		}
+		std::vector<std::unique_ptr<Creature>> level{};
+
+		const std::string refusal = refusal_of_creatures(record, level);
+
+		EXPECT_NE(refusal.find("'ogre_2'"), std::string::npos) << refusal;
+	}
+
+	// The same monster loads once a record has its key.
+	TEST_F(LevelLoadTest, AMonsterOfARecordTheEditorAddedLoads)
+	{
+		const std::string key =
+			monsters.add_custom(MonsterParams{ .name = "Ogre 2" });
+		ASSERT_EQ(key, "ogre_2");
+		nlohmann::json creatureJson{};
+		creature_named(key)->save(creatureJson);
+		nlohmann::json record{};
+		record["creatures"] = nlohmann::json::array({ creatureJson });
+
+		std::vector<std::unique_ptr<Creature>> level{};
+		load_creatures(record, monsters, level);
+
+		ASSERT_EQ(level.size(), 1u);
+		EXPECT_EQ(level.front()->get_monster_key(), "ogre_2");
+	}
+
+	// Every monster is built from a record, so a saved one that names none is
+	// damaged.
+	TEST_F(LevelLoadTest, AMonsterThatNamesNoRecordIsRefused)
+	{
+		nlohmann::json creatureJson{};
+		creature_named("goblin")->save(creatureJson);
+		creatureJson.at("monsterKey") = nullptr;
+		nlohmann::json record{};
+		record["creatures"] = nlohmann::json::array({ creatureJson });
+		std::vector<std::unique_ptr<Creature>> level{};
+
+		const std::string refusal = refusal_of_creatures(record, level);
+
+		EXPECT_NE(refusal.find("names no record"), std::string::npos)
+			<< refusal;
 	}
 
 	// The same for rooms: a level of two rooms loaded from a save of one has

@@ -40,6 +40,7 @@
 #include "src/Map.h"
 #include "src/MessageSystem.h"
 #include "src/MonsterAttacker.h"
+#include "src/MonsterRegistry.h"
 #include "src/Paths.h"
 #include "src/Pickable.h"
 #include "src/Player.h"
@@ -75,6 +76,7 @@ namespace CppRL
 		void SetUp() override
 		{
 			game.dataManager.load_all_data(game.messageSystem);
+			game.monsterRegistry.load(Paths::MONSTERS);
 			game.tileConfig.load(Paths::TILE_CONFIG);
 			game.itemRegistry.load(Paths::ITEMS);
 
@@ -97,6 +99,7 @@ namespace CppRL
 			archer.set_thaco(20);
 			archer.set_dexterity(10);
 			archer.set_natural_attack("fist");
+			archer.set_monster_key("goblin");
 			archer.set_body_plan(
 				{ EquipmentSlot::RIGHT_HAND, EquipmentSlot::MISSILE_WEAPON });
 			archer.ai = std::make_unique<AiMonsterRanged>();
@@ -247,9 +250,8 @@ namespace CppRL
 			<< "an archer with no bow stood off to shoot one";
 	}
 
-	// The Monstrous Manual (PDF page 1083): a monster using a weapon does the
-	// weapon's damage. The composite bow is 1d6 and the archer's own fist 1d4,
-	// so the top of the die tells them apart.
+	// A monster shooting a bow does the bow's damage. The composite bow is 1d6
+	// and the archer's own fist 1d4, so the top of the die tells them apart.
 	TEST_F(RangedDrawTest, ABowShotDoesTheBowsDamageUnderTheBowsName)
 	{
 		archer.set_strength(STRONG_ENOUGH_TO_DRAW);
@@ -314,8 +316,7 @@ namespace CppRL
 			<< "the sharp bow's damage bonus did not count";
 	}
 
-	// A cursed weapon is -2 to hit (PHB p.88), for a monster's bow as for the
-	// player's.
+	// A cursed weapon is -2 to hit, for a monster's bow as for the player's.
 	TEST_F(RangedDrawTest, ACursedBowRaisesTheRollTheShotNeeds)
 	{
 		archer.set_strength(STRONG_ENOUGH_TO_DRAW);

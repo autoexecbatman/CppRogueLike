@@ -12,14 +12,11 @@
 #include "AiWebSpinner.h"
 #include "BuffSystem.h"
 #include "Colors.h"
-#include "ConstitutionAttributes.h"
 #include "Creature.h"
-#include "DamageInfo.h"
-#include "DataManager.h"
 #include "GameContext.h"
 #include "Map.h"
 #include "MessageSystem.h"
-#include "SavingThrow.h"
+#include "MonsterStrike.h"
 #include "SpellTile.h"
 #include "TurnSchedule.h"
 #include "Vector2D.h"
@@ -30,7 +27,7 @@ namespace CppRL
 
 	namespace
 	{
-		// Rounds between two webs from one spider; the book gives no rate.
+		// Rounds between two webs from one spider.
 		constexpr int WEB_COOLDOWN = 8;
 		// Web radius in tiles with no quarry within 15; one more within 15.
 		constexpr int WEB_MIN_SIZE = 3;
@@ -39,8 +36,7 @@ namespace CppRL
 		// Web radius in tiles with the quarry within 5; 4 or more reads as
 		// massive.
 		constexpr int WEB_MAX_SIZE = 5;
-		// Each web's hold in Web's catch and stuck rolls; no 2e number behind
-		// it.
+		// Each web's hold in Web's catch and stuck rolls.
 		constexpr int WEB_STRENGTH = 3;
 	} // namespace
 
@@ -61,7 +57,7 @@ namespace CppRL
 		if (seesPlayer && owner.get_tile_distance(ctx.player()->position) <= 1)
 		{
 			ctx.messageSystem->log("Web spinner attempting attack with poison");
-			bite(owner, *ctx.player(), ctx);
+			MonsterStrike::strike(owner, *ctx.player(), ctx);
 
 			// Skip web spinning and other behaviors if we're attacking
 			return;
@@ -98,58 +94,6 @@ namespace CppRL
 		{
 			act_unseeing(owner, ctx);
 		}
-	}
-
-	// The Monstrous Manual's giant spider, whose numbers this weaver carries -
-	// a web-spinner with a 1-8 bite, THAC0 17 and armour class 4 (PDF page
-	// 1879): "Their poison is Type F, which causes immediate death if the
-	// victim fails the saving throw." Table 51 prints Type F as Death/0 (DMG,
-	// PDF page 737), so a made save takes nothing at all. The victim's
-	// Constitution adjusts the roll, as its own table says.
-	void AiWebSpinner::inject_venom(
-		Creature& owner,
-		Creature& target,
-		GameContext& ctx)
-	{
-		assert(
-			ctx.dataManager &&
-			"AiWebSpinner::inject_venom: called without a dataManager");
-
-		const int constitutionAdjustment =
-			ctx.dataManager->constitution_for(target.get_constitution())
-				.PoisonSave;
-		if (SavingThrows::is_made(
-				target,
-				SavingThrow::PARALYZATION_POISON_DEATH,
-				constitutionAdjustment,
-				ctx))
-		{
-			ctx.messageSystem->message(
-				owner.actorData.color,
-				owner.actorData.name,
-				MessageCompletion::CONTINUED);
-			ctx.messageSystem->message(
-				ColorPairId::WHITE_BLACK,
-				" injects venom, and it does not take hold.",
-				MessageCompletion::FINISHED);
-			return;
-		}
-
-		ctx.messageSystem->message(
-			owner.actorData.color,
-			owner.actorData.name,
-			MessageCompletion::CONTINUED);
-		ctx.messageSystem->message(
-			ColorPairId::WHITE_RED,
-			" injects a deadly venom!",
-			MessageCompletion::FINISHED);
-
-		// "Where death is listed, all hit points are immediately lost."
-		target.take_damage_and_check_death(
-			target.get_hp(),
-			ctx,
-			DamageType::POISON,
-			owner.as_damage_source());
 	}
 
 	bool AiWebSpinner::should_create_web(
@@ -299,7 +243,7 @@ namespace CppRL
 				MessageCompletion::FINISHED);
 		}
 
-		// Mark this spider as having laid a web - now using our own method
+		// Mark this spider as having laid a web
 		set_web_laid(true);
 
 		return true;

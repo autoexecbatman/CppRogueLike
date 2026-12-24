@@ -889,9 +889,8 @@ namespace CppRL
 			roundsElapsed > 0 &&
 			"Creature::regenerate_from_constitution called before a round has run");
 
-		// Every creature mends by Constitution, monsters included (DMG, Ability
-		// Scores for Monsters); the column holds 0 below Constitution 20, the
-		// book's "Nil".
+		// Every creature mends by Constitution, monsters included. The column
+		// holds 0 below 20, which is no mending.
 		const int turnsBetweenPoints =
 			dataManager.constitution_for(get_constitution()).Regeneration;
 		if (turnsBetweenPoints == 0)
@@ -950,8 +949,7 @@ namespace CppRL
 		int roundEndTime,
 		GameContext& ctx)
 	{
-		// A poison that debilitates leaves its condition behind; one that
-		// wounds does not.
+		// A poison may leave a condition behind, take hit points, or do both.
 		if (dose.effect != BuffType::NONE)
 		{
 			ctx.buffSystem->add_buff(
@@ -1480,12 +1478,11 @@ namespace CppRL
 	}
 
 	// A creature's own state, or the one worn source the game has for one: the
-	// gauntlets of swimming and climbing, whose wearer "can swim as fast as a
-	// triton" (Dungeon Master Guide, PDF page 964) and so crosses the water
-	// this game models swimming as. A creature that lives in water breathes it;
-	// one that is only visiting does not. The gauntlets of swimming carry a
-	// wearer across water and say nothing about air, which is the gap the helm
-	// of underwater action fills.
+	// gauntlets of swimming and climbing, which give their wearer a triton's
+	// speed in water and so cross the water this game models swimming as. A
+	// creature that lives in water breathes it; one that is only visiting does
+	// not. The gauntlets of swimming carry a wearer across water and say
+	// nothing about air, which is the gap the helm of underwater action fills.
 	bool Creature::needs_air_underwater() const noexcept
 	{
 		if (has_state(ActorState::CAN_SWIM))
@@ -1808,8 +1805,8 @@ namespace CppRL
 
 		if (found != equippedItems.end())
 		{
-			// AD&D 2e PHB p.230: cursed items are magically bound to the
-			// wearer. Only a Remove Curse spell breaks the bond.
+			// Cursed items are magically bound to the wearer. Only a Remove
+			// Curse spell breaks the bond.
 			if (found->item->get_enhancement().blessing ==
 				BlessingStatus::CURSED)
 			{
@@ -2180,7 +2177,7 @@ namespace CppRL
 
 	namespace
 	{
-		// Says so when an age has moved into a later band of Table 12.
+		// Says so when an age has moved into a later age band.
 		//
 		// Example, a human going from 44 to 45:
 		//   announce_new_band(
@@ -2310,13 +2307,11 @@ namespace CppRL
 		return hastedDelay;
 	}
 
-	// AD&D 2e: an ability score is the creature's own, or the highest value any
-	// buff or worn item sets it to if that is higher, plus every buff's and
-	// worn item's addition. Under a girdle of giant strength, Strength takes
-	// the penalties and none of the bonuses, since its Strength "is not
-	// cumulative with normal or magical Strength bonuses" (DMG, PDF page 966).
-	// Nothing is written back, so what is removed takes exactly its own
-	// contribution with it.
+	// An ability score is the creature's own, or the highest value any buff or
+	// worn item sets it to if that is higher, plus every buff's and worn item's
+	// addition. Under a girdle of giant strength, Strength takes the penalties
+	// and none of the bonuses. Nothing is written back, so what is removed
+	// takes exactly its own contribution with it.
 	int Creature::calculate_effective_stat(
 		int base_value,
 		BuffType type) const noexcept
@@ -2380,8 +2375,8 @@ namespace CppRL
 			}
 		}
 
-		// AD&D 2e: SET effects replace base (if higher), ADD effects stack
-		// Example: base=14, SET=18, ADD=+2 -> MAX(14,18) + 2 = 20
+		// SET effects replace base (if higher), ADD effects stack. Example:
+		// base=14, SET=18, ADD=+2 -> MAX(14,18) + 2 = 20
 		int effectiveBase =
 			(highestSet > 0) ? std::max(base_value, highestSet) : base_value;
 		// A girdle of giant strength refuses the bonuses and keeps the
