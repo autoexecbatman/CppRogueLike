@@ -35,26 +35,22 @@ namespace CppRL
 
 	namespace
 	{
-		// The lowest d100 roll that sets a trap off on the thief working on it:
-		// the book gives the accident a band of its own, 96 to 100, rather than
-		// making every failure spring it.
+		// The lowest d100 roll that sets a trap off on the thief working on it.
+		// A failure under it leaves the trap alone.
 		constexpr int ACCIDENTAL_TRIGGER = 96;
 
-		// A dwarf finds a pit on 1-3 on 1d6 (PHB page 44).
+		// A dwarf finds a pit on 1-3 on 1d6.
 		constexpr int DWARF_PIT_FIND_CHANCE = 3;
 
 		// A search covers the tiles touching the searcher, at Chebyshev
-		// distance one. A stated deviation, with its reasons on
-		// TrapSearch::search_around.
+		// distance one.
 		constexpr int SEARCH_REACH = 1;
 
-		// A dwarf's look takes one round, a stated deviation: the book gives it
-		// no time.
+		// A dwarf's look takes one round.
 		constexpr int DWARF_SEARCH_ROUNDS = 1;
 
-		// The rounds a disarm attempt took, rolled after the attempt itself:
-		// "This also requires 1d10 rounds" (PHB page 87). Only an attempt that
-		// rolled takes them.
+		// The rounds a disarm attempt takes, rolled after the attempt itself.
+		// Only an attempt that rolled takes them.
 		int roll_disarm_rounds(RandomDice& dice)
 		{
 			return dice.d10();
@@ -67,8 +63,7 @@ namespace CppRL
 		}
 
 		// Whether a Find/Remove Traps score is one a thief can roll against. A
-		// score of nothing is a skill not yet bought up to a usable percentage,
-		// which the book treats as not having it.
+		// score of nothing is a skill not yet bought up to a usable percentage.
 		bool has_find_traps(std::optional<int> skill)
 		{
 			return skill.has_value() && skill.value() > 0;
@@ -192,9 +187,7 @@ namespace CppRL
 			return DisarmResult::NO_SKILL;
 		}
 
-		// "He can try disarming the trap again when he advances to the next
-		// experience level": one attempt per level on this trap, and the trap
-		// remembers which.
+		// One attempt per level on this trap, and the trap remembers which.
 		const int level = creature.get_creature_level();
 		if (level <= disarmAttemptedAtLevel)
 		{
@@ -212,8 +205,7 @@ namespace CppRL
 			return DisarmResult::DISARMED;
 		}
 
-		// "If the dice roll is 96-100, the thief accidentally triggers the trap
-		// and suffers the consequences."
+		// A bad enough failure springs the trap on the thief.
 		if (roll >= ACCIDENTAL_TRIGGER)
 		{
 			state = TrapState::TRIGGERED;
@@ -221,8 +213,7 @@ namespace CppRL
 			return DisarmResult::TRIGGERED;
 		}
 
-		// "the trap is beyond the thief's current skill" - so it is left as it
-		// was.
+		// Any other failure leaves the trap as it was.
 		return DisarmResult::BEYOND_SKILL;
 	}
 

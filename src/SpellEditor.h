@@ -66,7 +66,7 @@ namespace CppRL
 		// plain number's member and bounds.
 		static constexpr std::array<Descriptor, FIELD_COUNT> FIELDS{ {
 			Descriptor{ FieldId::NAME, FieldKind::TEXT, "Name", std::nullopt },
-			// The spell levels the rules print run from 1st to 9th.
+			// Spell levels run from 1st to 9th.
 			Descriptor{
 				FieldId::LEVEL,
 				FieldKind::ADJUST,

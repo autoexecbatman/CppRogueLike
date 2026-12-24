@@ -203,11 +203,10 @@ namespace CppRL
 
 		namespace
 		{
-			// What the book allows for the clothes a character stands up in.
+			// The weight of the clothes a character stands up in.
 			constexpr int CLOTHING_POUNDS = 5;
 
-			// The owner's rate, the archive printing none. See coin_weight's
-			// contract.
+			// See coin_weight's contract.
 			constexpr int COINS_PER_POUND = 1000;
 		} // namespace
 
@@ -221,8 +220,7 @@ namespace CppRL
 
 		int get_total_weight(const Creature& owner) noexcept
 		{
-			// "Add five pounds for clothing, if any is worn" (PHB, PDF page
-			// 160): a character starts from it, a monster from 0.
+			// A character starts from the clothes it wears, a monster from 0.
 			int total = (owner.get_creature_class() == CreatureClass::MONSTER) ?
 				0 :
 				CLOTHING_POUNDS;

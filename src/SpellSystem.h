@@ -19,8 +19,8 @@ namespace CppRL
 	struct GameContext;
 
 	// Where a casting comes from. A priest's own memorised spell is the one its
-	// Wisdom can fail (Table 5); a spell a ring or a helm casts is the item's,
-	// not the priest's.
+	// Wisdom can fail; a spell a ring or a helm casts is the item's, not the
+	// priest's.
 	enum class SpellSource
 	{
 		MEMORIZED,
@@ -36,8 +36,7 @@ namespace CppRL
 	namespace Spells
 	{
 
-		// Sleep affects 2d4 Hit Dice of monsters (Player's Handbook, PDF page
-		// 279).
+		// The hit dice of monsters one Sleep covers, rolled on 2d4.
 		inline constexpr int SLEEP_HIT_DICE_COUNT = 2;
 		inline constexpr int SLEEP_HIT_DICE_SIDES = 4;
 
@@ -57,17 +56,14 @@ namespace CppRL
 	namespace SpellSystem
 	{
 
-		// Get spell slots for class/level (AD&D 2e tables) The progression
-		// table as the book prints it: Table 21 for a wizard, Table 24 for a
-		// priest, one row per level to 20th. Nothing about the caster beyond
-		// its class and level, which is what makes it checkable against the
-		// page.
+		// The spell slots a class has at a level, one row per level to 20th.
+		// Nothing about the caster beyond its class and level.
 		std::vector<int> progression_slots(CasterClass classState, int level);
 
 		// The bonus spells a priest's Wisdom is worth, as a count per spell
-		// level (Table 5). The column is a list and it is cumulative - a Wisdom
-		// of 15 carries rows 13, 14 and 15 - so the rule is here and the rows
-		// are in wisdom.json.
+		// level. The column is a list and it is cumulative - a Wisdom of 15
+		// carries rows 13, 14 and 15 - so the rule is here and the rows are in
+		// wisdom.json.
 		//
 		// Example:
 		//   bonus_priest_spells(15, dataManager);
@@ -78,9 +74,8 @@ namespace CppRL
 			const DataManager& dataManager);
 
 		// What this caster actually memorises: the progression table, plus a
-		// priest's Wisdom bonus where there is a row for it, and without the
-		// sixth and seventh rows unless Table 24's footnotes are satisfied -
-		// Wisdom 17 and 18.
+		// priest's Wisdom bonus where there is a row for it. A priest needs a
+		// Wisdom of 17 for the sixth spell level and 18 for the seventh.
 		std::vector<int> get_spell_slots(
 			CasterClass classState,
 			int level,
@@ -221,9 +216,9 @@ namespace CppRL
 			const SpellRegistry& spells,
 			const DataManager& dataManager);
 
-		// What Table 5 gives this caster's Wisdom as a percentage chance that
-		// any one of its spells fizzles. Zero for anyone but a priest, and for
-		// a priest of Wisdom 13 or better.
+		// The percentage chance, by this caster's Wisdom, that any one of its
+		// spells fizzles. Zero for anyone but a priest, and for a priest of
+		// Wisdom 13 or better.
 		//
 		// Example:
 		//   spell_failure_chance(priestOfWisdomNine, dataManager);   // -> 20
@@ -286,13 +281,13 @@ namespace CppRL
 
 		// Burns every living creature within radius of center, the player among
 		// them, for 1d6 per caster level, ten dice at most, rolled once for the
-		// whole burst. Each creature saves versus spells on its own Table 60
-		// row with its fire resistance's bonus added, takes the dice reduced
-		// per die by that resistance, and half of that on a save. Public so a
-		// test can reach the burst without driving the targeting menu that
-		// precedes it in play, and so the scroll can cast it. The source is the
-		// caster's, so a death in the burst pays the player only for the
-		// player's own fireball.
+		// whole burst. Each creature saves versus spells on its own saving
+		// throw row with its fire resistance's bonus added, takes the dice
+		// reduced per die by that resistance, and half of that on a save.
+		// Public so a test can reach the burst without driving the targeting
+		// menu that precedes it in play, and so the scroll can cast it. The
+		// source is the caster's, so a death in the burst pays the player only
+		// for the player's own fireball.
 		//
 		// Example, caster level 3, one goblin adjacent, dice forced to 6, 6, 6
 		// and a save of 1:
@@ -315,10 +310,9 @@ namespace CppRL
 			DamageSource source,
 			GameContext& ctx);
 
-		// The level a spell read from a scroll is cast at. Dungeon Master's
-		// Guide: "typically one level higher than that required to cast the
-		// spell, but never below 6th level of experience". Fireball needs a
-		// 5th-level wizard, so both readings give 6.
+		// The level a spell read from a scroll is cast at: one above the lowest
+		// that can cast it, and 6th at the least. Fireball needs a 5th-level
+		// wizard, so both readings give 6.
 		inline constexpr int SCROLL_FIREBALL_CASTER_LEVEL = 6;
 
 		// Memorization

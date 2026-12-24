@@ -656,10 +656,9 @@ namespace CppRL
 		int lightningResistance{ 0 };
 		int poisonResistance{ 0 };
 
-		// How strongly this enhancement resists the given type, in rings. The
-		// book has no such suffix, so an enhancement of fire or cold resistance
-		// is read as one ring's worth when its field is set. Zero for a type it
-		// says nothing about.
+		// How strongly this enhancement resists the given type, in rings: one
+		// ring's worth when its field is set, whatever the magnitude, and zero
+		// for a type it says nothing about.
 		//
 		// Example:
 		//   enhancement.fireResistance = 50;

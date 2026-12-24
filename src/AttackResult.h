@@ -6,9 +6,7 @@ namespace CppRL
 	// file: AttackResult.h
 	//
 	// What one attack did, told back to whoever made it. A bite that carries
-	// poison needs it: poison "must be injected into the bloodstream by bite or
-	// sting" (Dungeon Master's Guide, PDF page 736 of the 2e archive), so a
-	// bite that never landed injects nothing.
+	// poison needs it: poison gets in only through a blow that landed.
 	//
 	// Usage:
 	//

@@ -20,10 +20,10 @@ namespace CppRL
 	// vocabulary: sixteen monsters and the player are all built on "humanoid",
 	// so the composition is written once and named many times.
 	//
-	// Composition follows the Monstrous Manual. A medusa cannot easily wear a
-	// helmet, so "serpent_haired" is a humanoid body without the head slot. A
-	// body with a hand slot has hands, which is what opens a door; "beast" has
-	// no slots.
+	// A body has only the slots its shape allows. Living snakes leave no room
+	// for a helmet, so "serpent_haired" is a humanoid body without the head
+	// slot. A body with a hand slot has hands, which is what opens a door;
+	// "beast" has no slots.
 	//
 	// Usage -- giving a creature a body:
 	//

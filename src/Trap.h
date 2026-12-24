@@ -71,9 +71,9 @@ namespace CppRL
 		TileRef sprungTile{};
 
 		// The experience level at which this trap was last worked on, 0 for
-		// never. The book gives a thief one attempt per level on a given trap,
-		// so the trap is what remembers it: a character who fails here may
-		// still try the next trap along.
+		// never. A thief has one attempt per level on a given trap, so the trap
+		// is what remembers it: a character who fails here may still try the
+		// next trap along.
 		int disarmAttemptedAtLevel{ 0 };
 
 		// The experience level at which this trap was last searched for, 0 for
@@ -113,10 +113,10 @@ namespace CppRL
 			GameContext& ctx) override;
 
 		// One search of this trap by this character, once per experience level
-		// per trap. A pit is a stonework trap, found by a dwarf on 1-3 on 1d6
-		// (PHB page 44); a dart or arrow trap is a small one, found by a
-		// thief's Find/Remove Traps on d100 (PHB page 87). Each finds only its
-		// own kind, and finding one shows it.
+		// per trap. A pit is a stonework trap, found by a dwarf on 1-3 on 1d6;
+		// a dart or arrow trap is a small one, found by a thief's Find/Remove
+		// Traps on d100. Each finds only its own kind, and finding one shows
+		// it.
 		//
 		// Example, a human thief whose Find/Remove Traps is 45, beside a hidden
 		// dart trap:
@@ -131,11 +131,11 @@ namespace CppRL
 		TrapSearchResult search(Player& searcher, GameContext& ctx);
 
 		// One attempt at removing this trap, rolled against the character's own
-		// Find/Remove Traps percentage (PHB page 87). Nobody without that skill
-		// can try. An ordinary failure leaves the trap exactly as it was and
-		// takes the character's attempt for this experience level; only a roll
-		// of 96 or more sets it off. Traps are the only feature that answers
-		// this, which is why it is not on TileFeature.
+		// Find/Remove Traps percentage. Nobody without that skill can try. An
+		// ordinary failure leaves the trap exactly as it was and takes the
+		// character's attempt for this experience level; only a roll of 96 or
+		// more sets it off. Traps are the only feature that answers this, which
+		// is why it is not on TileFeature.
 		//
 		// Example, a thief whose Find/Remove Traps is 45, on a trap it has
 		// found:
@@ -176,14 +176,9 @@ namespace CppRL
 		// it took, or nullopt with "You don't know how to look for traps." for
 		// a character who can find no kind of trap, who spends no turn.
 		//
-		// Reach and the dwarf's time are this game's rules, stated deviations.
-		// The book puts a dwarf's detection "within 10 feet" and gives it no
-		// time; this game states no feet-per-tile scale to convert the distance
-		// with (Vision.h, where the torch's 15 feet is 6 tiles), so the search
-		// covers what a thief's touch covers, the adjacent tiles, and one
-		// search action reaches one area. A dwarf's look takes 1 round. A
-		// thief's is the book's 1d10 rounds, and a dwarf thief takes the
-		// thief's time.
+		// The search covers what a thief's touch covers, the adjacent tiles. A
+		// dwarf's look takes 1 round. A thief's takes 1d10 rounds, and a dwarf
+		// thief takes the thief's time.
 		//
 		// Every trap's roll is made before the 1d10 for the time.
 		//
@@ -209,8 +204,8 @@ namespace CppRL
 		// what came of it, and returns the rounds it took, or nullopt for a
 		// refusal that made no roll - nothing there, a trap not yet found, one
 		// already disarmed, no skill, or this level's attempt already spent. An
-		// attempt that rolled, whatever it rolled, takes the book's 1d10 rounds
-		// (PHB page 87), rolled after the attempt.
+		// attempt that rolled, whatever it rolled, takes 1d10 rounds, rolled
+		// after the attempt.
 		//
 		// Example, a thief with Find/Remove Traps 45 facing a found dart trap
 		// to the east:

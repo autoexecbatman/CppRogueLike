@@ -640,7 +640,7 @@ namespace CppRL
 			ColorPairId::YELLOW_BLACK);
 
 		// Rows 3 and 4: the attack numbers. THAC0 is what a d20 must meet to
-		// hit Armour Class 0, which is the whole of 2e attack resolution.
+		// hit Armour Class 0.
 		draw_stat(
 			2,
 			"Level",

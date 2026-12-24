@@ -57,10 +57,8 @@ namespace CppRL
 
 		// How strongly a creature resists fire or cold, in rings: 0 for none, 1
 		// for a ring of fire resistance, a ring of warmth or a drunk potion, 2
-		// for the helm of brilliance, which the Dungeon Master's Guide calls a
-		// double-strength ring. The greatest of the worn and the drunk, never a
-		// sum: the book says the helm's protection cannot be augmented by
-		// further magical means. Zero for every other damage type.
+		// for the helm of brilliance. The greatest of the worn and the drunk,
+		// never a sum. Zero for every other damage type.
 		//
 		// Example, wearing a ring of fire resistance:
 		//   resistance_strength(DamageType::FIRE, wearer, ctx);   // -> 1
@@ -70,11 +68,9 @@ namespace CppRL
 			const Creature& owner,
 			GameContext& ctx);
 
-		// The bonus a resisting creature adds to its saving throw against
-		// magical fire or cold. Ring of Fire Resistance: "saved against with a
-		// +4 bonus to the die roll"; Ring of Warmth: "a saving throw bonus of
-		// +2 versus cold-based attacks". Scaled by strength, so the helm gives
-		// +8.
+		// The bonus a resisting creature adds to its saving throw: 4 against
+		// magical fire and 2 against magical cold for each ring of strength, so
+		// the helm gives +8.
 		//
 		// Example:
 		//   save_bonus_against(DamageType::FIRE, ringWearer, ctx);   // -> 4
@@ -85,8 +81,8 @@ namespace CppRL
 			GameContext& ctx);
 
 		// The hit points a run of damage dice deals through a resistance of the
-		// given strength: fire dice "are calculated at -2 per die, but each die
-		// is never less than 1"; cold dice at -1 per die. A strength of 0 sums
+		// given strength. Each ring of strength takes 2 off every fire die and
+		// 1 off every cold die, and no die falls below 1. A strength of 0 sums
 		// the dice as rolled. Other damage types are not dice-resisted and are
 		// summed as rolled.
 		//
@@ -100,11 +96,10 @@ namespace CppRL
 			DamageType damageType,
 			int strength);
 
-		// Applies the percentage resistance buffs the book has not been read
-		// for - lightning and poison. Fire and cold pass through unchanged:
-		// their resistance is applied to the dice and the save at the source,
-		// by the producers enumerated in the definition. Returns actual damage
-		// after reduction.
+		// Applies the percentage resistance buffs, for lightning and poison.
+		// Fire and cold pass through unchanged: their resistance is applied to
+		// the dice and the save at the source, by the producers enumerated in
+		// the definition. Returns actual damage after reduction.
 		int apply_resistances(
 			int damage,
 			DamageType damageType,

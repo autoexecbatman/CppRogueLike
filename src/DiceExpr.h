@@ -16,10 +16,9 @@
 //   const std::vector<int> rolled = roll_each_die(&dice, claws);  // two values in 1..4
 //   roll_dice(&dice, claws);                                  // -> their sum plus 1
 //
-// parse_dice_expression reads <count>d<sides> with an optional signed bonus, or a
-// bare integer, which is a fixed value with no dice - the book's "10 hit points
-// per round" inside a great fire is one, and nothing per-die can touch it. It
-// refuses anything else, and a count or sides of zero.
+// parse_dice_expression reads <count>d<sides> with an optional signed bonus, or
+// a bare integer: a fixed value with no dice, so nothing per-die can touch it.
+// It refuses anything else, and a count or sides of zero.
 
 #include <cassert>
 #include <charconv>

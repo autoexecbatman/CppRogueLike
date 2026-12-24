@@ -21,7 +21,7 @@
     },
     {
       "file": "src/Encumbrance.cpp",
-      "original": "\t\tif (carriedPounds > row.maxCarried)\n\t\t{\n\t\t\treturn EncumbranceBand::OVERLOADED;\n\t\t}\n\n\t\t// The five graded bands are columns the book leaves blank outside\n\t\t// Strength 2 to 18/00, so a load this row can carry has no name.\n\t\tif (!row.encumbrance.has_value())\n\t\t{\n\t\t\treturn std::nullopt;\n\t\t}\n",
+      "original": "\t\tif (carriedPounds > row.maxCarried)\n\t\t{\n\t\t\treturn EncumbranceBand::OVERLOADED;\n\t\t}\n\n\t\t// Strength 1 and 19 and up have no bands, so a load such a row can\n\t\t// carry has no name.\n\t\tif (!row.encumbrance.has_value())\n\t\t{\n\t\t\treturn std::nullopt;\n\t\t}\n",
       "mutated": "\t\tif (!row.encumbrance.has_value())\n\t\t{\n\t\t\treturn std::nullopt;\n\t\t}\n\n\t\t// The five graded bands are columns the book leaves blank outside Strength 2 to\n\t\t// 18/00, so a load this row can carry has no name.\n\t\tif (carriedPounds > row.maxCarried)\n\t\t{\n\t\t\treturn EncumbranceBand::OVERLOADED;\n\t\t}\n",
       "catches": "the two guards back in their old order, so a girdled character past its maximum reads as no band at all while the banner beside it says Overloaded"
     },

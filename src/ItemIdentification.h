@@ -3,7 +3,7 @@
 namespace CppRL
 {
 
-	// Blessing status: Three-state enum per AD&D 2e model
+	// Whether an item is blessed, cursed or neither.
 	enum class BlessingStatus
 	{
 		UNCURSED, // Default, normal item

@@ -11,12 +11,11 @@ namespace CppRL
 
 	// file: IntelligenceRating.h
 	//
-	// The Intelligence rating every Monstrous Manual stat block prints on its
-	// Intelligence line, from Non- (0) to Godlike. The Dungeon Master Guide's
-	// Ability Scores for Monsters reads a monster's Intelligence, Wisdom and
-	// Charisma off the column for its rating (Tables 9 to 11), as it reads
-	// Strength, Dexterity and Constitution off its size. Kept apart from
-	// Creature so the registry and the editor can name a rating without one.
+	// How clever a creature is, from Non- (0) to Godlike. A monster's
+	// Intelligence, Wisdom and Charisma are read off the column for its rating,
+	// as its Strength, Dexterity and Constitution are read off its size
+	// (MonsterAbilityTables.h). Kept apart from Creature so the registry and
+	// the editor can name a rating without one.
 	//
 	// Usage:
 	//
@@ -26,9 +25,8 @@ namespace CppRL
 	//   next_intelligence_rating(ogre);
 	//   // -> IntelligenceRating::AVERAGE, the editor's next value
 
-	// The ratings in the Monstrous Manual's order. NON is the book's Non- (0),
-	// which Tables 9 to 11 print no column for; every other value is one of
-	// their columns.
+	// The ratings from the least to the greatest. NON is Non- (0), which has no
+	// column in the ability tables; every other value is one of their columns.
 	enum class IntelligenceRating
 	{
 		NON,

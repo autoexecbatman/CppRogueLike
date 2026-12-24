@@ -84,11 +84,9 @@ namespace CppRL
 		// purse: no path can overdraw one, since both sides of a trade check
 		// the payer can afford it first.
 		//
-		// The archive prints no coins-per-pound figure anywhere, so the rate is
-		// the owner's ruling of 2026-10-03 rather than a rule read off a table.
-		// It puts coin at 1,000 gold a pound, denser in value than any mundane
-		// gear and level with the magical, which is what makes a hoard weigh
-		// something and pocket money nothing.
+		// The rate puts coin at 1,000 gold a pound, denser in value than any
+		// mundane gear and level with the magical, which is what makes a hoard
+		// weigh something and pocket money nothing.
 		//
 		// Example:
 		//   coin_weight(999);     // -> 0, pocket change
@@ -97,13 +95,10 @@ namespace CppRL
 		[[nodiscard]] int coin_weight(int goldPieces) noexcept;
 
 		// Everything the owner is carrying, in pounds: what is in the pack,
-		// what is on the body, the purse, and the five pounds the book allows
-		// for a character's clothes. It totals "the pounds of gear carried by
-		// the creature or character... Add five pounds for clothing, if any is
-		// worn" (Player's Handbook, PDF page 160) and draws no line between
-		// pack and body, so armour cannot be carried for nothing by putting it
-		// on. A monster wears no clothing here, Table 47 being Character
-		// Encumbrance.
+		// what is on the body, the purse, and five pounds for a character's
+		// clothes. Armour weighs the same on the body as in the pack, so
+		// putting it on carries nothing for free. A monster wears no clothing
+		// here.
 		//
 		// Example:
 		//   get_total_weight(emptyHandedMonster);          // -> 0
@@ -116,9 +111,8 @@ namespace CppRL
 		int get_total_weight(const Creature& owner) noexcept;
 
 		// The most the owner can carry and still move, in pounds: the Strength
-		// row's maxCarried, which is Table 47's Max. Carried Weight.
-		// Exceptional Strength is resolved, so an 18/00 fighter is answered
-		// from its own band.
+		// row's maxCarried. Exceptional Strength is resolved, so an 18/00
+		// fighter is answered from its own band.
 		//
 		// Example:
 		//   get_max_weight(strengthTenCarrier, dataManager);   // -> 110
@@ -128,12 +122,11 @@ namespace CppRL
 			const Creature& owner,
 			const DataManager& dataManager) noexcept;
 
-		// Whether the owner is carrying more than its Max. Carried Weight, worn
-		// gear included. Being over it stops the owner picking anything else
-		// up; this game has no movement rate for Table 48 to reduce, so that is
-		// the whole of what it costs. The same column answers
+		// Whether the owner is carrying more than its maximum, worn gear
+		// included. Being over it stops the owner picking anything else up, and
+		// that is the whole of what it costs. The same column answers
 		// encumbrance_band's OVERLOADED, so the panel's word and this cannot
-		// disagree at a Strength whose graded bands are blank.
+		// disagree at a Strength that has no graded bands.
 		//
 		// Example, the calls CarryWeightTest.WhatIsWornCountsAgainstTheLimit
 		// makes:

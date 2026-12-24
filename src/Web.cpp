@@ -82,8 +82,7 @@ namespace CppRL
 			creature.is_player() || ctx.map->is_in_fov(creature.position);
 		const std::string& name = creature.actorData.name;
 
-		// Check for Ring of Free Action (AD&D 2e: grants immunity to webs and
-		// paralysis)
+		// A ring of free action lets nothing hold its wearer, webs included.
 		if (creature.wears_ring_of(MagicalEffect::FREE_ACTION))
 		{
 			narrate(

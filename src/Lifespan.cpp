@@ -257,8 +257,7 @@ namespace CppRL
 		const std::optional<LifespanTable> row = lifespan_table(race);
 		assert(row && "roll_lifespan: a character created with no race");
 
-		// The starting age first, then the hidden maximum, in Table 11's column
-		// order.
+		// The starting age first, then the hidden maximum.
 		const int startingAge =
 			row->startingBase + roll_dice(&dice, row->startingVariable);
 		const int maximumAge =

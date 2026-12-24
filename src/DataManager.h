@@ -18,11 +18,10 @@ namespace CppRL
 
 	class MessageSystem;
 
-	// One row of a printed ability table, parsed from its JSON object. The
-	// loaders own finding and opening the file; these own what a row means, so
-	// a row can be read without one. Every column each table prints is required
-	// - a row missing one is a broken table rather than a row with a zero in
-	// it, and these say so by throwing.
+	// One row of an ability table, parsed from its JSON object. The loaders own
+	// finding and opening the file; these own what a row means, so a row can be
+	// read without one. Every column is required: a row missing one is a broken
+	// table rather than a row with a zero in it, and these say so by throwing.
 	//
 	// Example:
 	//
@@ -115,9 +114,8 @@ namespace CppRL
 			return wisdomAttributes;
 		}
 
-		// The Table 2 row a Dexterity score reads. A score past the table's end
-		// - which no ability reaches, the books capping every score at 25 -
-		// reads its last row; a score below 1, which only a creature never
+		// The row a Dexterity score reads. A score past the table's last row,
+		// 25, reads that row; a score below 1, which only a creature never
 		// given one has, reads as no adjustment.
 		//
 		// Example:
@@ -126,18 +124,16 @@ namespace CppRL
 		//   dataManager.dexterity_for(0).DefensiveAdj;    // -> 0
 		[[nodiscard]] DexterityAttributes dexterity_for(int score) const;
 
-		// The Table 5 row a Wisdom score reads, with the same edges as
-		// dexterity_for.
+		// The row a Wisdom score reads, with the same edges as dexterity_for.
 		//
 		// Example:
 		//   dataManager.wisdom_for(9).ChanceOfSpellFailure;   // -> 20
 		//   dataManager.wisdom_for(13).ChanceOfSpellFailure;  // -> 0
 		[[nodiscard]] WisdomAttributes wisdom_for(int score) const;
 
-		// The Table 1 row a Strength score reads, with the same edges as
-		// dexterity_for. At Strength 18 an exceptional percentile of 1-100
-		// reads the 18/xx band holding it; at any other score it is ignored, as
-		// the book gives it only to an 18.
+		// The row a Strength score reads, with the same edges as dexterity_for.
+		// At Strength 18 an exceptional percentile of 1-100 reads the 18/xx
+		// band holding it; at any other score it is ignored.
 		//
 		// Example:
 		//   dataManager.strength_for(17, 0).dmgAdj;     // -> 1
@@ -149,7 +145,7 @@ namespace CppRL
 			int score,
 			int exceptional) const;
 
-		// The Table 3 row a Constitution score reads, with the same edges as
+		// The row a Constitution score reads, with the same edges as
 		// dexterity_for. Its hit point column is the warrior's;
 		// constitution_hit_point_adjustment caps it for other classes, and is
 		// what a hit point reader asks.
@@ -162,9 +158,9 @@ namespace CppRL
 		[[nodiscard]] ConstitutionAttributes constitution_for(int score) const;
 
 		// The hit points a Constitution score adds to each hit die, by class.
-		// Table 3's own footnote: the bonus above +2 belongs to warriors, every
-		// other class stops at +2, and a penalty is never capped. The score
-		// reads with constitution_for's edges.
+		// The bonus above +2 belongs to warriors, every other class stops at
+		// +2, and a penalty is never capped. The score reads with
+		// constitution_for's edges.
 		//
 		// Example:
 		//   dataManager.constitution_hit_point_adjustment(

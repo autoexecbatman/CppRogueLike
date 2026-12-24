@@ -9,15 +9,15 @@
 namespace CppRL
 {
 
-	// Authentic AD&D 2e magical item effects
+	// The power a magical item carries.
 	enum class MagicalEffect
 	{
 		NONE,
 
-		// Helm effects (Authentic AD&D 2e)
+		// Helm effects
 		// armor of its own enchanted value, fire resistance, light (rare)
 		BRILLIANCE,
-		TELEPORTATION, // Teleport at will
+		TELEPORTATION, // Teleport once a day
 		TELEPATHY, // Read thoughts
 		UNDERWATER_ACTION, // Breathe underwater
 

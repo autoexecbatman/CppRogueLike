@@ -6,9 +6,9 @@
 namespace CppRL
 {
 
-	// Table 47's four band boundaries: the heaviest load each named band still
+	// The boundaries of four encumbrance bands: the heaviest load each still
 	// holds. Severe runs from heavyTo + 1 up to the row's maxCarried, and
-	// anything past that is more than the character can carry at all.
+	// anything past that is overloaded.
 	struct EncumbranceBands
 	{
 		int unencumberedTo{ 0 };
@@ -24,15 +24,13 @@ namespace CppRL
 		int dmgAdj{};
 		int wgtAllow{};
 		int maxPress{};
-		// The most this Strength can carry and still move, in pounds: Table
-		// 47's Max. Carried Weight, or Table 1's Max. Press on the rows Table
-		// 47 does not print - Strength 1 and the giant scores. Distinct from
-		// maxPress, which is a lift overhead rather than a load.
+		// The most this Strength can carry before it is overloaded, in pounds.
+		// Distinct from maxPress, which is a lift overhead rather than a load;
+		// the two are equal on the rows with no encumbrance bands.
 		int maxCarried{};
 		int openDoors{};
-		// Table 1's parenthesised Open Doors figure: the 1d20 chance to force a
-		// locked, barred or magically held door, once per door. 0 on every row
-		// the table prints without one.
+		// The 1d20 chance to force a door that a lock, a bar or magic holds
+		// shut, once per door. 0 on a row that has none.
 		int lockedDoors{ 0 };
 		double BB_LG{};
 		std::string notes{};
@@ -41,9 +39,7 @@ namespace CppRL
 		// score.
 		int exceptionalFrom{};
 		int exceptionalTo{};
-		// Table 47's bands for this row. Absent on the scores the table does
-		// not print - Strength 1, and 19 and up - where the book gives no bands
-		// at all rather than bands this game would have to invent.
+		// This row's encumbrance bands. Absent at Strength 1 and at 19 and up.
 		std::optional<EncumbranceBands> encumbrance{};
 	};
 

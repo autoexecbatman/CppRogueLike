@@ -2,16 +2,16 @@
 
 // file: AttackRate.h
 //
-// What an attack rate costs on the clock. Table 58 gives a warrior three attacks
-// every two rounds from 7th level and two attacks every round from 13th (Player's
-// Handbook, PDF page 231), and a time-unit turn order spends that as a price rather
-// than handing out swings: an attack costing two thirds of a round pays out three
-// attacks every two rounds by itself.
+// What an attack rate costs on the clock. A warrior makes three attacks every
+// two rounds from 7th level and two attacks every round from 13th, and a
+// time-unit turn order spends that as a price rather than handing out swings:
+// an attack costing two thirds of a round pays out three attacks every two
+// rounds by itself.
 //
-// One attack is one action. Nothing has to decide whether a round is the odd one, a
-// character that spends rounds walking arrives with nothing saved up and nothing
-// owed, and a rate the book never printed - 1.73 attacks a round - is a cost like
-// any other rather than a case to handle.
+// One attack is one action. Nothing has to decide whether a round is the odd
+// one, a character that spends rounds walking arrives with nothing saved up and
+// nothing owed, and a rate between those - 1.73 attacks a round - is a cost
+// like any other rather than a case to handle.
 //
 // Usage - one attack, charged for what it took:
 //
@@ -37,7 +37,7 @@ namespace CppRL
 		// Floors at one time unit, because an attack that cost nothing would
 		// repeat forever.
 		//
-		// Example, the three rates Table 58 gives a character:
+		// Example, a warrior's rates at 1st, 7th and 13th level:
 		//   AttackRate::attack_cost(1.0f); // -> 120
 		//   AttackRate::attack_cost(1.5f); // -> 80
 		//   AttackRate::attack_cost(2.0f); // -> 60

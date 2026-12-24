@@ -11,12 +11,11 @@ namespace CppRL
 
 	// file: CreatureSize.h
 	//
-	// The six size categories every Monstrous Manual stat block prints on its
-	// Size line. A monster's size is data, authored in monsters.json and in the
-	// monster editor, and the Dungeon Master Guide's Ability Scores for
-	// Monsters reads a monster's Strength, Dexterity and Constitution off the
-	// column for its size (Tables 6 to 8). Kept apart from Creature so the
-	// registry and the editor can name a size without the creature.
+	// The six size categories. A monster's size is data, authored in
+	// monsters.json and in the monster editor, and its Strength, Dexterity and
+	// Constitution are read off the column for its size
+	// (MonsterAbilityTables.h). Kept apart from Creature so the registry and
+	// the editor can name a size without the creature.
 	//
 	// Usage:
 	//

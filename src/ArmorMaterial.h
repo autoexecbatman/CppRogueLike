@@ -2,9 +2,8 @@
 
 // file: ArmorMaterial.h
 //
-// What a suit of armour is made of, which the cloak of protection's limit
-// reads: it "cannot function in conjunction with ... normal armor not made of
-// leather" (Dungeon Master's Guide, PDF page 952). Every item record carries
+// What a suit of armour is made of, which the cloak of protection reads: the
+// cloak works over leather and over no other armour. Every item record carries
 // one, NONE for anything that is not body armour, and the item editor cycles
 // it.
 //

@@ -45,16 +45,15 @@ namespace CppRL
 		int carriedPounds,
 		const StrengthAttributes& row)
 	{
-		// Past the Max. Carried Weight the character cannot move at all. The
-		// table prints that column on every row, so this answers at a Strength
-		// whose bands are blank.
+		// Every row has a maximum, so a load past it is named even at a
+		// Strength that has no bands.
 		if (carriedPounds > row.maxCarried)
 		{
 			return EncumbranceBand::OVERLOADED;
 		}
 
-		// The five graded bands are columns the book leaves blank outside
-		// Strength 2 to 18/00, so a load this row can carry has no name.
+		// Strength 1 and 19 and up have no bands, so a load such a row can
+		// carry has no name.
 		if (!row.encumbrance.has_value())
 		{
 			return std::nullopt;

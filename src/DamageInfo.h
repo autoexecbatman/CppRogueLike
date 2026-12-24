@@ -227,11 +227,11 @@ namespace CppRL
 
 		int get_average_damage() const { return (minDamage + maxDamage) / 2; }
 
-		// Modification operations The same damage with its bonus moved, as a
-		// new value: the dice carry the bonus and the range and the text are
-		// derived from them, so a second call reads as one sum rather than as a
-		// string of them. The type is unchanged - a bonus says how hard a
-		// weapon hits, never what kind of damage it deals.
+		// The same damage with its bonus moved, as a new value: the dice carry
+		// the bonus and the range and the text are derived from them, so a
+		// second call reads as one sum rather than as a string of them. The
+		// type is unchanged - a bonus says how hard a weapon hits, never what
+		// kind of damage it deals.
 		//
 		// Example:
 		//   const DamageInfo sword{ "1d8", DamageType::PHYSICAL };

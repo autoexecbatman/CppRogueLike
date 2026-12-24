@@ -75,13 +75,12 @@ namespace CppRL
 	inline constexpr int AWARENESS_ROUNDS = 3;
 
 	// Rounds from the wound that wakes a sleeper to the end of its sleep: the
-	// round of the wound, then one entire round of waking (PDF page 279).
+	// round of the wound, then one entire round of waking.
 	inline constexpr int ROUNDS_FROM_WOUND_TO_WAKING = 2;
 
 	// Poison working in a creature: what it will cost, and how many rounds
-	// until it does. Table 51 gives every poison an onset (Dungeon Master's
-	// Guide, PDF page 737), so the bite that injected it is long over when it
-	// takes hold.
+	// until it does. Every poison has an onset, so the bite that injected it is
+	// long over when it takes hold.
 	struct PendingPoison
 	{
 		int roundsUntilOnset{ 0 };
@@ -187,9 +186,9 @@ namespace CppRL
 		// The dose working in this creature, if any.
 		std::vector<PendingPoison> pendingPoisons{};
 
-		// AD&D 2e: Calculate effective stat value (MAX(base, SET) + ADD); under
-		// a girdle of giant strength, Strength adds its penalties and none of
-		// its bonuses
+		// The effective value of a stat: the greater of the base and any SET,
+		// plus every ADD. Under a girdle of giant strength, Strength adds its
+		// penalties and none of its bonuses.
 		int calculate_effective_stat(
 			int base_value,
 			BuffType type) const noexcept;
@@ -209,10 +208,10 @@ namespace CppRL
 		// the player. Requires a player in ctx.
 		void award_kill_to_player(GameContext& ctx);
 
-		// A wound wakes a magical sleeper, and waking takes one entire round
-		// (Player's Handbook, PDF page 279): it lies helpless for the rest of
-		// this round and all of the next. A creature awake, or held, is left as
-		// it is. The player is told when it happens in view.
+		// A wound wakes a magical sleeper, and waking takes one entire round:
+		// it lies helpless for the rest of this round and all of the next. A
+		// creature awake, or held, is left as it is. The player is told when it
+		// happens in view.
 		//
 		// Example, a goblin asleep for 25 rounds, wounded at the start of the
 		// game:
@@ -241,7 +240,7 @@ namespace CppRL
 		std::vector<EquippedItem> equippedItems;
 
 		// The race and age a character lives by. A player always has one and a
-		// monster none, since the book gives monsters no age.
+		// monster none, so no monster ages.
 		std::optional<Lifespan> lifespan{};
 
 		// What this creature casts from: its memorized spells, a monster's
@@ -272,8 +271,8 @@ namespace CppRL
 
 		virtual void update(GameContext& ctx);
 
-		// Const-correct getter methods - return effective values (AD&D 2e:
-		// MAX(base, SET) + ADD)
+		// Getters for the effective values: the greater of the base and any
+		// SET, plus every ADD.
 		int get_strength() const noexcept
 		{
 			return calculate_effective_stat(baseStrength, BuffType::STRENGTH);
@@ -290,10 +289,8 @@ namespace CppRL
 		//   fighter.get_exceptional_strength();   // -> 100
 		int get_exceptional_strength() const noexcept;
 		// The worn gauntlets that set Strength, gauntlets of ogre power, when a
-		// girdle of giant strength is worn too: the girdle takes no other
-		// Strength bonus "except in combination with gauntlets of ogre power"
-		// (DMG, PDF page 966), so theirs still counts on a blow. Null without
-		// both.
+		// girdle of giant strength is worn too. Theirs is the one other bonus
+		// the girdle takes, so it still counts on a blow. Null without both.
 		//
 		// Example, a fighter in a girdle of hill giant strength:
 		//   fighter.get_gauntlets_beside_girdle(); // -> nullptr
@@ -444,8 +441,8 @@ namespace CppRL
 		// bigger number is slower. It prices every action, so it reaches
 		// movement, attacks and the rest alike, and it is what one ordinary
 		// action costs with no conversion. While a SPEED buff is present it is
-		// half the base delay, however many there are: Haste is "not cumulative
-		// with itself" (PHB, PDF page 308).
+		// half the base delay, however many there are: a second Haste adds
+		// nothing.
 		//
 		// Example, a creature of the ordinary delay before and after a potion
 		// of speed:
@@ -466,16 +463,16 @@ namespace CppRL
 		}
 
 		// Adds years of magical ageing, or takes them away when negative, and
-		// says so when the body reaches a new band of Table 12. Asserts the
-		// creature has a lifespan.
+		// says so when the body reaches a new age band. Asserts the creature
+		// has a lifespan.
 		//
 		// Example, a human of 44:
 		//   creature.add_magical_years(1, ctx);
 		//   // magicalYears 0 -> 1, "You feel the years: middle age."
 		void add_magical_years(int years, GameContext& ctx);
 
-		// One year of game time: the natural age rises, a new band of Table 12
-		// is announced, and a natural age reaching the maximum dies of old age.
+		// One year of game time: the natural age rises, a new age band is
+		// announced, and a natural age reaching the maximum dies of old age.
 		// Asserts a lifespan with a race.
 		//
 		// Example, a human of 92 who lives to 93:
@@ -690,8 +687,8 @@ namespace CppRL
 
 		void set_undead(bool value) noexcept { undead = value; }
 
-		// Hit dice, the row a turning attempt reads from Table 61. Derived from
-		// the creature's level, which is what the hit dice roll was based on.
+		// Hit dice, the row a turning attempt reads. Derived from the
+		// creature's level, which is what the hit dice roll was based on.
 		//
 		// Example:
 		//   skeleton.get_hit_dice(); // -> 1
@@ -714,14 +711,11 @@ namespace CppRL
 
 		// Whether this creature has to breathe at all while in water. A
 		// creature that lives there does not, and nor does one wearing a helm
-		// of underwater action, which keeps a globe of air about its head
-		// (Dungeon Master Guide, PDF page 970).
+		// of underwater action, which keeps a globe of air about its head.
 		[[nodiscard]] bool needs_air_underwater() const noexcept;
 
 		// Whether this creature crosses ground by flying over it. A flier above
-		// water is not in the water, so it holds no breath there; the Monstrous
-		// Manual writes this as a second movement rate, "Movement: 1, Fl 24
-		// (B)" for a bat.
+		// water is not in the water, so it holds no breath there.
 		//
 		// Example:
 		//   bat.is_flying();      // -> true
@@ -734,11 +728,11 @@ namespace CppRL
 		// One round of holding a breath. A creature found in water takes a gulp
 		// of air that lasts breath_rounds of its Constitution; past that it
 		// rolls a Constitution check each round, worsening by two each time,
-		// and drowns on a failure (Player's Handbook, PDF pages 239 and 240).
-		// Surfacing clears it, so nothing has to watch the move - standing
-		// somewhere dry on any round is enough. roundEndTime is the clock
-		// reading at which this round ends, so each round of a long action is
-		// held against its own time rather than the action's.
+		// and drowns on a failure. Surfacing clears it, so nothing has to watch
+		// the move - standing somewhere dry on any round is enough.
+		// roundEndTime is the clock reading at which this round ends, so each
+		// round of a long action is held against its own time rather than the
+		// action's.
 		void tick_breath(int roundEndTime, GameContext& ctx);
 
 		// Whether this creature is on its guard against the player at
@@ -989,10 +983,9 @@ namespace CppRL
 
 		void update_constitution_bonus(GameContext& ctx);
 
-		// Table 3's regeneration: from Constitution 20 a character heals 1
-		// point each time the row's number of turns has run, counted in rounds
-		// since the game began. A monster never does, as it takes no
-		// Constitution hit points.
+		// Constitution mends wounds: from a score of 20 any creature, monsters
+		// included, heals 1 point each time its row's number of turns has run,
+		// counted in rounds since the game began.
 		//
 		// Example, a fighter at Constitution 25, one turn between points:
 		//   fighter.regenerate_from_constitution(10, dataManager);   // heals 1
@@ -1002,10 +995,9 @@ namespace CppRL
 			int roundsElapsed,
 			const DataManager& dataManager);
 
-		// A ring of regeneration "restores one point of damage per turn" while
-		// worn (DMG, PDF page 910): a point each time a turn of rounds has run,
-		// fire and acid wounds included, never past the maximum, for any
-		// wearer. It never raises a dead wearer.
+		// A worn ring of regeneration heals a point each time a turn of rounds
+		// has run, fire and acid wounds included, never past the maximum, for
+		// any wearer. It never raises a dead wearer.
 		//
 		// Example, a wounded fighter wearing one:
 		//   fighter.regenerate_from_ring(10); // heals 1

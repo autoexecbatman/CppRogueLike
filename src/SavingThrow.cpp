@@ -19,16 +19,15 @@ namespace CppRL
 
 		constexpr size_t CATEGORY_COUNT = 5;
 
-		// One row of Table 60: the highest level it covers, and the five
-		// targets in the order of the SavingThrow enum.
+		// One row of the saving throw table: the highest level it covers, and
+		// the five targets in the order of the SavingThrow enum.
 		struct Row
 		{
 			int lastLevel{ 0 };
 			std::array<int, CATEGORY_COUNT> targets{};
 		};
 
-		// AD&D 2nd edition Player's Handbook, Table 60, transcribed by column
-		// order: Paralyzation/Poison/Death Magic, Rod/Staff/Wand,
+		// The columns: Paralyzation/Poison/Death Magic, Rod/Staff/Wand,
 		// Petrification/Polymorph, Breath Weapon, Spell.
 		constexpr int LAST = std::numeric_limits<int>::max();
 

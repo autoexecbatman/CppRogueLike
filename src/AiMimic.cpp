@@ -35,7 +35,7 @@ namespace CppRL
 
 		// Configuration constants (NOT serialized - same for all mimics)
 		constexpr int DISGUISE_CHANGE_RATE = 200;
-		// Rounds, not 2e turns, between meals; the book's mimic eats no items.
+		// Rounds between one meal and the next.
 		constexpr int CONSUMPTION_COOLDOWN_TURNS = 3;
 		// Tiles from the mimic an item may lie and be eaten: its own and
 		// adjacent.
@@ -43,15 +43,13 @@ namespace CppRL
 		// Most rounds of confusion a reveal casts, however many scrolls were
 		// eaten.
 		constexpr int MAX_CONFUSION_DURATION = 5;
-		// Damage reduction at which eating gold stops raising it; no 2e rule.
+		// Damage reduction at which eating gold stops raising it.
 		constexpr int MAX_GOLD_DR_BONUS = 2;
-		// Largest die a weapon meal grows the bite to, a side a meal; no 2e
-		// rule.
+		// Largest die a weapon meal grows the bite to, a side a meal.
 		constexpr int MAX_WEAPON_DAMAGE = 6;
-		// Damage reduction at which eating armor stops raising it; no 2e rule.
+		// Damage reduction at which eating armor stops raising it.
 		constexpr int MAX_ARMOR_DR_BONUS = 3;
-		// Meals after which it takes a greater mimic's name and look; no 2e
-		// rule.
+		// Meals after which it takes a greater mimic's name and look.
 		constexpr int ITEMS_FOR_TRANSFORMATION = 5;
 		// Hit points, maximum and current, one potion or food meal adds.
 		constexpr int HEALTH_BONUS = 1;

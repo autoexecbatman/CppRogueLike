@@ -25,7 +25,7 @@
 //   // Half the delay: the same action, half the time, so it acts twice as often.
 //   scaled_cost(TIME_UNITS_PER_ROUND, TIME_UNITS_PER_ROUND / 2);   // -> 60
 //
-//   // A duration the book prints in rounds, as the clock reading it ends at.
+//   // A duration in rounds, as the clock reading it ends at.
 //   expiry_time(0, 3);            // -> 360, three rounds from the start of the game
 //
 //   // Which round a point on the clock falls in, counted from one.
@@ -46,12 +46,10 @@ namespace CppRL
 	// this long, which makes a round a unit of the clock rather than a thing
 	// anyone counts.
 	//
-	// A hundred and twenty rather than a hundred, because every rate the book
-	// prints has to divide it exactly. Table 58's three attacks in two rounds
-	// is a cost of 80; at a round of 100 it floors to 66 and pays out four
-	// attacks in two rounds instead of three, which is not a rounding error but
-	// the wrong rate. 120 divides by 2, 3, 4, 5, 6, 8, 10 and 12 - and 12 is
-	// the book's own unit for a human's movement rate.
+	// A hundred and twenty rather than a hundred, because every attack rate has
+	// to divide it exactly. Three attacks in two rounds is a cost of 80; at a
+	// round of 100 it floors to 66 and pays out four attacks in two rounds
+	// instead of three. 120 divides by 2, 3, 4, 5, 6, 8, 10 and 12.
 	//
 	// An ordinary creature's ordinary action takes exactly this long, so this
 	// is also the ordinary pace. A creature's pace is a time on this clock and
@@ -59,22 +57,19 @@ namespace CppRL
 	// is.
 	inline constexpr int TIME_UNITS_PER_ROUND = 120;
 
-	// Rounds in an hour of game time. The book's figure, not a measured one: "A
-	// round is approximately one minute long" (PHB page 184), so an hour is
+	// Rounds in an hour of game time. A round is one minute, so an hour is
 	// sixty of them.
 	inline constexpr int ROUNDS_PER_HOUR = 60;
 
 	// Rounds in a day of game time, twenty-four of those hours.
 	inline constexpr int ROUNDS_PER_DAY = 24 * ROUNDS_PER_HOUR;
-	// A year is 365 days of 24 hours, the owner's calendar; the PHB defines
-	// none.
+	// A year is 365 days of 24 hours.
 	inline constexpr int ROUNDS_PER_YEAR = 365 * ROUNDS_PER_DAY;
 
-	// Rounds in a turn, the unit potions and many spells are printed in: "Ten
-	// combat rounds equal a turn" (PHB page 184).
+	// Rounds in a turn, the unit potions and many spells last in.
 	inline constexpr int ROUNDS_PER_TURN = 10;
 
-	// The unit a duration is printed in: rounds, or turns of ten rounds each.
+	// The unit a duration is given in: rounds, or turns of ten rounds each.
 	enum class DurationUnit
 	{
 		ROUNDS,
@@ -218,11 +213,11 @@ namespace CppRL
 		return timeUnits / TIME_UNITS_PER_ROUND + 1;
 	}
 
-	// The clock reading at which a duration printed in rounds runs out.
-	// Durations are the reason this is a time-unit order rather than an energy
-	// one: a thing that records the time it ends at cannot be ticked, so a
-	// creature acting twice in a round cannot run its own buffs down twice as
-	// fast, and nothing has to remember to tick it at all.
+	// The clock reading at which a duration in rounds runs out. Durations are
+	// the reason this is a time-unit order rather than an energy one: a thing
+	// that records the time it ends at cannot be ticked, so a creature acting
+	// twice in a round cannot run its own buffs down twice as fast, and nothing
+	// has to remember to tick it at all.
 	//
 	// A duration of zero rounds ends at the reading it was given, so it is
 	// already over - which is what a spell with no duration left should be.

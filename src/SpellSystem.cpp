@@ -276,14 +276,12 @@ namespace CppRL
 			//   // -> true, the first orc held for 6 rounds
 			bool cast_hold_person(Creature& caster, GameContext& ctx);
 
-			// Targeted spell implementations - async via TargetingMenu;
-			// onSuccess fires on confirm Opens a targeting cursor with a range
-			// of 5 plus the caster's level, and on confirmation silences the
-			// one living creature standing on the chosen tile for two rounds
-			// per caster level, preventing it from casting. Returns
-			// immediately: the work happens when the menu resolves, and
-			// onSuccess fires only then. A cancelled cursor says so and calls
-			// nothing.
+			// Opens a targeting cursor with a range of 5 plus the caster's
+			// level, and on confirmation silences the one living creature
+			// standing on the chosen tile for two rounds per caster level,
+			// preventing it from casting. Returns immediately: the work happens
+			// when the menu resolves, and onSuccess fires only then. A
+			// cancelled cursor says so and calls nothing.
 			//
 			// Example, caster level 3:
 			//   cast_silence(caster, on_spell_spent, ctx);

@@ -71,9 +71,7 @@ namespace CppRL
 	std::optional<ClassMinimum> class_ability_minimum(
 		CreatureClass creatureClass)
 	{
-		// Player's Handbook Table 13. Every class here needs 9 in one ability;
-		// the optional classes the table also lists want two or three and are
-		// not in the game.
+		// Every class needs 9 in one ability.
 		constexpr int TABLE_THIRTEEN_MINIMUM = 9;
 
 		switch (creatureClass)

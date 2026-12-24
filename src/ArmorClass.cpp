@@ -45,10 +45,9 @@ namespace CppRL
 				behavior);
 		}
 
-		// Whether a cloak of protection works over what its wearer has on: it
-		// "cannot function in conjunction with any sort of magical armor,
-		// normal armor not made of leather, or with a shield of any sort" (DMG,
-		// PDF page 952).
+		// Whether a cloak of protection works over what its wearer has on:
+		// nothing on the body or unenchanted leather armour, and no shield in
+		// hand.
 		//
 		// Example:
 		//   can_cloak_protect(wearerInLeather);   // -> true
@@ -85,9 +84,9 @@ namespace CppRL
 
 	// Recomputes the armour class and reports how it was reached.
 	//
-	// AD&D 2e counts downward: every bonus below is negative, and a lower total
-	// is better armour. The returned breakdown carries each contribution so a
-	// caller that wants to show the arithmetic can, without this function
+	// Armour class counts downward: every bonus below is negative, and a lower
+	// total is better armour. The returned breakdown carries each contribution
+	// so a caller that wants to show the arithmetic can, without this function
 	// knowing who is watching.
 	//
 	// Example:
@@ -180,7 +179,7 @@ namespace CppRL
 			}
 		}
 
-		// AD&D 2e: best ring applies, no stacking
+		// Only the best ring applies.
 		int bestRingBonus = 0;
 		const Item* bestRing = nullptr;
 
@@ -221,9 +220,7 @@ namespace CppRL
 			}
 		}
 
-		// A cloak of protection stacks with a ring of protection, which is
-		// "cumulative with all other magical items of protection" (DMG page
-		// 908).
+		// A cloak of protection adds to a ring of protection.
 		if (Item* equippedCloak = owner.get_equipped_item(EquipmentSlot::CLOAK))
 		{
 			const int cloakBonus = equippedCloak->behavior ?

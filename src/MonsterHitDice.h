@@ -11,13 +11,12 @@ namespace CppRL
 
 	// file: MonsterHitDice.h
 	//
-	// A monster's hit dice as a Monstrous Manual entry prints them: the die and
-	// a bonus added once to the total, and the counts it may have, each with
-	// the experience it is worth. Most monsters have one count. The killer
-	// mimic's "9-10" is two, worth 2,000 and 3,000. The book's below-one dice
-	// are count 1 with a negative bonus, so the hairy spider's 1-1 is { 8, -1,
-	// { { 1, 65 } } } and the huge spider's 2+2 is { 8, 2, { { 2, 270 } } }:
-	// 1d8-1 and 2d8+2.
+	// A monster's hit dice: the die and a bonus added once to the total, and
+	// the counts it may have, each with the experience it is worth. Most
+	// monsters have one count. The killer mimic's "9-10" is two, worth 2,000
+	// and 3,000. Less than one die is count 1 with a negative bonus, so the
+	// hairy spider's 1-1 is { 8, -1, { { 1, 65 } } } and the huge spider's 2+2
+	// is { 8, 2, { { 2, 270 } } }: 1d8-1 and 2d8+2.
 	//
 	// Usage:
 	//
@@ -50,9 +49,10 @@ namespace CppRL
 		std::vector<HitDiceCount> counts{};
 	};
 
-	// Whether the book can write these hit dice: at least one count, the first
-	// at least 1 since the count is the creature's level, each count one more
-	// than the last, no negative experience, and a die of at least one side.
+	// Whether these are hit dice a monster can have: at least one count, the
+	// first at least 1 since the count is the creature's level, each count one
+	// more than the last, no negative experience, and a die of at least one
+	// side.
 	//
 	// Example:
 	//   is_valid_monster_hit_dice({ 8, 0, { { 9, 2000 }, { 10, 3000 } } });

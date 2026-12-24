@@ -26,8 +26,8 @@ namespace CppRL
 			{ DamageType::POISON, BuffType::POISON_RESISTANCE },
 		};
 
-		// Per ring of resistance strength, from the two Dungeon Master's Guide
-		// entries: fire is -2 a die and +4 on the save, cold is -1 and +2.
+		// Per ring of resistance strength: fire is -2 a die and +4 on the save,
+		// cold is -1 and +2.
 		constexpr int FIRE_PER_DIE = 2;
 		constexpr int FIRE_SAVE_BONUS = 4;
 		constexpr int COLD_PER_DIE = 1;
@@ -150,7 +150,7 @@ namespace CppRL
 		int total = 0;
 		for (const int die : dice)
 		{
-			// "each die is never less than 1 in any event"
+			// No die counts for less than 1, however strong the resistance.
 			total += std::max(1, die - perDie);
 		}
 		return ResistedDamage{ damageType, total };
@@ -158,7 +158,7 @@ namespace CppRL
 
 	ShieldResult DamageResolver::apply_temp_hp_shield(int damage, int tempHp)
 	{
-		// AD&D 2e: Temp HP absorbs damage first (pure calculation)
+		// Temporary hit points absorb the damage first.
 		if (tempHp <= 0)
 		{
 			return { damage, 0 };

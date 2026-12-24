@@ -39,18 +39,14 @@ namespace CppRL
 		// =====================================================================
 		namespace Leveling
 		{
-			// AD&D 2e hit point progression, Player's Handbook Tables 14, 20,
-			// 23 and 25.
+			// Hit point progression.
 			//
 			// A character rolls one hit die per level up to a class-dependent
-			// level. After that the book grants a flat number of hit points per
-			// level and, in its own words for each class, they "no longer gain
-			// additional hit point bonuses for high Constitution scores".
+			// level. After that each level gives a flat number of hit points,
+			// and Constitution adds nothing to them.
 			namespace HitPoints
 			{
-				// Warrior: "gain one 10-sided hit die per level from 1st
-				// through 9th. After 9th level, warriors gain just 3 hit points
-				// per level".
+				// Warrior: one d10 through 9th, then 3 per level.
 				inline constexpr int FIGHTER_LAST_ROLLED_LEVEL = 9;
 				inline constexpr int FIGHTER_FLAT_GAIN = 3;
 
@@ -67,8 +63,7 @@ namespace CppRL
 				inline constexpr int WIZARD_FLAT_GAIN = 1;
 
 				// A new character starts with this many on top of one roll of
-				// its class die. Not the book's: the owner's cushion over the
-				// early levels' difficulty.
+				// its class die, a cushion over the early levels' difficulty.
 				inline constexpr int STARTING_CUSHION = 20;
 			} // namespace HitPoints
 
@@ -128,7 +123,7 @@ namespace CppRL
 		} // namespace Leveling
 
 		// =====================================================================
-		// COMBAT (AD&D 2e Mechanics)
+		// COMBAT
 		// =====================================================================
 		namespace Combat
 		{

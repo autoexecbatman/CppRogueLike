@@ -1,7 +1,7 @@
 #pragma once
 // file: PickPocket.h
-// The thief's Pick Pockets skill, by the Player's Handbook (PDF page 86):
-// filching an item from a creature beside the thief.
+// The thief's Pick Pockets skill: filching an item from a creature beside the
+// thief.
 //
 // One d100 roll answers two questions. At or under the thief's Pick Pockets
 // score, an item is taken; at or above 100 minus three times the victim's

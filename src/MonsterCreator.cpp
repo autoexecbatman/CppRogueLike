@@ -46,8 +46,8 @@ namespace CppRL
 			ActorData{ params.symbol, params.name, params.color });
 		creature->set_monster_key(std::string{ key });
 
-		// All six from the DMG's tables by size and rating, with the Strength
-		// its entry prints.
+		// All six, rolled by size and rating, with the Strength its record
+		// holds.
 		roll_monster_ability_scores(
 			*creature,
 			params.size,

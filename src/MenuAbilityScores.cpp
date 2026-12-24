@@ -269,7 +269,7 @@ namespace CppRL
 			case GameKey::ENTER:
 			{
 				// The class minimum is the one thing the screen will not let
-				// past; the book leaves spending every die to the player.
+				// past; dice may be left unspent.
 				if (!allocation.unmet_minimum().has_value())
 				{
 					ctx.playerBlueprint->abilityScores =

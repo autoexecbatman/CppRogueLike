@@ -2,17 +2,16 @@
 
 // file: AttackStrength.h
 //
-// How much of a Strength row (Player's Handbook Table 1) an attack takes, decided by
-// what makes the attack. The book, PDF page 181: Strength "is always applied to melees
-// and attacks with hurled missile weapons"; a bow takes a bonus only when specially
-// made for its wielder and a penalty always; a crossbow never takes either. A sling is
-// a missile the rule does not name and takes neither - the owner's reading, 2026-09-19.
-// A specially made bow gives the row of the Strength it is made for: the composite bow,
-// made for 18, gives +1 and +2, the first Baldur's Gate's numbers. Gauntlets of ogre power
-// worn with a girdle of giant strength add their own row to a blow struck or hurled, where
-// the girdle takes no other bonus (Dungeon Master's Guide, PDF pages 964 and 966).
+// How much of the attacker's Strength row an attack takes, decided by what
+// makes the attack. A blow and a hurled weapon take all of it. A bow takes a
+// penalty always and a bonus only when it is specially made for its wielder. A
+// crossbow and a sling take neither. A specially made bow gives the row of the
+// Strength it is made for: the composite bow, made for 18, gives +1 and +2.
+// Gauntlets of ogre power worn with a girdle of giant strength add their own
+// row to a blow struck or hurled, where the girdle takes no other bonus.
 //
-// Usage, for a fighter of 18/00 (+3 hit, +6 damage on Table 1) and a weakling of 3 (-3 and -1):
+// Usage, for a fighter of 18/00 (+3 hit, +6 damage) and a weakling of 3 (-3 and
+// -1):
 //
 //   AttackStrength::adjustment(
 //       dataManager, fighter, AttackKind::MELEE, nullptr);
@@ -54,11 +53,11 @@ namespace CppRL
 			int damage{ 0 };
 		};
 
-		// The part of the attacker's Strength this attack takes, read from
-		// Table 1 at its score and percentile, with the row of ogre gauntlets
-		// it wears beside a girdle of giant strength. missileWeapon is what is
-		// fired on a ranged attack; with none, the attack is natural or hurled
-		// and takes the whole row, as a swing does.
+		// The part of the attacker's Strength this attack takes, read from the
+		// Strength table at its score and percentile, with the row of ogre
+		// gauntlets it wears beside a girdle of giant strength. missileWeapon
+		// is what is fired on a ranged attack; with none, the attack is natural
+		// or hurled and takes the whole row, as a swing does.
 		//
 		// Example, a Strength 3 archer:
 		//   adjustment(

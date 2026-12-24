@@ -150,9 +150,8 @@ namespace CppRL
 	}
 
 	// Whether a helm that answers to a command word has been spoken to since it
-	// went on. The helm of brilliance "functions only upon the utterance of a
-	// special command word" (DMG, PDF page 968), and taking it off sends it
-	// dormant again (the owner, 2026-10-21).
+	// went on. The helm of brilliance sleeps until its command word is spoken,
+	// and taking it off sends it dormant again (the owner, 2026-10-21).
 	enum class HelmCommand
 	{
 		DORMANT,
@@ -281,8 +280,7 @@ namespace CppRL
 		DurationUnit durationUnit{ DurationUnit::ROUNDS };
 		BuffType buffType{ BuffType::NONE };
 		BuffApplication application{ BuffApplication::ADD };
-		// Years of magical ageing drinking it costs: "ages the individual by
-		// one year" for a potion of speed (DMG, PDF page 895).
+		// Years of magical ageing drinking it costs: one for a potion of speed.
 		int agesYears{ 0 };
 	};
 
@@ -447,9 +445,8 @@ namespace CppRL
 	};
 
 	// The Strength a weapon is specially made for: a bow of heavier pull, which
-	// a weaker arm cannot draw (Player's Handbook, PDF page 152) and which
-	// gives the Table 1 adjustment of its rating. 0 for an ordinary weapon and
-	// for anything that is not a weapon.
+	// a weaker arm cannot draw and which gives the adjustment of its rating. 0
+	// for an ordinary weapon and for anything that is not a weapon.
 	//
 	// Example:
 	//   strength_rating_of(compositeBow);   // -> 18
@@ -505,9 +502,8 @@ namespace CppRL
 	void make_dormant(Item& item) noexcept;
 
 	// Whether a helm of teleportation can teleport its wearer at game time
-	// `now`: it is used "once per day" (DMG, PDF page 970), so a day must have
-	// passed since its last use. Any other item has no daily power and is never
-	// ready.
+	// `now`: it works once a day, so a day must have passed since its last use.
+	// Any other item has no daily power and is never ready.
 	//
 	// Example:
 	//   is_helm_ready(unusedTeleportation, 5000);          // -> true
@@ -871,9 +867,8 @@ namespace CppRL
 
 	// Reads a confusion scroll at a tile: the creature standing there is
 	// confused for the given turns. A creature whose Sanctuary turns the reader
-	// away is not touched, and the scroll stays unread - the reader "totally
-	// ignores the warded creature" (PHB page 436). An empty tile still spends
-	// it.
+	// away is not touched, and the scroll stays unread. An empty tile still
+	// spends it.
 	//
 	// Example, a goblin on the tile, then a warded one the reader fails to save
 	// against:
@@ -930,8 +925,8 @@ namespace CppRL
 
 	// How strongly a worn item's own effect resists the given type, in rings: a
 	// ring of fire resistance or of warmth at its bonus of 1, the helm of
-	// brilliance against fire at its bonus of 2 - the book's double-strength
-	// ring. Zero for everything else, so a sword answers 0.
+	// brilliance against fire at its bonus of 2. Zero for everything else, so a
+	// sword answers 0.
 	//
 	// Example:
 	//   get_item_resistance_strength(

@@ -179,7 +179,7 @@ namespace CppRL
 		}
 
 		// Sanctuary wards whoever bears it: an attacker that fails its save
-		// against the target's casting makes no attack on it (PHB page 436).
+		// against the target's casting makes no attack on it.
 		if (ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))
 		{
 			ctx.messageSystem->append_message_part(
@@ -209,7 +209,7 @@ namespace CppRL
 				target.position);
 		}
 
-		// The part of the attacker's Table 1 row this attack takes, by what
+		// The part of the attacker's Strength row this attack takes, by what
 		// fires it.
 		const AttackStrength::Adjustment strengthOnAttack =
 			AttackStrength::adjustment(
@@ -253,9 +253,8 @@ namespace CppRL
 
 		if (verdict.isHit)
 		{
-			// A blow that lands always tells: "regardless of subtractions, a
-			// successful attack roll can never cause less than 1 point of
-			// damage" (Player's Handbook, PDF page 29).
+			// A blow that lands costs at least 1 hit point, whatever was taken
+			// off it.
 			const int baseDamage = calculate_damage_with_backstab(
 				damageRoll,
 				strengthOnAttack.damage,
@@ -300,8 +299,8 @@ namespace CppRL
 				ctx);
 		}
 
-		// AD&D 2e: Remove buffs that break when attacking (Invisibility,
-		// Sanctuary, etc.) - OCP compliant
+		// Attacking ends the buffs that an attack breaks, such as Invisibility
+		// and Sanctuary.
 		const auto broken_buffs =
 			ctx.buffSystem->remove_buffs_broken_by_attacking(owner);
 
@@ -337,8 +336,8 @@ namespace CppRL
 	BackstabInfo Attacker::calculate_backstab_bonus(
 		const Creature& owner) const noexcept
 	{
-		// AD&D 2e: Invisibility grants backstab - +4 to hit, rogues get damage
-		// multiplier
+		// An invisible attacker backstabs: +4 to hit, and a rogue multiplies
+		// the damage.
 		if (!owner.is_invisible())
 		{
 			return BackstabInfo{ false, 0, 1 };
@@ -373,12 +372,12 @@ namespace CppRL
 			ctx.dataManager &&
 			"Attacker::calculate_to_hit_roll: called without a dataManager");
 
-		// AD&D 2e: THAC0 - AC = roll needed
+		// THAC0 less the target's armour class is the roll needed.
 		int rollNeeded =
 			attacker.get_thaco() - armor_class_attacked(target, ctx);
 		int hitModifier = attackPenalty + strengthHit;
 
-		// Table 51: a surprised defender is +1 to hit.
+		// A surprised defender is +1 to hit.
 		if (target.has_state(ActorState::IS_SURPRISED))
 		{
 			hitModifier += 1;
@@ -403,15 +402,14 @@ namespace CppRL
 			}
 		}
 
-		// AD&D 2e: Add all buff-based hit modifiers (Bless, Prayer, etc.) - OCP
-		// compliant
+		// Every buff the attacker bears that changes its aim, such as Bless.
 		hitModifier += ctx.buffSystem->calculate_hit_modifier(attacker);
 
 		// The target's own wards can penalise this attacker, depending on who
 		// it is.
 		hitModifier += ctx.buffSystem->calculate_ward_penalty(attacker, target);
 
-		// AD&D 2e: Add backstab bonus
+		// The backstab bonus.
 		hitModifier += backstab.hitBonus;
 
 		return rollNeeded - hitModifier;

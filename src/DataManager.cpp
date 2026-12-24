@@ -1,14 +1,14 @@
 // file: DataManager.cpp
 //
-// The AD&D 2nd Edition ability tables, loaded from JSON and looked up by score.
+// The six ability tables, loaded from JSON and looked up by score.
 //
-// Six printed tables live in src/json - strength, dexterity, constitution, charisma,
-// intelligence and wisdom - and this is what turns them into something the game can
-// ask questions of. Everything that depends on an ability score comes through here:
-// armour class and surprise from Dexterity, hit points and system shock from
-// Constitution, hit and damage bonuses and carrying capacity from Strength, spell
-// learning from Intelligence, spell failure and bonus spells from Wisdom, henchmen
-// and loyalty from Charisma.
+// The tables live in src/json - strength, dexterity, constitution, charisma,
+// intelligence and wisdom - and this is what turns them into something the game
+// can ask questions of. Everything that depends on an ability score comes
+// through here: armour class and surprise from Dexterity, hit points and system
+// shock from Constitution, hit and damage bonuses and carrying capacity from
+// Strength, spell learning from Intelligence, spell failure and bonus spells
+// from Wisdom, henchmen and loyalty from Charisma.
 //
 // Usage:
 //
@@ -19,14 +19,14 @@
 //   dataManager.strength_for(18, 76).dmgAdj;         // -> 4, the 18/76-90 band
 //   dataManager.constitution_for(17).HPAdj;          // -> 3
 //
-// A score outside a table's printed range is clamped to its nearest row rather than
-// refused, because ability scores reach past the tables through magic - see
-// feedback_index_range_before_at in the memory store for what a bare .at() cost here.
+// A score outside a table's range is clamped to its nearest row rather than
+// refused, because ability scores reach past the tables through magic.
 //
-// Every column a table prints is required. The row parsers below throw on a missing
-// one rather than substituting a zero, because the parser is the only schema this
-// data has and a silently defaulted column is a wrong game rule with nothing printed.
-// Strength's percentile band is the one genuine option: only the 18/xx rows carry it.
+// Every column of a table is required. The row parsers below throw on a missing
+// one rather than substituting a zero, because the parser is the only schema
+// this data has and a silently defaulted column is a wrong game rule with
+// nothing printed. Strength's percentile band is the one genuine option: only
+// the 18/xx rows carry it.
 #include <algorithm>
 #include <cassert>
 #include <format>
@@ -57,9 +57,8 @@ namespace CppRL
 	namespace
 	{
 		// The row a score reads from an ability table ordered by score from 1.
-		// Past the end it is the last row, the books capping every ability at
-		// 25; below 1, a score a creature was never given, it is a row of no
-		// adjustment.
+		// Past the end it is the last row, the one for 25; below 1, a score a
+		// creature was never given, it is a row of no adjustment.
 		//
 		// Example, with the Dexterity table's 25 rows:
 		//   row_for(dexterity, 17).DefensiveAdj;   // -> -3
@@ -82,7 +81,7 @@ namespace CppRL
 			return table.at(score - 1);
 		}
 
-		// Player's Handbook Table 3 grants more than +2 to warriors alone.
+		// Only a warrior gains more than +2.
 		constexpr int NON_WARRIOR_BONUS_CAP = 2;
 	} // namespace
 
@@ -114,9 +113,9 @@ namespace CppRL
 		}
 	} // namespace
 
-	// One row of each printed table, parsed. Lifted out of the loaders so a row
-	// can be read without a file: the loaders own finding and opening the file,
-	// these own what a row means. Unchanged from the loop bodies they replace.
+	// One row of each ability table, parsed. The loaders own finding and
+	// opening the file; these own what a row means, so a row can be read
+	// without one.
 
 	StrengthAttributes strength_row_from(const nlohmann::json& item)
 	{
@@ -140,9 +139,8 @@ namespace CppRL
 			strength.exceptionalTo = item.at("ExceptionalTo").get<int>();
 		}
 
-		// Table 47's bands, null on the scores the table does not print. The
-		// key is required on every row, so a row that simply forgot it fails
-		// loudly.
+		// The encumbrance bands, null on the scores that have none. The key is
+		// required on every row, so a row that forgot it fails loudly.
 		const nlohmann::json& bands = item.at("encumbrance");
 		if (!bands.is_null())
 		{

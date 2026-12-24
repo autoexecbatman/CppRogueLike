@@ -32,8 +32,7 @@ namespace CppRL
 	{
 	private:
 		// The square the thief last tried to hide on, whether the secret roll
-		// made it or not: "the thief always thinks he is hidden" (PHB page 87).
-		// Empty out of hiding.
+		// made it or not. Empty out of hiding.
 		std::optional<Vector2D> hidingSpot{};
 
 	public:
@@ -100,10 +99,8 @@ namespace CppRL
 		bool rest(GameContext& ctx);
 		void animate_resting(GameContext& ctx);
 		// What a try at hiding did. Success and failure are one answer on
-		// purpose: "The DM rolls the dice and keeps the result secret, but the
-		// thief always thinks he is hidden" (PHB, Hide in Shadows). A caller
-		// that could tell them apart would leak the roll, so the type does not
-		// let it.
+		// purpose: the roll is secret, and a caller that could tell them apart
+		// would leak it, so the type does not let it.
 		enum class HideAttempt
 		{
 			NOT_A_THIEF, // no Hide in Shadows percentage to roll against
@@ -148,10 +145,9 @@ namespace CppRL
 		//   player.is_in_shadows();      // -> false
 		void leave_shadows(GameContext& ctx);
 
-		// Ends the hide if the thief is no longer on the square he hid on, by
-		// whatever means he left it: "he remains hidden only as long as he
-		// remains virtually motionless". Run before any creature acts on the
-		// player's last action.
+		// Ends the hide once the thief is off the square it was made on, by
+		// whatever means. Run before any creature acts on the player's last
+		// action.
 		//
 		// Example, a thief who hid at (2, 5):
 		//   player.leave_shadows_if_moved(ctx);
@@ -166,18 +162,18 @@ namespace CppRL
 
 		bool is_player() const noexcept override { return true; }
 
-		// Which of Table 29's columns the armour on this character's body is
-		// read in. An empty body slot is the "No Armor" column; armour heavier
-		// than chain mail is nullopt, because the table prints no column for it
-		// and the book does not let a thief wear it.
+		// Which armour column this character's thief skills are read in. An
+		// empty body slot is ThiefArmor::NONE; armour heavier than chain mail
+		// is nullopt, because no thief skill works in it.
 		//
 		// Example, a rogue in the leather the starting kit gives:
 		//   player.thief_armor();   // -> ThiefArmor::LEATHER
 		[[nodiscard]] std::optional<ThiefArmor> thief_armor() const noexcept;
 
-		// The percentage this character rolls against for a thief skill, Tables
-		// 26 to 29 and the points spent all included. Nullopt for anyone who is
-		// not a rogue, and for a rogue in armour Table 29 has no column for.
+		// The percentage this character rolls against for a thief skill: the
+		// base, the race, the Dexterity, the armour and the points spent.
+		// Nullopt for anyone who is not a rogue, and for a rogue in armour that
+		// has no column.
 		//
 		// Example, a 1st-level dwarf rogue with Dexterity 17 in leather, no
 		// points yet:
@@ -198,9 +194,9 @@ namespace CppRL
 		// Lifecycle hook overrides
 		void on_new_game_start(GameContext& ctx);
 
-		// PHB character creation: a fighter who is not a halfling and has
-		// Strength 18 rolls d100 for exceptional Strength, a roll of 100 being
-		// 18/00. Anyone else keeps none.
+		// A fighter who is not a halfling and has Strength 18 rolls d100 for
+		// exceptional Strength, a roll of 100 being 18/00. Anyone else keeps
+		// none.
 		//
 		// Example, a human fighter with Strength 18, the d100 showing 76:
 		//   player.roll_exceptional_strength(ctx);
@@ -274,11 +270,10 @@ namespace CppRL
 	//   race_display_name(PlayerRaceState::NONE);      // -> "None"
 	[[nodiscard]] std::string_view race_display_name(PlayerRaceState race);
 
-	// What a race does to the six scores, in ALL_ABILITY order. AD&D 2e racial
-	// ability adjustments; a human and a half-elf take none. One table, read
-	// both by the allocation screen, which shows what a score will become, and
-	// by Player::pay_racial_adjustments, which pays it once the character
-	// exists.
+	// What a race does to the six scores, in ALL_ABILITY order; a human and a
+	// half-elf take none. One table, read both by the allocation screen, which
+	// shows what a score will become, and by Player::pay_racial_adjustments,
+	// which pays it once the character exists.
 	//
 	// Example:
 	//   racial_ability_modifiers(PlayerRaceState::HALFLING);
@@ -287,10 +282,9 @@ namespace CppRL
 	[[nodiscard]] std::array<int, ABILITY_COUNT> racial_ability_modifiers(
 		PlayerRaceState race);
 
-	// Player's Handbook Table 27, Thieving Skill Racial Adjustments (PDF page
-	// 85), in ALL_THIEF_SKILL order. A human takes none. It lives here rather
-	// than in ThiefSkills because the race does: the tables there take the
-	// column as a number.
+	// What a race adds to the eight thief skills, in ALL_THIEF_SKILL order. A
+	// human adds nothing. It lives here rather than in ThiefSkills because the
+	// race does: the functions there take the column as a number.
 	//
 	// Example:
 	//   thief_skill_racial_adjustments(PlayerRaceState::DWARF);

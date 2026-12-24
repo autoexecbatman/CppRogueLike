@@ -28,8 +28,8 @@ namespace CppRL
 	// The cost is always given explicitly. There is no default, because a
 	// default is how every action ends up costing the same thing again.
 	//
-	// A spellcasting is the one action haste does not speed (PHB, PDF page
-	// 308), so it has its own entry point, priced on the unhasted delay:
+	// A spellcasting is the one action haste does not speed, so it has its own
+	// entry point, priced on the unhasted delay:
 	//
 	//   spend_player_spellcasting(ctx);
 	//   // a hasted player still pays a full round
@@ -46,8 +46,7 @@ namespace CppRL
 	void spend_player_action(GameContext& ctx, int baseCost);
 
 	// Records that the player cast a spell, one round of the player's unhasted
-	// delay, and opens the turn: "Spellcasting and spell effects are not sped
-	// up" (PHB, PDF page 308).
+	// delay, and opens the turn. Haste does not speed a casting.
 	//
 	// Example, a hasted player of the ordinary delay at clock 5000:
 	//   spend_player_spellcasting(ctx);

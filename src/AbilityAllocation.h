@@ -2,16 +2,14 @@
 
 // file: AbilityAllocation.h
 //
-// Method VI of the Player's Handbook's six ability score methods (PDF page 24), and
-// the only one that allocates rather than rolls and keeps: "Each ability starts with
-// a score of 8. Then roll seven dice. These dice can be added to your character's
-// abilities as you wish. All the points on a die must be added to the same ability
-// score... You can add as many dice as you want to any ability, but no ability score
-// can exceed 18 points. If you cannot make an 18 by exact count on the dice, you
-// cannot have an 18 score."
+// How a new character's ability scores are made. Every ability starts at 8, and
+// seven six-sided dice are then spent on them. A die goes whole to one ability,
+// and an ability takes as many dice as the player likes. A die that would carry
+// a score past 18 is refused, so 18 is reached only by dice that add up to it
+// exactly.
 //
-// The book offers it for the case this game is always in - "if you want to create a
-// specific type of character" - because the class is chosen before any die is rolled.
+// The class is chosen before any die is rolled, so the dice can be spent to
+// suit it.
 //
 // The rules are here and the drawing is in MenuAbilityScores, so what a die may do
 // can be tested without a window.
@@ -25,13 +23,14 @@
 //   allocation.can_spend(Ability::STRENGTH, 0);     // -> true, the first die fits
 //   allocation.spend(Ability::STRENGTH, 0);         // that die leaves the pool
 //   allocation.score(Ability::STRENGTH);            // -> allocated plus the race
-//   allocation.unmet_minimum();                     // -> Table 13's row, or nullopt
+//   allocation.unmet_minimum();                     // -> the row, or nullopt
 //   allocation.take_back(Ability::STRENGTH);        // the last die put there returns
 //   allocation.allocated_scores();                  // the six, for the blueprint
 //
-// `allocated` is what the character is built with and `score` is what the player
-// reads: a halfling's Strength shows one lower than it was allocated, and Table 13
-// judges the lower number, because the race is paid before the character exists.
+// `allocated` is what the character is built with and `score` is what the
+// player reads: a halfling's Strength shows one lower than it was allocated,
+// and the class minimum judges the lower number, because the race is paid
+// before the character exists.
 
 #include <array>
 #include <optional>
@@ -45,9 +44,9 @@ namespace CppRL
 
 	class RandomDice;
 
-	// The score every ability starts Method VI at.
+	// The score every ability starts at.
 	inline constexpr int METHOD_SIX_STARTING_SCORE = 8;
-	// How many dice the method rolls.
+	// How many dice a character spends.
 	inline constexpr std::size_t METHOD_SIX_DICE = 7;
 	// The score no ability may pass.
 	inline constexpr int ABILITY_MAXIMUM = 18;
@@ -103,17 +102,15 @@ namespace CppRL
 	//   previous_ability(Ability::STRENGTH);   // -> Ability::CHARISMA
 	[[nodiscard]] Ability previous_ability(Ability ability);
 
-	// One row of Player's Handbook Table 13, Class Ability Minimums (PDF page
-	// 53).
+	// The ability a class needs, and the least score it needs there.
 	struct ClassMinimum
 	{
 		Ability ability{ Ability::STRENGTH };
 		int score{ 0 };
 	};
 
-	// What a class cannot be played without. Table 13 gives Fighter 9 Strength,
-	// Thief 9 Dexterity, Cleric 9 Wisdom and Mage 9 Intelligence; the optional
-	// classes it also lists are not in this game, and a monster has no row.
+	// What a class cannot be played without: Fighter 9 Strength, Thief 9
+	// Dexterity, Cleric 9 Wisdom and Mage 9 Intelligence. A monster has no row.
 	//
 	// Example:
 	//   class_ability_minimum(CreatureClass::CLERIC)->score;   // -> 9
@@ -121,7 +118,8 @@ namespace CppRL
 	[[nodiscard]] std::optional<ClassMinimum> class_ability_minimum(
 		CreatureClass creatureClass);
 
-	// The seven six-sided dice Method VI rolls, in the order they came up.
+	// The seven six-sided dice a new character spends, in the order they came
+	// up.
 	//
 	// Example, dice forced to 4, 4, 2, 1, 6, 3, 5:
 	//   roll_method_six_pool(dice);   // -> { 4, 4, 2, 1, 6, 3, 5 }

@@ -44,9 +44,7 @@ namespace CppRL
 		{
 			switch (effect)
 			{
-			// Both are worth their own enchantment, so neither keeps a number
-			// beside the data: a helm of brilliance "is armor of +2 value"
-			// (DMG, PDF page 968), the +2 its record carries.
+			// Both are worth the enchantment their own record carries.
 			case MagicalEffect::BRILLIANCE:
 			case MagicalEffect::PROTECTION:
 			{

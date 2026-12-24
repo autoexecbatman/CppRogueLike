@@ -17,12 +17,11 @@ namespace CppRL
 
 	// file: MonsterAbilityTables.h
 	//
-	// The Dungeon Master Guide's tables for a monster's ability scores, from
-	// Ability Scores for Monsters (PDF pages 4857-4860 of the local archive). A
-	// score is 3d6 read from the column for the creature's size, so a monster's
-	// Constitution is derived from its size and a roll rather than stored. The
-	// book offers the method for any creature "in a pinch", and this game takes
-	// it for every monster.
+	// The tables a monster's ability scores are read from. A score is 3d6 read
+	// from a column: the creature's size picks it for Strength, Dexterity and
+	// Constitution, and its Intelligence rating for the other three. So the
+	// scores are rolled when a monster is built, and its record holds none but
+	// a Strength of its own.
 	//
 	// Usage:
 	//
@@ -48,9 +47,9 @@ namespace CppRL
 	inline constexpr int MONSTER_ABILITY_ROLL_MAXIMUM =
 		MONSTER_ABILITY_DICE.max_total();
 
-	// Table 8, Monster Constitution Scores (PDF page 4858): one row per 3d6
-	// result from 3 to 18, one column per size from Tiny to Gargantuan. The
-	// book prints 9 to 12 as one row, so those four rows repeat it.
+	// Monster Constitution: one row per 3d6 result from 3 to 18, one column per
+	// size from Tiny to Gargantuan. Results of 9 to 12 read alike, so those
+	// four rows repeat.
 	inline constexpr std::array<
 		std::array<int, 6>,
 		MONSTER_ABILITY_ROLL_MAXIMUM - MONSTER_ABILITY_ROLL_MINIMUM + 1>
@@ -73,9 +72,8 @@ namespace CppRL
 			{ 15, 17, 19, 21, 23, 25 }, // 18
 		} };
 
-	// The Constitution a monster of that size has for a 3d6 roll, read from
-	// Table 8. A roll outside 3 to 18 is a caller that did not roll 3d6, and
-	// asserts.
+	// The Constitution a monster of that size has for a 3d6 roll. A roll
+	// outside 3 to 18 is a caller that did not roll 3d6, and asserts.
 	//
 	// Example:
 	//   monster_constitution_score(17, CreatureSize::MEDIUM); // -> 18
@@ -97,10 +95,8 @@ namespace CppRL
 			static_cast<std::size_t>(size));
 	}
 
-	// Table 6, Monster Strength Scores (PDF page 4857): rows and columns as
-	// Table 8's. The book's worked example calls it Table 5; the table it
-	// prints is 6. An 18/51 cell is the floor of the band it names, and 18/00
-	// is the percentile 100.
+	// Monster Strength: rows and columns as the Constitution table's. An 18/51
+	// cell is the floor of the band it names, and 18/00 is the percentile 100.
 	inline constexpr std::array<
 		std::array<MonsterStrength, 6>,
 		MONSTER_ABILITY_ROLL_MAXIMUM - MONSTER_ABILITY_ROLL_MINIMUM + 1>
@@ -267,8 +263,7 @@ namespace CppRL
 			}, // 18
 		} };
 
-	// Table 7, Monster Dexterity Scores (PDF pages 4857-4858): rows and columns
-	// as Table 8's.
+	// Monster Dexterity: rows and columns as the Constitution table's.
 	inline constexpr std::array<
 		std::array<int, 6>,
 		MONSTER_ABILITY_ROLL_MAXIMUM - MONSTER_ABILITY_ROLL_MINIMUM + 1>
@@ -291,14 +286,13 @@ namespace CppRL
 			{ 25, 23, 21, 19, 17, 15 }, // 18
 		} };
 
-	// The columns Tables 9 to 11 print, one per rating from Animal to Godlike.
-	// NON has none.
+	// The columns of the three rating tables, one per rating from Animal to
+	// Godlike. NON has none.
 	inline constexpr std::size_t MONSTER_RATING_COLUMNS =
 		ALL_INTELLIGENCE_RATING.size() - 1;
 
-	// Table 9, Monster Intelligence Scores (PDF page 4858): one row per 3d6
-	// result, one column per rating from Animal to Godlike. The book's worked
-	// example calls it Table 8.
+	// Monster Intelligence: one row per 3d6 result, one column per rating from
+	// Animal to Godlike.
 	inline constexpr std::array<
 		std::array<int, MONSTER_RATING_COLUMNS>,
 		MONSTER_ABILITY_ROLL_MAXIMUM - MONSTER_ABILITY_ROLL_MINIMUM + 1>
@@ -321,8 +315,7 @@ namespace CppRL
 			{ 4, 6, 9, 13, 15, 19, 20, 23, 24, 25 }, // 18
 		} };
 
-	// Table 10, Monster Wisdom Scores (PDF page 4859): rows and columns as
-	// Table 9's.
+	// Monster Wisdom: rows and columns as the Intelligence table's.
 	inline constexpr std::array<
 		std::array<int, MONSTER_RATING_COLUMNS>,
 		MONSTER_ABILITY_ROLL_MAXIMUM - MONSTER_ABILITY_ROLL_MINIMUM + 1>
@@ -345,8 +338,7 @@ namespace CppRL
 			{ 5, 6, 9, 12, 14, 17, 19, 21, 23, 25 }, // 18
 		} };
 
-	// Table 11, Monster Charisma Scores (PDF page 4859): rows and columns as
-	// Table 9's.
+	// Monster Charisma: rows and columns as the Intelligence table's.
 	inline constexpr std::array<
 		std::array<int, MONSTER_RATING_COLUMNS>,
 		MONSTER_ABILITY_ROLL_MAXIMUM - MONSTER_ABILITY_ROLL_MINIMUM + 1>
@@ -384,8 +376,8 @@ namespace CppRL
 		return static_cast<std::size_t>(roll - MONSTER_ABILITY_ROLL_MINIMUM);
 	}
 
-	// The column Tables 9 to 11 print for a rating. NON has no column; its
-	// readers decide what it reads, and asking for its column asserts.
+	// The column a rating reads in the three rating tables. NON has no column;
+	// its readers decide what it reads, and asking for its column asserts.
 	//
 	// Example:
 	//   monster_rating_column(IntelligenceRating::ANIMAL); // -> 0
@@ -399,12 +391,11 @@ namespace CppRL
 		return static_cast<std::size_t>(rating) - 1;
 	}
 
-	// The Strength a monster of that size has for a 3d6 roll, read from Table
-	// 6.
+	// The Strength a monster of that size has for a 3d6 roll.
 	//
 	// Example:
 	//   monster_strength_score(10, CreatureSize::MEDIUM);
-	//   // -> { 12, 0 }, the book's rust monster
+	//   // -> { 12, 0 }, a plain 12
 	//   monster_strength_score(13, CreatureSize::LARGE);
 	//   // -> { 18, 51 }, 18/51
 	[[nodiscard]] inline MonsterStrength monster_strength_score(
@@ -429,13 +420,12 @@ namespace CppRL
 			.at(static_cast<std::size_t>(size));
 	}
 
-	// The Intelligence a monster of that rating has for a 3d6 roll, read from
-	// Table 9. A non-intelligent creature has the 0 its Monstrous Manual entry
-	// prints, whatever it rolls.
+	// The Intelligence a monster of that rating has for a 3d6 roll. A
+	// non-intelligent creature has 0, whatever it rolls.
 	//
 	// Example:
 	//   monster_intelligence_score(18, IntelligenceRating::ANIMAL);
-	//   // -> 4, the book's rust monster
+	//   // -> 4, the Animal column's highest
 	//   monster_intelligence_score(18, IntelligenceRating::NON); // -> 0
 	[[nodiscard]] inline int monster_intelligence_score(
 		int roll,
@@ -450,9 +440,8 @@ namespace CppRL
 			monster_rating_column(rating));
 	}
 
-	// The Wisdom a monster of that rating has for a 3d6 roll, read from Table
-	// 10. A non-intelligent creature reads the Animal column, the lowest the
-	// book prints.
+	// The Wisdom a monster of that rating has for a 3d6 roll. A non-intelligent
+	// creature reads the Animal column, the lowest there is.
 	//
 	// Example:
 	//   monster_wisdom_score(18, IntelligenceRating::GODLIKE); // -> 25
@@ -469,9 +458,8 @@ namespace CppRL
 			.at(monster_rating_column(column));
 	}
 
-	// The Charisma a monster of that rating has for a 3d6 roll, read from Table
-	// 11. A non-intelligent creature reads the Animal column, the lowest the
-	// book prints.
+	// The Charisma a monster of that rating has for a 3d6 roll. A
+	// non-intelligent creature reads the Animal column, the lowest there is.
 	//
 	// Example:
 	//   monster_charisma_score(3, IntelligenceRating::LOW); // -> 3
@@ -488,12 +476,11 @@ namespace CppRL
 			.at(monster_rating_column(column));
 	}
 
-	// Rolls a monster's six ability scores, one 3d6 each in the book's order,
-	// and reads them by its size (Tables 6 to 8) and its Intelligence rating
-	// (Tables 9 to 11). A Strength its Monstrous Manual entry prints is set as
-	// given and rolls no die; otherwise Table 6 is read, and above 18 lands as
-	// its score and exceptional percentile. Defined in
-	// MonsterAbilityTables.cpp.
+	// Rolls a monster's six ability scores, one 3d6 each, Strength first and
+	// Charisma last, and reads them by its size and its Intelligence rating. A
+	// Strength its record holds is set as given and rolls no die; otherwise one
+	// is rolled, and above 18 lands as its score and exceptional percentile.
+	// Defined in MonsterAbilityTables.cpp.
 	//
 	// Example, every die at its highest:
 	//   roll_monster_ability_scores(

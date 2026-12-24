@@ -44,7 +44,7 @@ namespace CppRL
 		return *(found + 1);
 	}
 
-	// AD&D 2e Weapon Size Categories for Two-Weapon Fighting
+	// How big a weapon is, which decides whether it can be one of two in hand.
 	enum class WeaponSize
 	{
 		TINY, // Dagger, dart - can always be off-hand

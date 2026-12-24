@@ -19,7 +19,7 @@ namespace CppRL
 		create_weapon_damage_map()
 	{
 		return {
-			// Melee Weapons - AD&D 2e damage values
+			// Melee Weapons
 			{ "dagger", DamageValues::Dagger() },
 			{ "short_sword", DamageValues::ShortSword() },
 			{ "long_sword", DamageValues::LongSword() },

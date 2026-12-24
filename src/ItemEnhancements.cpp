@@ -22,8 +22,7 @@ namespace CppRL
 	int ItemEnhancement::resistance_strength(
 		DamageType damageType) const noexcept
 	{
-		// Any non-zero field is one ring's worth: the magnitude is not the
-		// book's unit.
+		// Any non-zero field is one ring's worth, whatever its magnitude.
 		switch (damageType)
 		{
 		case DamageType::FIRE:

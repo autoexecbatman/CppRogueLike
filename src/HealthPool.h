@@ -17,8 +17,7 @@ namespace CppRL
 		int hp{};
 		int tempHp{};
 		// Fire and acid hit points taken and not yet healed. Constitution
-		// regeneration cannot heal them (Player's Handbook, PDF page 33); every
-		// other healing can.
+		// regeneration cannot heal them; every other healing can.
 		int unregenerableDamage{ 0 };
 
 	public:

@@ -2,13 +2,13 @@
 
 // file: Spellcasting.h
 //
-// What a creature can cast and what it has left. Three parts, each one a rule of the book:
-// - the memorized spells, which a wizard or a priest fills from its slots and spends one copy
-//   at a time (PHB, PDF page 165), the same list for the player and for a monster;
+// What a creature can cast and what it has left. Three parts:
+// - the memorized spells, which a wizard or a priest fills from its slots and
+//   spends one copy at a time, the same list for the player and for a monster;
 // - the training a monster record states, its caster class and level, because a monster has
 //   no class and its Hit Dice are not its caster level; the player's are derived instead;
-// - the innate powers a monster uses as spells, each at will or once a day, at a caster level
-//   equal to its Hit Dice (DMG, PDF page 718).
+// - the innate powers a monster uses as spells, each at will or once a day, at
+//   a caster level equal to its Hit Dice.
 //
 // Usage:
 //

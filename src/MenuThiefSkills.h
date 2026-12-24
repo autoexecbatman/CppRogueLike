@@ -2,11 +2,8 @@
 
 // file: MenuThiefSkills.h
 //
-// The screen a thief spends discretionary percentage points on, at creation and
-// again at every level: "all thieves at 1st level receive 60 discretionary
-// percentage points that they can add to their base scores... Each time the thief
-// rises a level in experience, the player receives another 30 points to distribute"
-// (Player's Handbook, PDF page 84).
+// The screen a thief spends discretionary percentage points on: sixty at 1st
+// level, and thirty more at every level after it.
 //
 // The rules are in ThiefSkills and the drawing is here, so what a point may do
 // needs no window to test.
@@ -39,9 +36,9 @@ namespace CppRL
 
 	// The numbers this level's screen would be given, read off the character as
 	// it stands at the moment of the call: what earlier levels spent, what this
-	// level grants, Table 27's column for the race, the Dexterity it is
-	// carrying and the armour on its body. Armour Table 29 prints no column for
-	// is judged unarmoured, so the points are not stranded.
+	// level grants, the race's column, the Dexterity it is carrying and the
+	// armour on its body. Armour with no column is judged as no armour, so the
+	// points are not stranded.
 	//
 	// It reads and pushes nothing, which is what lets the numbers be checked
 	// without a screen. Reading live state is also what makes the call order
@@ -60,7 +57,7 @@ namespace CppRL
 
 	// Opens the screen a thief spends this level's discretionary points on,
 	// reading the race, the Dexterity and the armour off the character rather
-	// than predicting them - Table 29's numbers depend on what is on its body,
+	// than predicting them - the armour column depends on what is on its body,
 	// so this runs after the character is dressed. Does nothing for any other
 	// class.
 	//

@@ -24,8 +24,7 @@ namespace CppRL
 
 		// Thresholds for different hunger states
 		constexpr int WELL_FED_THRESHOLD{ 200 };
-		// Highest counter read as SATIATED. It rises one a round; 2e has no
-		// clock.
+		// Highest counter read as SATIATED. It rises one a round.
 		constexpr int SATIATED_THRESHOLD{ 400 };
 		// Highest counter read as HUNGRY.
 		constexpr int HUNGRY_THRESHOLD{ 700 };

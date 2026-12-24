@@ -740,8 +740,8 @@ namespace CppRL
 		}
 		case FieldId::CASTER_LEVEL:
 		{
-			// A monster that memorizes nothing has no level to adjust; the
-			// tables print 1st to 20th.
+			// A monster that memorizes nothing has no level to adjust; a
+			// caster's runs from 1st to 20th.
 			if (working.spellcasterTraining.has_value())
 			{
 				working.spellcasterTraining->casterLevel = clamp_val(

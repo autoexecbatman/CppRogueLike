@@ -17,14 +17,14 @@ namespace CppRL
 
 		// file: TurnUndead.h
 		//
-		// AD&D 2e turning: a priest channels their deity's power to drive off
-		// or destroy undead. Table 61 itself lives in TurningTable.h; this
+		// Turning undead: a priest channels their deity's power to drive off or
+		// destroy undead. The table itself lives in TurningTable.h; this
 		// decides who may attempt it, which creatures are affected, and what
 		// happens to each.
 		//
-		// The book's rules this implements: one 1d20 for the whole attempt,
-		// read separately per undead type; a turned undead flees; a "D" result
-		// destroys it; at most 2d6 undead are affected, weakest first.
+		// The rules: one 1d20 for the whole attempt, read separately per undead
+		// type; a turned undead flees; a "D" result destroys it; at most 2d6
+		// undead are affected, weakest first.
 		//
 		// Deliberately not implemented, and each needs a rule of its own:
 		// paladins turning as priests two levels lower, evil priests commanding
@@ -52,7 +52,7 @@ namespace CppRL
 			std::vector<Creature*> resisted{};
 		};
 
-		// The book affects 2d6 undead per successful turn.
+		// The dice for how many undead one attempt affects.
 		inline constexpr int TURN_UNDEAD_DICE_COUNT = 2;
 		inline constexpr int TURN_UNDEAD_DICE_SIDES = 6;
 
@@ -69,13 +69,7 @@ namespace CppRL
 
 		// How far a priest's presence reaches, in tiles.
 		//
-		// The book states no reach at all, which was checked across the whole
-		// 2e archive rather than assumed: the only spatial rules it gives are
-		// about the aftermath - free-willed undead flee "until out of his
-		// sight", and the turning breaks if they are forced closer than ten
-		// feet (PDF pages 209 and 726). A roguelike needs a bound or an attempt
-		// reaches every undead on the level, so this radius is **this game's
-		// rule, not the book's**, and it is a stated deviation.
+		// An attempt needs a bound, or it reaches every undead on the level.
 		//
 		// Chebyshev distance, so the reach is a square: an undead on the
 		// diagonal is as near as one straight ahead.
@@ -90,7 +84,7 @@ namespace CppRL
 		// stop it** - nothing here consults the map or the field of view, which
 		// TurnUndeadTest pins so that adding line of sight has to be a decision
 		// rather than a drift. The weakest undead are taken first, because the
-		// book's 2d6 cap bites from the bottom.
+		// 2d6 cap bites from the bottom.
 		//
 		// Returns what happened rather than a bare success flag: an attempt can
 		// turn some undead, destroy others and fail against the rest, all on

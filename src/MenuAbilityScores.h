@@ -2,9 +2,9 @@
 
 // file: MenuAbilityScores.h
 //
-// The character creation phase that spends Method VI's dice. It sits between the
-// class menu and the name menu, because the class decides which Table 13 minimum
-// the screen will not let the player leave unmet, and the race decides what each
+// The character creation phase that spends the ability dice. It sits between
+// the class menu and the name menu, because the class decides which minimum the
+// screen will not let the player leave unmet, and the race decides what each
 // score will become once the character exists.
 //
 // The rules are in AbilityAllocation and the drawing is here, so nothing about what
@@ -62,7 +62,7 @@ namespace CppRL
 	[[nodiscard]] std::string dice_pool_line(
 		const AbilityAllocation& allocation);
 
-	// What the screen is waiting for: the Table 13 minimum still unmet, or that
+	// What the screen is waiting for: the class minimum still unmet, or that
 	// the character may be accepted. Judged on the score the race will leave,
 	// not on the dice alone.
 	//

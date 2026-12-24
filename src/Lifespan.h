@@ -6,11 +6,12 @@
 // time has added and the years magic has added. The ability changes ageing brings are
 // computed from these on every read and never written into a score.
 //
-// Two ages, because the book keeps them apart (PHB, PDF page 50):
+// There are two ages:
 // - the natural age, startingAge plus yearsLived, which is what time has done;
-// - the physical age, the natural age plus magicalYears, which is what the body has been through.
-// Intelligence and Wisdom follow the natural age, since their gains "are a function of the
-// passage of game time". Strength, Dexterity and Constitution follow the physical age.
+// - the physical age, the natural age plus magicalYears, which is what the body
+//   has been through.
+// Intelligence and Wisdom follow the natural age, since only time lived adds to
+// them. Strength, Dexterity and Constitution follow the physical age.
 //
 // Usage:
 //
@@ -35,7 +36,7 @@ namespace CppRL
 
 	class RandomDice;
 
-	// The ageing bands of Table 12 (PHB, PDF page 51), youngest first.
+	// The ageing bands, youngest first.
 	enum class AgeCategory
 	{
 		YOUNG,
@@ -44,22 +45,20 @@ namespace CppRL
 		VENERABLE
 	};
 
-	// One race's row of Table 11 and Table 12 (PHB, PDF page 51). The
-	// thresholds are the table's printed numbers: the text's one half and two
-	// thirds of the maximum do not reproduce them, since the half-elf's 62.5 is
-	// printed 62 and the halfling's 66.67 is 67.
+	// One race's row of ages. The thresholds are stored, because one half and
+	// two thirds of the maximum do not reproduce them: the half-elf's 62.5 is
+	// held as 62 and the halfling's 66.67 as 67.
 	struct LifespanTable
 	{
-		// Table 11's base starting age, before the die.
+		// The starting age, before the die.
 		int startingBase{ 0 };
 		// The die added to it.
 		DiceExpr startingVariable{};
-		// Table 11's base maximum age, which Table 12's thresholds are printed
-		// from.
+		// The maximum age, before the dice, which the thresholds are set by.
 		int maximumBase{ 0 };
 		// The dice added to it for the hidden maximum.
 		DiceExpr maximumVariable{};
-		// Table 12's three printed ages: middle, old and venerable.
+		// The ages three bands begin at: middle, old and venerable.
 		int middleAge{ 0 };
 		// Old age, the second band.
 		int oldAge{ 0 };
@@ -70,13 +69,12 @@ namespace CppRL
 	// One character's race and the years behind them.
 	struct Lifespan
 	{
-		// The character's race, which picks the Table 11 and 12 rows; NONE
-		// never ages.
+		// The character's race, which picks the row of ages; NONE never ages.
 		PlayerRaceState race{ PlayerRaceState::NONE };
-		// The age the character began play at, rolled from Table 11.
+		// The age the character began play at, rolled from the race's row.
 		int startingAge{ 0 };
-		// The age the character dies of old age at, rolled from Table 11 and
-		// never shown.
+		// The age the character dies of old age at, rolled from the race's row
+		// and never shown.
 		int maximumAge{ 0 };
 		// Whole years the game clock has passed since the character began.
 		int yearsLived{ 0 };
@@ -99,7 +97,7 @@ namespace CppRL
 		[[nodiscard]] int physical_age() const noexcept;
 	};
 
-	// The race's row of Tables 11 and 12, or nothing for PlayerRaceState::NONE.
+	// The race's row of ages, or nothing for PlayerRaceState::NONE.
 	//
 	// Example:
 	//   lifespan_table(PlayerRaceState::HALFELF)->middleAge;   // -> 62
@@ -125,7 +123,7 @@ namespace CppRL
 	// What ageing has done to one ability score, cumulative across the bands
 	// reached. A character with exceptional Strength loses half the percentile
 	// at middle age instead of the point, and all of it and one point at old
-	// age (PHB, PDF page 49).
+	// age.
 	//
 	// Example, a human of natural age 60 with no exceptional Strength:
 	//   ageing_change(lifespan, Ability::STRENGTH, 0);   // -> -3
@@ -145,7 +143,7 @@ namespace CppRL
 		const Lifespan& lifespan,
 		int exceptionalStrength);
 
-	// A new character's lifespan, rolled from the race's row of Table 11 with
+	// A new character's lifespan, rolled from the race's row of ages with
 	// nothing lived. Refuses PlayerRaceState::NONE, which no character is
 	// created with.
 	//

@@ -9,20 +9,19 @@ namespace CppRL
 
 	// file: Alignment.h
 	//
-	// AD&D 2e alignment, as the two independent axes the rules actually use,
-	// plus the predicates that read them. Kept apart from Creature so a factory
-	// or an editor can take an alignment without including the whole creature.
+	// Alignment, as the two independent axes the rules use, plus the predicates
+	// that read them. Kept apart from Creature so a factory or an editor can
+	// take an alignment without including the whole creature.
 	//
-	// The book treats alignment as one label ("chaotic evil") but it is two
-	// independent choices, and alignment-keyed effects test one axis at a time:
-	// Protection from Evil asks only about morality, class restrictions such as
-	// the druid's "must be neutral" ask only about ethics. Nine combined values
-	// could answer neither without a lookup.
+	// An alignment reads as one label ("chaotic evil") but is two independent
+	// choices, and what reads it tests one axis at a time: Protection from Evil
+	// asks only about morality, and a class restricted to neutral only about
+	// ethics. Nine combined values could answer neither without a lookup.
 	//
 	// Usage:
 	//
 	//   Creature goblin{ position, data };
-	//   // goblins are lawful evil in 2e
+	//   // goblins are lawful evil
 	//   goblin.set_ethics(Alignment::Ethics::LAWFUL);
 	//   goblin.set_morality(Alignment::Morality::EVIL);
 	//   goblin.is_evil();
@@ -156,11 +155,7 @@ namespace CppRL
 		// Turns a creature's ethics one step toward chaotic, stopping at
 		// CHAOTIC.
 		//
-		// HOUSE RULE, not an AD&D 2e citation. The Player's Handbook states
-		// that alignment shifts through repeated deeds and that "several
-		// occasions of lax behavior are required", but gives no formula, no
-		// step size and no table - drift is left to the DM. One step per
-		// betrayal is ours.
+		// One betrayal costs one step.
 		//
 		// Example:
 		//   Alignment::shift_toward_chaotic(Alignment::Ethics::LAWFUL);

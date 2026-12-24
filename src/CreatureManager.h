@@ -22,8 +22,8 @@ namespace CppRL
 	// chancePercent in a hundred, while fewer than limit newcomers live. The
 	// monsters a level is built with count toward nothing here.
 	//
-	// The file's 10 and 10 are the DMG's pace for a dangerous part of a dungeon
-	// (PDF page 795): a check each turn, and an encounter on 1 in 10.
+	// The file's 10 and 10 are the pace of a dangerous dungeon: a check each
+	// turn, and a newcomer on 1 in 10.
 	struct NewcomerRules
 	{
 		int roundsBetweenChecks{ 0 };

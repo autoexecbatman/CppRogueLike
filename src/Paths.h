@@ -37,8 +37,7 @@ namespace CppRL
 		inline constexpr std::string_view TILE_CONFIG =
 			"data/tiles/tile_config.json";
 
-		// The printed AD&D 2e ability tables, kept beside the source they were
-		// transcribed for.
+		// The ability tables, kept beside the source that reads them.
 		inline constexpr std::string_view STRENGTH_TABLE =
 			"src/json/strength.json";
 		inline constexpr std::string_view DEXTERITY_TABLE =

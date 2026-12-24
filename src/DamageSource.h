@@ -5,9 +5,8 @@ namespace CppRL
 
 	// file: DamageSource.h
 	//
-	// Who dealt a blow, at the grain the experience rule reads it. The DMG pays
-	// experience for "victory over their foes" (Chapter 8, Group Awards), so a
-	// death pays the player only when the player dealt it.
+	// Who dealt a blow, at the grain the experience rule reads it: a death pays
+	// the player only when the player dealt it.
 	//
 	// Usage: every caller of Creature::take_damage_and_check_death states one.
 	//

@@ -58,9 +58,9 @@ namespace CppRL
 		//   weapon_damage(nullptr);        // -> the unarmed 1d2
 		[[nodiscard]] static DamageInfo weapon_damage(const Item* weapon);
 
-		// The weapon's own adjustment to hit (PHB p.88): a cursed one is -2
-		// whatever bonus it carries, otherwise its enhancement's toHitBonus. No
-		// weapon adjusts nothing.
+		// The weapon's own adjustment to hit: a cursed one is -2 whatever bonus
+		// it carries, otherwise its enhancement's toHitBonus. No weapon adjusts
+		// nothing.
 		//
 		// Example:
 		//   weapon_hit_modifier(bowOfPlusTwo);   // -> 2
@@ -177,8 +177,8 @@ namespace CppRL
 
 		// Whether an attack lands. A helpless target is always hit. Otherwise a
 		// natural 20 hits, a natural 1 misses, and any other face must meet the
-		// number needed (Player's Handbook, PDF pages 182 and 183). The face is
-		// the die's own, before any modifier; the modifiers are in rollNeeded.
+		// number needed. The face is the die's own, before any modifier; the
+		// modifiers are in rollNeeded.
 		//
 		// Example:
 		//   AttackRoll::decide(12, 11, false); // -> hit, NUMBERS

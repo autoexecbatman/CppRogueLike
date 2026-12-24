@@ -320,7 +320,7 @@ namespace CppRL
 
 		case ConsumableEffect::ADD_BUFF:
 		{
-			// Rolled once, at the drink, in the unit the book prints it in.
+			// Rolled once, at the drink, in the potion's own unit.
 			const int durationRounds = rounds_in(
 				roll_dice(ctx.dice, consumable.duration),
 				consumable.durationUnit);
@@ -402,7 +402,7 @@ namespace CppRL
 
 		std::get<MagicalHelm>(*helm.behavior).command = HelmCommand::EMPOWERED;
 		wearer.update_armor_class(ctx);
-		// "When so empowered the true nature of the helm is visible to all."
+		// The light gives the helm away to anyone who sees it.
 		ctx.messageSystem->message(
 			ColorPairId::CYAN_BLACK,
 			std::format(
@@ -636,8 +636,8 @@ namespace CppRL
 						"The fireball explodes, burning everything within {} tiles!",
 						scrollRange));
 				innerCtx.messageSystem->finalize_message();
-				// The scroll casts the spell itself, at the level the book
-				// reads it at.
+				// The scroll casts the spell itself, at a scroll's caster
+				// level.
 				const SpellSystem::FireballBurst burst =
 					SpellSystem::burst_fireball(
 						targetPos,
@@ -1104,7 +1104,7 @@ namespace CppRL
 			VariantVisitor{
 				[](const Armor& armor) -> int { return armor.armorClass; },
 				[]([[maybe_unused]] const Shield& shield) -> int
-				{ return -1; }, // +1 AC in AD&D terms
+				{ return -1; }, // one better armour class
 				[](const MagicalHelm& magicalHelm) -> int
 				{
 					return is_helm_working(magicalHelm) ?

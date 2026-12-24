@@ -16,8 +16,7 @@ namespace CppRL
 
 	namespace
 	{
-		// Only clerics channel a deity. Paladins turn in the book at two levels
-		// lower, which this game has no class for yet.
+		// Only clerics channel a deity.
 		bool can_turn_undead(const Creature& creature)
 		{
 			return creature.is_player() &&

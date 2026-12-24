@@ -580,8 +580,7 @@ namespace CppRL
 		{
 			Player& player = menuCtx.player_concrete();
 
-			// House rule: betraying the peaceable costs one step toward
-			// chaotic.
+			// Betraying the peaceable costs one step toward chaotic.
 			player.set_ethics(shift_toward_chaotic(player.get_ethics()));
 
 			// The victim stops being peaceable the moment it is struck.
@@ -631,7 +630,7 @@ namespace CppRL
 			"strike: the player swung with no attacker");
 
 		// One swing, priced by the rate, so a faster attacker comes round
-		// sooner (Table 58).
+		// sooner.
 		playerOwner.attacker->attack(target, AttackKind::MELEE, ctx);
 		spend_player_action(
 			ctx,
@@ -860,9 +859,8 @@ namespace CppRL
 			return true;
 		}
 
-		// Branch 2: Rogue -- Open Locks percentage roll (PHB Tables 26 to 29),
-		// once per lock per level. A score of zero, or armour the book gives no
-		// column, means no skill.
+		// Branch 2: a rogue's Open Locks roll, once per lock per level. A score
+		// of zero, or armour with no column, means no skill.
 		const int openLocksChance =
 			playerOwner.thief_skill(ThiefSkill::OPEN_LOCKS).value_or(0);
 		if (openLocksChance > 0)
@@ -902,8 +900,7 @@ namespace CppRL
 				MessageCompletion::FINISHED);
 		}
 
-		// Branch 3: force it, once per door, by Table 1's parenthesised Open
-		// Doors figure.
+		// Branch 3: force it, once per door, by the Strength row's chance.
 		if (ctx.map->has_resisted_forcing(doorPos))
 		{
 			ctx.messageSystem->message(
@@ -943,7 +940,7 @@ namespace CppRL
 			return true;
 		}
 
-		// Branch 4: a Strength row that prints no locked-door chance.
+		// Branch 4: a Strength row with no locked-door chance.
 		ctx.messageSystem->message(
 			ColorPairId::WHITE_BLACK,
 			"The door is locked. You are not strong enough to force it.",

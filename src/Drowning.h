@@ -2,9 +2,8 @@
 
 // file: Drowning.h
 //
-// How long a creature that breathes air lasts underwater, and how its chances fall the
-// longer it stays. The rules are the Player's Handbook's, PDF pages 239 and 240 of the
-// archive, under "Holding Your Breath".
+// How long a creature that breathes air lasts underwater, and how its chances
+// fall the longer it stays.
 //
 // Pathfinding refuses water to a creature that cannot swim, but one can still be in it:
 // put there, or left there when its gauntlets come off. These apply to whatever is
@@ -33,11 +32,8 @@
 namespace CppRL
 {
 
-	// Rounds a creature can hold its breath, from its Constitution. "A
-	// character can hold his breath up to 1/3 his Constitution score in rounds
-	// (rounded up)", and "all characters are able to hold their breath for one
-	// round, regardless of circumstances"
-	// - so the floor is one however feeble the creature.
+	// Rounds a creature can hold its breath: a third of its Constitution,
+	// rounded up, and never less than one.
 	//
 	// Example:
 	//   breath_rounds(18);   // -> 6
@@ -46,15 +42,14 @@ namespace CppRL
 	//   breath_rounds(0);    // -> 1, the floor again
 	[[nodiscard]] constexpr int breath_rounds(int constitution)
 	{
-		// Rounded up, which is the book's word, so integer division adds two
-		// first.
+		// Rounded up, so integer division adds two first.
 		const int third = (constitution + 2) / 3;
 		return std::max(1, third);
 	}
 
 	// What a Constitution check suffers on the nth round past the allowance,
-	// counting the first such round as zero. "The first check has no modifiers,
-	// but each subsequent check suffers a -2 cumulative penalty."
+	// counting the first such round as zero: nothing on the first, and 2 more
+	// on each one after it.
 	//
 	// Example:
 	//   breath_check_penalty(0);   // ->  0

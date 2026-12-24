@@ -328,9 +328,8 @@ namespace CppRL
 		}
 		}
 
-		// The six come from the allocation screen rather than from dice here:
-		// Method VI is what character creation runs, and the blueprint carries
-		// what it produced.
+		// The six come from the allocation screen, by way of the blueprint,
+		// rather than from dice here.
 		for (const Ability ability : ALL_ABILITY)
 		{
 			set_ability(
@@ -394,8 +393,8 @@ namespace CppRL
 		assert(ctx.dice && "Player::on_new_game_start: called without dice");
 		lifespan = roll_lifespan(get_race(), *ctx.dice);
 		equip_class_starting_gear(ctx);
-		// After the gear: Table 29 reads the armour the kit puts on a rogue, so
-		// an earlier screen shows wrong numbers.
+		// After the gear: the skills read the armour the kit puts on a rogue,
+		// so an earlier screen shows wrong numbers.
 		push_thief_skill_allocation(*this, get_creature_level(), ctx);
 		// Pushed last because the menu stack runs its newest entry: the popup
 		// explaining the race is read before the skill screen that is built on
@@ -409,8 +408,7 @@ namespace CppRL
 			ctx.dice &&
 			"Player::roll_exceptional_strength: called without dice");
 
-		// PHB character creation: a fighter who is not a halfling, with
-		// Strength 18.
+		// A fighter with Strength 18 who is not a halfling rolls a percentile.
 		const bool isEligible =
 			get_creature_class() == CreatureClass::FIGHTER &&
 			get_race() != PlayerRaceState::HALFLING && get_strength() == 18;
@@ -808,9 +806,8 @@ namespace CppRL
 	std::array<int, THIEF_SKILL_COUNT> thief_skill_racial_adjustments(
 		PlayerRaceState race)
 	{
-		// Table 27 across each race's column: Pick Pockets, Open Locks,
-		// Find/Remove Traps, Move Silently, Hide in Shadows, Detect Noise,
-		// Climb Walls, Read Languages.
+		// In order: Pick Pockets, Open Locks, Find/Remove Traps, Move Silently,
+		// Hide in Shadows, Detect Noise, Climb Walls, Read Languages.
 		switch (race)
 		{
 		case PlayerRaceState::DWARF:
@@ -845,8 +842,7 @@ namespace CppRL
 
 	std::optional<ThiefArmor> Player::thief_armor() const noexcept
 	{
-		// Nothing on the body is Table 29's "No Armor" column, which is a
-		// bonus.
+		// Wearing no armour is a column of its own, which is a bonus.
 		const Item* worn = get_equipped_item(EquipmentSlot::BODY);
 		if (worn == nullptr)
 		{
@@ -858,14 +854,13 @@ namespace CppRL
 
 	std::optional<int> Player::thief_skill(ThiefSkill skill) const noexcept
 	{
-		// The thief skills belong to the one class the book gives them to.
+		// Only a rogue has thief skills.
 		if (get_creature_class() != CreatureClass::ROGUE)
 		{
 			return std::nullopt;
 		}
 
-		// Armour Table 29 has no column for leaves the skill with no number at
-		// all.
+		// Armour with no column leaves the skill with no number at all.
 		const std::optional<ThiefArmor> armor = thief_armor();
 		if (!armor.has_value())
 		{
@@ -1068,9 +1063,8 @@ namespace CppRL
 		assert(ctx.dice && "Player::attempt_hide: called without dice");
 		assert(ctx.map && "Player::attempt_hide: called without a map");
 
-		// Hide in Shadows is the thief's, and a score the adjustments leave at
-		// nothing is one the book says has to be bought up before it can be
-		// used at all.
+		// Only a thief hides in shadows, and a score of nothing has to be
+		// bought up before it can be used.
 		const std::optional<int> skill =
 			thief_skill(ThiefSkill::HIDE_IN_SHADOWS);
 		if (!skill.has_value() || skill.value() <= 0)
@@ -1093,8 +1087,7 @@ namespace CppRL
 			return HideAttempt::ALREADY_HIDDEN;
 		}
 
-		// "Hiding in shadows cannot be done in total darkness, since the talent
-		// lies in fooling the eye."
+		// With no light there is no shadow to hide in.
 		if (Vision::is_in_total_darkness(*this, *ctx.map))
 		{
 			ctx.messageSystem->message(
@@ -1104,9 +1097,8 @@ namespace CppRL
 			return HideAttempt::TOO_DARK;
 		}
 
-		// "A thief can never become hidden while a guard is watching him":
-		// watching is awareness, whether anything is looking for him, not
-		// whether he can see it.
+		// Watching is awareness: a creature on its guard stops the hide,
+		// whether or not it can see the thief.
 		const int currentTime = ctx.gameState->get_time();
 		const auto is_watching = watching_at(currentTime);
 		if (std::ranges::any_of(*ctx.creatures, is_watching))
@@ -1118,9 +1110,8 @@ namespace CppRL
 			return HideAttempt::WATCHED;
 		}
 
-		// The thief always thinks he is hidden, so the spot and the line are
-		// his whatever the secret roll gave. The book gives a hide no duration;
-		// moving or attacking ends it.
+		// The spot and the line are the same whatever the secret roll gave.
+		// Moving or attacking ends the hide.
 		hidingSpot = position;
 		if (ctx.dice->d100() <= skill.value())
 		{
@@ -1211,8 +1202,7 @@ namespace CppRL
 
 		info.isDualWielding = true;
 
-		// AD&D 2e Two-Weapon Fighting penalties
-		// Base penalties: -2 main hand, -4 off-hand
+		// Fighting with two weapons: -2 on the main hand, -4 on the off hand.
 		info.mainHandPenalty = -2;
 		info.offHandPenalty = -4;
 
@@ -1304,8 +1294,8 @@ namespace CppRL
 		// record; a save without it is refused.
 		controller->load(source.at("controller"));
 
-		// Player-specific fields The race is in the lifespan Creature::load
-		// read, and a player always has one.
+		// The race is in the lifespan Creature::load read, and a player always
+		// has one.
 		if (!lifespan)
 		{
 			throw std::runtime_error(

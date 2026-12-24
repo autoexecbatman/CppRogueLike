@@ -2,10 +2,9 @@
 
 // file: SavingThrow.h
 //
-// Saving throws, AD&D 2nd edition Player's Handbook Table 60. A target is a
-// pure function of the creature's class group, its level and the category of
-// the effect, so it is read from the table when asked and never stored on a
-// creature - the level is the only input it needs.
+// Saving throws. A target is a pure function of the creature's class group, its
+// level and the category of the effect, so it is read from the table when asked
+// and never stored on a creature - the level is the only input it needs.
 //
 // Usage:
 //
@@ -31,9 +30,9 @@ namespace CppRL
 	class Creature;
 	struct GameContext;
 
-	// The five categories, in the Player's Handbook's own order of priority: a
-	// character rolls the highest-priority save that applies, so an effect that
-	// is both a poison and a spell is a poison save.
+	// The five categories, in order of priority: a character rolls the
+	// highest-priority save that applies, so an effect that is both a poison
+	// and a spell is a poison save.
 	enum class SavingThrow
 	{
 		PARALYZATION_POISON_DEATH,
@@ -45,10 +44,9 @@ namespace CppRL
 
 	namespace SavingThrows
 	{
-		// The number this creature must roll on a d20 to make the save, from
-		// Table 60. Monsters save on the warrior rows, as they attack on the
-		// warrior table. A level below the table's first row takes its first
-		// row.
+		// The number this creature must roll on a d20 to make the save.
+		// Monsters save on the warrior rows, as they attack on the warrior
+		// table. A level below the table's first row takes its first row.
 		//
 		// Example:
 		//   target(CreatureClass::FIGHTER, 1, SavingThrow::SPELL);   // -> 17
@@ -70,8 +68,7 @@ namespace CppRL
 
 		// Rolls a d20 for the creature and reports whether it saved. The
 		// modifier is what the effect grants the saver - a ring of fire
-		// resistance is +4 against magical fire - and is added to the roll, as
-		// the book adds it "to the die roll".
+		// resistance is +4 against magical fire - and is added to the roll.
 		//
 		// Example, a 1st-level fighter resisting a spell, needing 17:
 		//   is_made(fighter, SavingThrow::SPELL, 0, ctx);

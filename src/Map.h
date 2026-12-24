@@ -51,8 +51,8 @@ namespace CppRL
 		OPEN,
 		CLOSED_UNLOCKED,
 		CLOSED_LOCKED,
-		// Locked, and the player has used the one attempt Table 1 allows at
-		// forcing it.
+		// Locked, and the player has used the one attempt allowed at forcing
+		// it.
 		CLOSED_LOCKED_FORCE_FAILED
 	};
 
@@ -269,9 +269,9 @@ namespace CppRL
 		bool lock_door(Vector2D pos);
 		bool unlock_door(Vector2D pos);
 		bool is_door_locked(Vector2D pos) const noexcept;
-		// Whether the player has already failed to force this locked door.
-		// Table 1 allows one attempt per door, so a door that resisted once
-		// cannot be forced again; a key, a picked lock or Knock still opens it.
+		// Whether the player has already failed to force this locked door. The
+		// player has one attempt per door, so a door that resisted once cannot
+		// be forced again; a key, a picked lock or Knock still opens it.
 		//
 		// Example:
 		//   map.has_resisted_forcing(lockedDoor);   // -> false, never tried

@@ -214,14 +214,15 @@ namespace CppRL
 		std::string name{ "Player" };
 		PlayerRaceState playerRaceState{ PlayerRaceState::NONE };
 
-		// The six as Method VI allocated them, before the race is paid. They
-		// start where the method starts them, so a blueprint that never reached
-		// the allocation screen still builds a legal character rather than a
-		// blank one. The class the menu picked, and the only record of it: its
-		// name is derived by class_display_name. MONSTER until a class is
-		// chosen, which the Player constructor refuses.
+		// The class the menu picked, and the only record of it: its name is
+		// derived by class_display_name. MONSTER until a class is chosen, which
+		// the Player constructor refuses.
 		CreatureClass creatureClass{ CreatureClass::MONSTER };
 
+		// The six as the creation screen allocated them, before the race is
+		// paid. They start at the score every ability starts at, so a blueprint
+		// that never reached the allocation screen still builds a legal
+		// character rather than a blank one.
 		std::array<int, ABILITY_COUNT> abilityScores{
 			METHOD_SIX_STARTING_SCORE,
 			METHOD_SIX_STARTING_SCORE,

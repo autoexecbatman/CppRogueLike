@@ -11,9 +11,9 @@ namespace CppRL
 	class DataManager;
 	struct GameContext;
 
-	// Handles combat improvements on level up according to AD&D 2e rules.
-	// Each function encapsulates one domain rule: THAC0 progression, HP gain,
-	// class-specific milestones, and saving throw improvements.
+	// Handles what a character gains on level up. Each function encapsulates
+	// one domain rule: THAC0 progression, HP gain, class-specific milestones,
+	// and saving throw improvements.
 	namespace LevelUpSystem
 	{
 		// Apply all level-up benefits to owner based on their class and
@@ -23,7 +23,7 @@ namespace CppRL
 			int newLevel,
 			GameContext& ctx);
 
-		// AD&D 2e backstab table: x2 at level 1, +1 multiplier every 4 levels.
+		// Backstab multiplier: x2 at level 1, +1 multiplier every 4 levels.
 		// Public for display use in LevelUpUI.
 		int calculate_backstab_multiplier(int level);
 
@@ -35,13 +35,12 @@ namespace CppRL
 			int flatGain{ 0 };
 		};
 
-		// AD&D 2e Player's Handbook Tables 14, 20, 23 and 25. A character rolls
-		// one hit die per level up to lastRolledLevel; past it the book grants
-		// flatGain hit points per level and, in its words, they "no longer gain
-		// additional hit point bonuses for high Constitution scores".
+		// How a class gains hit points. A character rolls one hit die per level
+		// up to lastRolledLevel; past it each level gives flatGain hit points,
+		// and Constitution adds nothing to them.
 		//
-		// Monsters do not advance by these tables and take the warrior
-		// progression, so every class has a defined answer.
+		// Monsters take the warrior progression, so every class has a defined
+		// answer.
 		//
 		// Example:
 		//   hit_point_progression(CreatureClass::WIZARD).lastRolledLevel;
@@ -51,11 +50,10 @@ namespace CppRL
 		HitPointProgression hit_point_progression(CreatureClass creatureClass);
 
 		// Whether a creature of this class rolls a hit die on this level, and
-		// so adds its Constitution hit point adjustment. The book adds it to
-		// "each Hit Die rolled for the character" (Player's Handbook, PDF page
-		// 32), so it holds on exactly the levels hit_point_progression rolls -
-		// and on all of a monster's, which are hit dice rather than levels and
-		// are every one rolled.
+		// so adds its Constitution hit point adjustment. The adjustment rides
+		// on a rolled die, so it holds on exactly the levels
+		// hit_point_progression rolls - and on all of a monster's, which are
+		// hit dice rather than levels and are every one rolled.
 		//
 		// Example:
 		//   takes_constitution_adjustment_at(CreatureClass::FIGHTER, 9);
@@ -69,9 +67,8 @@ namespace CppRL
 			int level);
 
 		// How many of levels 1 through `level` took the adjustment - what a
-		// change of Constitution score is multiplied by. The book's "multiplied
-		// by the character's level (up to 10)" is read as these levels, since a
-		// warrior's and a priest's adjustment ended at 9th.
+		// change of Constitution score is multiplied by. A warrior's and a
+		// priest's end at 9th level, a rogue's and a wizard's at 10th.
 		//
 		// Example:
 		//   levels_taking_constitution_adjustment(CreatureClass::WIZARD, 3);
@@ -95,11 +92,10 @@ namespace CppRL
 		};
 
 		// One hit die taken through the Constitution rules: a score of 20 or
-		// better counts a low roll as more (Table 3's footnotes), the score's
-		// hit point adjustment is added, and no die ever yields less than 1 hit
-		// point (Player's Handbook, PDF page 32). The adjustment is read on the
-		// warrior column for warriors and monsters and capped at +2 for
-		// everyone else.
+		// better counts a low roll as more, the score's hit point adjustment is
+		// added, and no die is worth less than 1 hit point. The adjustment is
+		// read on the warrior column for warriors and monsters and capped at +2
+		// for everyone else.
 		//
 		// Example, Constitution 18 on the warrior column:
 		//   hit_die_value(5, CreatureClass::MONSTER, 18, dataManager).total;
@@ -128,10 +124,9 @@ namespace CppRL
 			const DataManager& dataManager,
 			RandomDice& dice);
 
-		// The THAC0 a class attacks at on a given level. AD&D 2e Player's
-		// Handbook attack tables: a warrior improves a point a level, a rogue a
-		// point every two, a priest two points every three, a wizard a point
-		// every three.
+		// The THAC0 a class attacks at on a given level. A warrior improves a
+		// point a level, a rogue a point every two, a priest two points every
+		// three, a wizard a point every three.
 		//
 		// Monsters attack on the warrior table, and a level off either end of
 		// the table answers 20, so every class and level has an answer.

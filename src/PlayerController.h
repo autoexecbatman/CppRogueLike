@@ -145,11 +145,11 @@ namespace CppRL
 		Vector2D find_door_approach(
 			Vector2D doorTile,
 			const GameContext& ctx) const;
-		// Four-branch locked-door resolution: key, Open Locks, force by Table
-		// 1, blocked. A pick takes 1d10 rounds and is tried once per lock per
-		// level; a refused pick goes on to forcing in the same bump. Forcing is
-		// tried once per door, and only on a Strength row that prints a chance
-		// for it. Returns true when time is spent.
+		// Four-branch locked-door resolution: key, Open Locks, force by
+		// Strength, blocked. A pick takes 1d10 rounds and is tried once per
+		// lock per level; a refused pick goes on to forcing in the same bump.
+		// Forcing is tried once per door, and only on a Strength row that has a
+		// chance for it. Returns true when time is spent.
 		bool resolve_locked_door(Vector2D doorPos, GameContext& ctx);
 		// Opens or closes the door beside the player, says what happened, and
 		// spends a round when the door moved. A locked door goes to

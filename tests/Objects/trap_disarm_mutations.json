@@ -57,7 +57,7 @@
     },
     {
       "file": "src/Trap.cpp",
-      "original": "\t\t// \"the trap is beyond the thief's current skill\" - so it is left as it\n\t\t// was.\n\t\treturn DisarmResult::BEYOND_SKILL;",
+      "original": "\t\t// Any other failure leaves the trap as it was.\n\t\treturn DisarmResult::BEYOND_SKILL;",
       "mutated": "\t\tstate = TrapState::TRIGGERED;\n\t\ton_creature_enter(creature, ctx);\n\t\treturn DisarmResult::TRIGGERED;",
       "catches": "every failure springing the trap, which is the rule this replaced"
     },

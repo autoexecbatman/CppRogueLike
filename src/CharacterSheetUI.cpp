@@ -31,7 +31,7 @@ namespace CppRL
 	namespace
 	{
 
-		// Strength as the book writes it: 18/76, 18/00 for a percentile of 100,
+		// Strength as the sheet shows it: 18/76, 18/00 for a percentile of 100,
 		// a plain score otherwise.
 		//
 		// Example:
@@ -57,9 +57,8 @@ namespace CppRL
 			const Player& player,
 			const DataManager& dataManager)
 		{
-			// What Strength gives a swing, as the attack itself reads it -
-			// weaponless melee, so the row is Table 1's and nothing a weapon
-			// does is folded in.
+			// What Strength gives a swing, read as the attack reads it:
+			// weaponless melee, so nothing a weapon does is folded in.
 			const AttackStrength::Adjustment swing = AttackStrength::adjustment(
 				dataManager,
 				player,

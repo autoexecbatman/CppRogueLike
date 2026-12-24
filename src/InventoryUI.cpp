@@ -309,7 +309,7 @@ namespace CppRL
 			"[X]",
 			ColorPairId::RED_BLACK);
 
-		// What the character carries, and the band Table 47 puts that load in.
+		// What the character carries, and the band that load falls in.
 		const int currentWeight =
 			InventoryOperations::get_total_weight(playerRef);
 		const int maxWeight =
@@ -320,9 +320,8 @@ namespace CppRL
 		const std::optional<EncumbranceBand> band =
 			encumbrance_band(currentWeight, strengthRow);
 
-		// Where Table 47 prints no bands the line shows the load alone.
-		// Overloaded still shows, from the maximum column every row has, as
-		// render_tab_bar's banner does.
+		// A Strength with no bands shows the load alone. Overloaded still
+		// shows, as render_tab_bar's banner does.
 		const auto colour_for = [](EncumbranceBand named)
 		{
 			switch (named)
@@ -684,9 +683,8 @@ namespace CppRL
 		// Draw overloaded warning if inventory exceeds max weight
 		if (InventoryOperations::is_overloaded(playerRef, *ctx.dataManager))
 		{
-			// Table 48 turns a band into a reduced movement rate and this game
-			// has no movement rate, so the warning says what being over the
-			// maximum does here.
+			// Being over the maximum stops the character picking things up, and
+			// that is what the warning says.
 			std::string_view warning = "OVERLOADED! You can pick nothing up.";
 			int warningW = ctx.renderer->measure_text(warning);
 			int warningX = (screen_cols(ctx) * tileSize - warningW) / 2;

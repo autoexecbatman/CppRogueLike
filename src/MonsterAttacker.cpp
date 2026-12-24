@@ -26,8 +26,7 @@ namespace CppRL
 		AttackKind kind,
 		GameContext& ctx)
 	{
-		// A monster using a weapon does the weapon's damage (Monstrous Manual,
-		// PDF page 1083).
+		// A monster using a weapon does the weapon's damage.
 		if (kind == AttackKind::RANGED)
 		{
 			const Item* missileWeapon =

@@ -5,16 +5,15 @@ namespace CppRL
 
 	// file: MonsterStrength.h
 	//
-	// A monster's Strength as the book writes it: a score, and at 18 the
-	// exceptional percentile a warrior's 18 carries. Table 6 of the Dungeon
-	// Master Guide produces one for any monster by its size, and a Monstrous
-	// Manual entry that prints its own figure is authored as one in
-	// monsters.json.
+	// A monster's Strength: a score, and at 18 the exceptional percentile a
+	// warrior's 18 carries. Most monsters roll theirs by size
+	// (MonsterAbilityTables.h); one with a Strength of its own has it authored
+	// in monsters.json.
 	//
 	// Usage:
 	//
 	//   const MonsterStrength pitFiend{ 18, 100 };
-	//   // 18/00, the pit fiend's printed Strength
+	//   // 18/00, the pit fiend's Strength
 	//   const MonsterStrength hillGiant{ 19, 0 }; // a plain 19
 	//   is_valid_monster_strength(pitFiend); // -> true
 	//   is_valid_monster_strength(MonsterStrength{ 17, 50 });
@@ -42,8 +41,8 @@ namespace CppRL
 		int exceptional{ 0 };
 	};
 
-	// Whether a Strength is one the book can write: a score strength.json has a
-	// row for, and a percentile only beside an 18.
+	// Whether a Strength is one a creature can have: a score strength.json has
+	// a row for, and a percentile only beside an 18.
 	//
 	// Example:
 	//   is_valid_monster_strength(MonsterStrength{ 18, 76 }); // -> true, 18/76

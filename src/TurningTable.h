@@ -7,19 +7,16 @@ namespace CppRL
 
 	// file: TurningTable.h
 	//
-	// AD&D 2e Table 61, "Turning Undead" (Player's Handbook page 208-209), and
-	// the lookup that reads it. The table alone: who may attempt a turn, and
-	// what a result does to the creature, belong to the system that acts on
-	// this.
+	// The table of turning undead, and the lookup that reads it. The table
+	// alone: who may attempt a turn, and what a result does to the creature,
+	// belong to the system that acts on this.
 	//
-	// The book indexes by "Type or Hit Dice of Undead". This uses hit dice,
-	// which is the general half of that rule and needs no entry per monster - a
-	// new undead is placed by its own HD with nothing to update here.
+	// A row is the undead's hit dice, so no monster needs an entry of its own:
+	// a new undead is placed by its hit dice with nothing to update here.
 	//
-	// The rows are stored in the book's own twelve columns, and a priest's
-	// level is mapped onto one. Three of the headings cover two levels each, so
-	// a table with a column per level is not the printed page and cannot be
-	// checked against it.
+	// The table has twelve columns, and a priest's level is mapped onto one.
+	// The first nine cover a level each, the next two cover two levels each,
+	// and the last covers 14 and up.
 	//
 	// Usage -- resolving one attempt:
 	//
@@ -38,7 +35,7 @@ namespace CppRL
 	// What the table says about one priest level against one kind of undead.
 	enum class TurningOutcome
 	{
-		// "--" in the book: this priest cannot affect this undead at all
+		// this priest cannot affect this undead at all
 		BEYOND_POWER,
 		ROLL_REQUIRED, // a number: 1d20 must meet or beat rollNeeded
 		ALWAYS_TURNED, // "T": turned without a roll
@@ -51,24 +48,23 @@ namespace CppRL
 		int rollNeeded{ 0 }; // meaningful only when outcome is ROLL_REQUIRED
 	};
 
-	// The table's own encoding, so the rows below read like the book's page.
-	// Negative values stand for the book's letters; anything positive is a d20
-	// target.
+	// The table's own encoding. A negative value is an outcome that needs no
+	// roll; anything positive is a d20 target.
 	inline constexpr int TURNING_BEYOND_POWER = -1; // "--"
 	inline constexpr int TURNING_ALWAYS = -2; // "T"
-	inline constexpr int TURNING_DESTROY = -3; // "D" and "D*"
+	inline constexpr int TURNING_DESTROY = -3; // "D"
 
 	inline constexpr int TURNING_MIN_HIT_DICE = 1;
 	inline constexpr int TURNING_MAX_HIT_DICE = 11;
 	inline constexpr std::size_t TURNING_PRINTED_COLUMNS = 12;
 
-	// The book's last column is headed "14+", so no level above this reads
+	// The last column covers 14 and up, so no level above this reads
 	// differently.
 	inline constexpr int TURNING_MAX_PRIEST_LEVEL = 14;
 
-	// The lowest priest level each printed column covers, in the book's column
-	// order: "1" through "9", then "10-11", "12-13" and "14+". This is the only
-	// place the headings are written down.
+	// The lowest priest level each column covers: 1 through 9, then 10-11,
+	// 12-13, and 14 and up. This is the only place the columns' levels are
+	// written down.
 	inline constexpr std::array<int, TURNING_PRINTED_COLUMNS>
 		TURNING_COLUMN_FIRST_LEVEL = {
 			1,
@@ -85,15 +81,14 @@ namespace CppRL
 			TURNING_MAX_PRIEST_LEVEL,
 		};
 
-	// Rows are undead hit dice 1 through 11, the book's rows that name a number
-	// rather than a creature. "D*" turns an extra 2d4 of the type, which this
-	// does not distinguish.
+	// Rows are undead hit dice 1 through 11, the last row serving anything
+	// tougher.
 	inline constexpr std::array<
 		std::array<int, TURNING_PRINTED_COLUMNS>,
 		TURNING_MAX_HIT_DICE>
 		TURNING_TABLE = { {
-			// Twelve values a row, in the book's column order: levels 1 to 9,
-			// then 10-11, 12-13 and 14+.
+			// Twelve values a row: levels 1 to 9, then 10-11, 12-13, and 14 and
+			// up.
 			/*  1 HD */ { 10, 7, 4, -2, -2, -3, -3, -3, -3, -3, -3, -3 },
 			/*  2 HD */ { 16, 13, 10, 7, 4, -2, -2, -3, -3, -3, -3, -3 },
 			/*  3 HD */ { 19, 16, 13, 10, 7, 4, -2, -2, -3, -3, -3, -3 },
@@ -134,10 +129,10 @@ namespace CppRL
 		return column;
 	}
 
-	// Reads Table 61 for one priest level against one undead's hit dice.
+	// Reads the table for one priest level against one undead's hit dice.
 	//
-	// Hit dice above the table's range are treated as its hardest row, which is
-	// what the book's "11+ HD" means. A priest level below 1 can turn nothing.
+	// Hit dice above the table's range are treated as its hardest row. A priest
+	// level below 1 can turn nothing.
 	//
 	// Example:
 	//   look_up_turning(1, 4).outcome;
@@ -157,7 +152,7 @@ namespace CppRL
 			return TurningResult{ TurningOutcome::BEYOND_POWER, 0 };
 		}
 
-		// The book's last row absorbs everything tougher than it.
+		// The last row absorbs everything tougher than it.
 		const int row = (undeadHitDice < TURNING_MIN_HIT_DICE) ?
 			TURNING_MIN_HIT_DICE :
 			(undeadHitDice > TURNING_MAX_HIT_DICE ? TURNING_MAX_HIT_DICE :

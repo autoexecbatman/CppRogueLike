@@ -12,20 +12,19 @@ namespace CppRL
 
 	namespace
 	{
-		// Table 26, Thieving Skill Base Scores, in ALL_THIEF_SKILL order.
+		// The base scores, in ALL_THIEF_SKILL order.
 		constexpr std::array<int, THIEF_SKILL_COUNT>
 			BASE_SCORE{ 15, 10, 5, 10, 5, 15, 60, 0 };
 
-		// The Dexterity rows Table 28 prints. A score outside them reads the
-		// nearest end.
+		// The Dexterity rows there are. A score outside them reads the nearest
+		// end.
 		constexpr int LOWEST_PRINTED_DEXTERITY = 9;
 		constexpr int HIGHEST_PRINTED_DEXTERITY = 19;
 		constexpr std::size_t DEXTERITY_ROWS =
 			HIGHEST_PRINTED_DEXTERITY - LOWEST_PRINTED_DEXTERITY + 1;
 
-		// Table 28, Thieving Skill Dexterity Adjustments. Only the first five
-		// skills have a column; Detect Noise, Climb Walls and Read Languages
-		// are printed nowhere in it.
+		// What Dexterity adds. Only the first five skills have a column; Detect
+		// Noise, Climb Walls and Read Languages take nothing from it.
 		constexpr std::size_t DEXTERITY_COLUMNS = 5;
 		constexpr std::array<std::array<int, DEXTERITY_COLUMNS>, DEXTERITY_ROWS>
 			DEXTERITY_ADJUSTMENT{ {
@@ -44,10 +43,8 @@ namespace CppRL
 				{ 15, 20, 10, 15, 15 } // 19
 			} };
 
-		// Table 29, Thieving Skill Armor Adjustments, one row per skill.
-		// Leather is the column of zeroes the base scores already assume, so it
-		// is not printed in the book; every other column is measured against
-		// it.
+		// What armour adds, one row per skill. Leather is a column of zeroes,
+		// which every other column is measured against.
 		constexpr std::size_t ARMOR_COLUMNS = 5;
 		constexpr std::array<std::array<int, ARMOR_COLUMNS>, THIEF_SKILL_COUNT>
 			ARMOR_ADJUSTMENT{ {
@@ -63,17 +60,15 @@ namespace CppRL
 				{ 0, 0, 0, 0, 0 } // Read Languages
 			} };
 
-		// One armour of the game's data read into one of Table 29's columns.
+		// One armour of the game's data, and the column it is read in.
 		struct ArmorColumnEntry
 		{
 			std::string_view itemKey{};
 			ThiefArmor column{ ThiefArmor::LEATHER };
 		};
 
-		// Every armour the book gives a column to, by the key items.json holds
-		// it under. Elven chain has no record yet; anything heavier than chain
-		// mail has no column, which is also armour the book does not let a
-		// thief wear.
+		// Every armour that has a column, by its key in items.json. Anything
+		// heavier than chain mail has none, and no thief skill works in it.
 		constexpr std::array<ArmorColumnEntry, 6> ARMOR_COLUMN_BY_KEY{ {
 			{ "leather_armor", ThiefArmor::LEATHER },
 			{ "padded_armor", ThiefArmor::PADDED_OR_ELVEN_CHAIN },
@@ -92,7 +87,7 @@ namespace CppRL
 		static_assert(ALL_THIEF_SKILL.at(3) == ThiefSkill::MOVE_SILENTLY);
 		static_assert(ALL_THIEF_SKILL.at(4) == ThiefSkill::HIDE_IN_SHADOWS);
 
-		// Which of Table 28's five columns a skill is in, or none of them.
+		// Which of the five Dexterity columns a skill is in, or none of them.
 		[[nodiscard]] std::optional<std::size_t> dexterity_column_of(
 			ThiefSkill skill)
 		{
@@ -169,8 +164,7 @@ namespace CppRL
 
 	std::optional<ThiefArmor> thief_armor_column(std::string_view armorItemKey)
 	{
-		// A key the table does not name is armour Table 29 prints no column
-		// for.
+		// A key that is not listed is armour with no column.
 		const auto found = std::ranges::find(
 			ARMOR_COLUMN_BY_KEY,
 			armorItemKey,
@@ -196,8 +190,8 @@ namespace CppRL
 			return 0;
 		}
 
-		// The book prints 9 through 19; magic reaches past both ends, and the
-		// row at the end it passed is the last thing the table says.
+		// The rows run from 9 to 19; magic reaches past both ends, and a score
+		// there reads the row at the end it passed.
 		const int clamped = std::clamp(
 			dexterity,
 			LOWEST_PRINTED_DEXTERITY,

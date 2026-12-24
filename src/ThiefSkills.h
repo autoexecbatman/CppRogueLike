@@ -2,15 +2,13 @@
 
 // file: ThiefSkills.h
 //
-// The thief's eight percentile skills, as Player's Handbook Tables 26 to 29 give
-// them (PDF pages 84 to 86): a base score per skill, then adjustments for race,
-// for Dexterity and for the armour worn, then the discretionary points the player
-// has spent - "all thieves at 1st level receive 60 discretionary percentage
-// points... Each time the thief rises a level in experience, the player receives
-// another 30 points to distribute."
+// The thief's eight percentile skills: a base score per skill, then adjustments
+// for race, for Dexterity and for the armour worn, then the discretionary
+// points the player has spent, sixty at 1st level and thirty more at every
+// level after it.
 //
-// The base scores already assume a thief in leather, which is why Table 29's "No
-// Armor" column is a bonus and leather is not a column at all.
+// The base scores already assume a thief in leather, so leather adjusts nothing
+// and wearing no armour is a bonus.
 //
 // The tables are here and the screen is in MenuThiefSkills, so what a point may do
 // can be tested without a window. The racial column is Player's, beside the racial
@@ -35,7 +33,7 @@
 namespace CppRL
 {
 
-	// The eight, in the order Table 26 prints them.
+	// The eight, in the order every table here holds them.
 	enum class ThiefSkill
 	{
 		PICK_POCKETS,
@@ -71,7 +69,7 @@ namespace CppRL
 		return static_cast<std::size_t>(skill);
 	}
 
-	// Table 29's columns. Leather is a column of zeroes rather than an absence:
+	// The armour columns. Leather is a column of zeroes rather than an absence:
 	// the base scores are a thief's in leather, so wearing it adjusts nothing.
 	enum class ThiefArmor
 	{
@@ -106,10 +104,9 @@ namespace CppRL
 	//   // -> ThiefSkill::READ_LANGUAGES
 	[[nodiscard]] ThiefSkill previous_thief_skill(ThiefSkill skill);
 
-	// Which of Table 29's columns an armour is read in, or nullopt where the
-	// table prints no column - every suit heavier than chain mail, which is
-	// also armour the book does not let a thief wear at all. An unknown key
-	// reads the same way.
+	// Which column an armour is read in, or nullopt where it has none - every
+	// suit heavier than chain mail, in which no thief skill works. An unknown
+	// key reads the same way.
 	//
 	// Example:
 	//   thief_armor_column("studded_leather");
@@ -118,22 +115,21 @@ namespace CppRL
 	[[nodiscard]] std::optional<ThiefArmor> thief_armor_column(
 		std::string_view armorItemKey);
 
-	// The percentage no skill passes: "no skill can be raised above 95 percent,
-	// including all adjustments for Dexterity, race, and armor."
+	// The percentage no skill passes, whatever raises it.
 	inline constexpr int THIEF_SKILL_MAXIMUM = 95;
 
-	// Table 26's base score, which a thief in leather starts from.
+	// The skill's base score, which a thief in leather starts from.
 	//
 	// Example:
 	//   thief_skill_base(ThiefSkill::CLIMB_WALLS);   // -> 60
 	[[nodiscard]] int thief_skill_base(ThiefSkill skill);
 
-	// Table 28's column for a Dexterity. Only five skills have one; the other
-	// three are unaffected by Dexterity and answer 0.
+	// What a Dexterity adds to a skill. Only five skills have a column; the
+	// other three are unaffected by Dexterity and answer 0.
 	//
-	// The book prints rows 9 through 19, the range a character reaches without
-	// magic. A score outside it reads the nearest printed row, so gauntlets
-	// carrying a thief past 19 cannot make the skill worse than 19 did.
+	// The rows run from 9 to 19, the range a character reaches without magic. A
+	// score outside it reads the nearest row, so gauntlets carrying a thief
+	// past 19 cannot make the skill worse than 19 did.
 	//
 	// Example:
 	//   thief_skill_dexterity_adjustment(ThiefSkill::OPEN_LOCKS, 18);
@@ -144,7 +140,7 @@ namespace CppRL
 		ThiefSkill skill,
 		int dexterity);
 
-	// Table 29's column for the armour worn.
+	// What the armour worn adds to a skill.
 	//
 	// Example:
 	//   thief_skill_armor_adjustment(
@@ -161,8 +157,8 @@ namespace CppRL
 
 	// The percentage a thief rolls against: the base, the three adjustments and
 	// the points spent, held between 0 and 95. A score the adjustments push
-	// below zero reads 0, which is the book's "the character must spend points
-	// raising his skill percentage to at least 1% before he can use the skill".
+	// below zero reads 0, and the skill cannot be used until points bring it to
+	// 1 or more.
 	//
 	// Example, a halfling thief with Dexterity 17 in leather, 20 points on the
 	// skill:
@@ -216,7 +212,7 @@ namespace CppRL
 		// What this grant has put on each skill.
 		std::array<int, THIEF_SKILL_COUNT> assigned{};
 
-		// Table 27's column for the character's race, one entry per skill.
+		// The character's racial adjustments, one entry per skill.
 		std::array<int, THIEF_SKILL_COUNT> racialAdjustment{};
 
 		int dexterity{ 0 };

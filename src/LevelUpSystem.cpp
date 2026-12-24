@@ -1,4 +1,4 @@
-// LevelUpSystem.cpp - Handles combat improvements on level up according to AD&D 2e rules
+// LevelUpSystem.cpp - Handles what a character gains on level up
 #include <algorithm>
 #include <cassert>
 #include <format>
@@ -89,9 +89,8 @@ namespace CppRL
 				return ctx.dice->roll(1, owner.get_hit_die());
 			};
 
-			// AD&D 2e: a character rolls hit dice only up to a class-dependent
-			// level, and past it the book grants a flat number of hit points
-			// per level.
+			// A character rolls hit dice only up to a class-dependent level,
+			// and past it takes a flat number of hit points.
 			const LevelUpSystem::HitPointProgression progression =
 				LevelUpSystem::hit_point_progression(
 					owner.get_creature_class());
@@ -103,8 +102,8 @@ namespace CppRL
 					owner.get_creature_class(),
 					newLevel);
 
-			// Past the last rolled level the book hands out a flat number, and
-			// a number handed out has no die for the score to ride on.
+			// Past the last rolled level the gain is a flat number, which has
+			// no die for the score to ride on.
 			const LevelUpSystem::HitDieValue gained = stillRollsDice ?
 				LevelUpSystem::hit_die_value(
 					roll_hit_die(),
@@ -264,9 +263,8 @@ namespace CppRL
 						backstabMultiplier));
 			}
 
-			// "The player receives another 30 points to distribute" each thief
-			// level (PHB page 84); DisplayManager opens the screen that spends
-			// them.
+			// Each thief level brings 30 points to spend on skills;
+			// DisplayManager opens the screen that spends them.
 			ctx.messageSystem->append_message_part(
 				ColorPairId::YELLOW_BLACK,
 				"Thief skills: ");
@@ -423,9 +421,8 @@ namespace CppRL
 			int newLevel,
 			GameContext& ctx)
 		{
-			// Table 60 is banded, and a level improves the save when it lands
-			// on a row the level below did not. Asking the table means this
-			// cannot drift from it.
+			// A level improves the save when it lands on a row of the table
+			// that the level below did not.
 			const bool improved =
 				SavingThrows::improves_at(owner.get_creature_class(), newLevel);
 
@@ -535,10 +532,10 @@ namespace CppRL
 	} // namespace LevelUpSystem
 
 	// Which level a class stops rolling hit dice at, and what it gains per
-	// level after that. AD&D 2e Player's Handbook Tables 14, 20, 23 and 25.
+	// level after that.
 	//
-	// Monsters do not advance by these tables; they take the warrior
-	// progression so the function has a defined answer for every class.
+	// Monsters take the warrior progression, so every class has a defined
+	// answer.
 	//
 	// Example:
 	//   hit_point_progression(CreatureClass::WIZARD).lastRolledLevel; // -> 10
@@ -626,7 +623,7 @@ namespace CppRL
 		int constitution,
 		const DataManager& dataManager)
 	{
-		// Table 3's footnotes: from a score of 20 a low roll counts as more.
+		// From a Constitution of 20 a low roll counts as more.
 		const int dieValue = std::max(
 			rolledDie,
 			dataManager.constitution_for(constitution).hitDieMinimum);
@@ -634,8 +631,7 @@ namespace CppRL
 			constitution,
 			creatureClass);
 
-		// "No Hit Die ever yields less than 1 hit point, regardless of
-		// modifications."
+		// No hit die is worth less than 1 hit point.
 		return LevelUpSystem::HitDieValue{
 			dieValue,
 			adjustment,
@@ -704,8 +700,8 @@ namespace CppRL
 		return levels;
 	}
 
-	// The THAC0 a class attacks at on a given level. AD&D 2e Player's Handbook
-	// attack tables, one per class, with monsters on the warrior's.
+	// The THAC0 a class attacks at on a given level, with monsters on the
+	// warrior's row.
 	//
 	// Example:
 	//   thac0_for_level(CreatureClass::WIZARD, 3);   // -> 20

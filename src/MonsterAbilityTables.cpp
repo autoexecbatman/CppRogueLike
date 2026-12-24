@@ -1,13 +1,13 @@
 // file: MonsterAbilityTables.cpp
 //
-// The one place a monster rolls its six ability scores on the Dungeon Master Guide's
-// Tables 6 to 11. The tables and their reads are in MonsterAbilityTables.h; this file
-// holds only what needs a Creature and the dice.
+// The one place a monster rolls its six ability scores. The tables and their
+// reads are in MonsterAbilityTables.h; this file holds only what needs a
+// Creature and the dice.
 //
 // Usage:
 //
 //   roll_monster_ability_scores(mimic, CreatureSize::LARGE, IntelligenceRating::SEMI, std::nullopt, *ctx.dice);
-//   mimic.get_strength(); // -> a score from Table 6's large column
+//   mimic.get_strength(); // -> a score from the large column
 
 #include "MonsterAbilityTables.h"
 #include "Creature.h"
@@ -38,9 +38,8 @@ namespace CppRL
 		std::optional<MonsterStrength> printedStrength,
 		RandomDice& dice)
 	{
-		// One 3d6 per score, in the book's order: Strength, Dexterity,
-		// Constitution, Intelligence, Wisdom, Charisma. A printed Strength
-		// takes no die.
+		// One 3d6 per score, Strength first and Charisma last. A Strength that
+		// is given takes no die.
 		const MonsterStrength strength = printedStrength.has_value() ?
 			*printedStrength :
 			monster_strength_score(

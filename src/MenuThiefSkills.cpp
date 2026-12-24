@@ -49,9 +49,8 @@ namespace CppRL
 			thief_skill_grant_at_level(level),
 			thief_skill_racial_adjustments(character.get_race()),
 			character.get_dexterity(),
-			// Armour Table 29 prints no column for adjusts nothing the table
-			// can name, so the points are judged unarmoured rather than being
-			// stranded.
+			// Armour with no column is judged as no armour, so the points are
+			// not stranded.
 			character.thief_armor().value_or(ThiefArmor::NONE),
 		};
 	}
@@ -61,8 +60,7 @@ namespace CppRL
 		int level,
 		GameContext& ctx)
 	{
-		// Only the one class the book gives thief skills to has anything to
-		// spend.
+		// Only a rogue has thief skills, so only a rogue has anything to spend.
 		if (character.get_creature_class() != CreatureClass::ROGUE)
 		{
 			return;
@@ -291,9 +289,8 @@ namespace CppRL
 		// other key is the screen's own.
 		if (key == GameKey::ENTER)
 		{
-			// The book leaves the distribution entirely to the player, so
-			// nothing here refuses an acceptance - the status row says what is
-			// being left behind.
+			// Points may be left unspent: the status row says how many, and
+			// nothing here refuses an acceptance.
 			menu_set_run_false();
 			onAccept(screen.allocation.total_points(), ctx);
 		}

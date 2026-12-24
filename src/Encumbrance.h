@@ -2,15 +2,14 @@
 
 // file: Encumbrance.h
 //
-// How burdened a character is by what it carries, as Player's Handbook Table 47
-// names it (PDF page 159). The table prints five bands per Strength row -
-// Unencumbered, Light, Moderate, Heavy, Severe - and a Max. Carried Weight past
-// which the character cannot move at all.
+// How burdened a character is by what it carries. A Strength row has five bands
+// (Unencumbered, Light, Moderate, Heavy, Severe) and a maximum, past which the
+// character is overloaded.
 //
-// The bands are data rather than arithmetic because the book's are not derivable:
+// The bands are data rather than arithmetic because no formula gives them:
 // above its allowance Strength 10-11 splits 18/18/20 where Strength 18 splits
-// 39/39/39, so no fraction of the maximum reproduces the table. They ride on the
-// Strength row beside the maximum they lead up to.
+// 39/39/39, so no fraction of the maximum reproduces the table. They ride on
+// the Strength row beside the maximum they lead up to.
 //
 // Usage:
 //
@@ -20,12 +19,12 @@
 //   encumbrance_band(111, row);   // -> OVERLOADED, past the row's 110
 //
 //   const StrengthAttributes giant = dataManager.strength_for(21, 0);
-//   encumbrance_band(400, giant); // -> nullopt, Table 47 prints no bands for 21
-//   encumbrance_band(811, giant); // -> OVERLOADED, past that row's printed 810
+//   encumbrance_band(400, giant); // -> nullopt, 21 has no bands
+//   encumbrance_band(811, giant); // -> OVERLOADED, past that row's 810
 //
-// Nothing here says what an encumbrance band costs. Table 48 turns the bands into
-// reduced movement rates, and this game has no movement rate to reduce, so the band
-// is a description of the load and nothing more.
+// Nothing here says what an encumbrance band costs. This game has no movement
+// rate for a band to reduce, so the band is a description of the load and
+// nothing more.
 
 #include <array>
 #include <optional>
@@ -55,19 +54,17 @@ namespace CppRL
 		EncumbranceBand::OVERLOADED
 	};
 
-	// The name Table 47 prints, or, past the table's last column, what carrying
-	// more than the maximum is.
+	// The band's name, "Overloaded" for a load past the maximum.
 	//
 	// Example:
 	//   encumbrance_band_name(EncumbranceBand::SEVERE);   // -> "Severe"
 	[[nodiscard]] std::string_view encumbrance_band_name(EncumbranceBand band);
 
-	// The band this load falls in on this Strength row. The five graded bands
-	// come from columns the book leaves blank at Strength 1 and at 19 and up,
-	// so those scores answer nullopt rather than a band the game made up.
-	// OVERLOADED comes from the Max. Carried Weight column instead, which every
-	// row prints, so a load past the maximum is named at every score - the same
-	// column is_overloaded reads, and the two cannot disagree.
+	// The band this load falls in on this Strength row. Strength 1 and 19 and
+	// up have no graded bands, so those scores answer nullopt. OVERLOADED comes
+	// from the maximum, which every row has, so a load past it is named at
+	// every score - the same column is_overloaded reads, and the two cannot
+	// disagree.
 	//
 	// Example, the Strength 10-11 row:
 	//   encumbrance_band(0, row);     // -> UNENCUMBERED

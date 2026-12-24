@@ -18,8 +18,8 @@ namespace CppRL
 
 	// Everything update() worked out on its way to a number. Returned rather
 	// than logged, so the calculation does not also decide who is told about
-	// it: in AD&D 2e a lower armour class is better, which is why the bonuses
-	// are negative.
+	// it: a lower armour class is better, which is why the bonuses are
+	// negative.
 	struct ArmorClassBreakdown
 	{
 		int previous{ 0 };
@@ -81,8 +81,7 @@ namespace CppRL
 		ArmorClassBreakdown update(Creature& owner, GameContext& ctx);
 
 		// The armour class a surprised defender stands at: any bonus for high
-		// Dexterity taken back out, a penalty for low Dexterity kept (PHB,
-		// Effects of Surprise).
+		// Dexterity taken back out, a penalty for low Dexterity kept.
 		//
 		// Example, armour class 10 made 6 by Dexterity 18:
 		//   armorClass->without_dexterity_bonus(player, ctx);   // -> 10
