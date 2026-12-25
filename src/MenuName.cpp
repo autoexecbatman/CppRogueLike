@@ -21,7 +21,7 @@ namespace CppRL
 		constexpr int MENU_MARGIN_TILES = 2;
 		constexpr int MENU_MAX_W_TILES = 16;
 		constexpr int MENU_H_TILES = 4;
-		// Text rows are 32 pixels, not a whole 64-pixel tile: the font is 16.
+		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
 		// Gap between the frame's top edge and the first row of text.
 		constexpr int TEXT_TOP_INSET = 6;

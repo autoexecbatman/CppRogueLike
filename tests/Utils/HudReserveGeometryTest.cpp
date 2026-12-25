@@ -34,7 +34,7 @@ namespace CppRL
 		// The font is loaded once at a fixed size and does not follow the zoom,
 		// so these are sizes the HUD has shipped at rather than a function of
 		// the tile.
-		constexpr int FONT_SIZES[] = { 14, 16, 30 };
+		constexpr int FONT_SIZES[] = { 14, 16, 30, UI_FONT_SIZE };
 
 		// Bottom of the last row of text the HUD lays out, measured from the
 		// panel's top.
@@ -133,7 +133,7 @@ namespace CppRL
 		HudReserveGeometryTest,
 		TheShippingZoomReservesFiveRowsForEightLinesOfText)
 	{
-		EXPECT_EQ(gui_reserve_rows(64, 30), 5);
+		EXPECT_EQ(gui_reserve_rows(64, UI_FONT_SIZE), 5);
 		EXPECT_EQ(GUI_TEXT_ROWS, 8);
 
 		const int wholeTileReserve = 64 + GUI_TEXT_TOP_INSET +

@@ -405,9 +405,9 @@ namespace CppRL
 			*ctx.tileConfig);
 
 		std::string_view title = "CHARACTER SHEET";
-		int title_w = ctx.renderer->measure_text(title);
+		int title_w = ctx.renderer->measure_title(title);
 		int title_x = (screenW - title_w) / 2;
-		ctx.renderer->draw_text(
+		ctx.renderer->draw_title(
 			Vector2D{ title_x, font_off },
 			title,
 			ColorPairId::YELLOW_BLACK);

@@ -72,11 +72,28 @@ namespace CppRL
 
 	namespace
 	{
-		// The row a screen y falls in, for a panel filling the screen. Negative
-		// above the first row, which the callers test for rather than clamping.
 		// Slack either side of a tab's text, so a click just past the last
 		// glyph still counts.
 		constexpr int TAB_HIT_PADDING = 4;
+
+		// How many tabs there are to step through.
+		constexpr int TAB_COUNT = 3;
+
+		// Where a row's icon and text begin, in pixels from the left of the
+		// screen, and how big the icon is. The icon is under the 32 pixel row
+		// pitch so two rows never touch.
+		constexpr int ROW_TEXT_X = 192;
+		constexpr int ROW_ICON_SIZE = 28;
+		constexpr int ROW_ICON_GAP = 6;
+		constexpr int ROW_ICON_INSET = 2;
+
+		// How bright an empty slot's symbol is drawn. It is the same art a
+		// filled row uses, dimmed to about half its brightness.
+		constexpr Color EMPTY_SLOT_TINT{ 120, 120, 145, 255 };
+
+		// Tile column the right-click menu opens at. Far enough in that it sits
+		// over the rows it is about rather than off the left edge of the panel.
+		constexpr int CONTEXT_MENU_ANCHOR_COL = 6;
 
 		// Where one text row sits, and where a glyph sits inside it. Drawing
 		// and mouse hit-testing both go through these, so a click always lands
@@ -123,7 +140,7 @@ namespace CppRL
 			int pixelX = 2 * tileSize;
 			for (TabBox& box : boxes)
 			{
-				box.width = renderer.measure_text(box.text);
+				box.width = renderer.measure_title(box.text);
 				box.pixelX = pixelX;
 				pixelX += box.width + tileSize;
 			}
@@ -199,22 +216,6 @@ namespace CppRL
 
 	} // namespace InventoryActions
 
-	// Tile column the right-click menu opens at. Far enough in that it sits
-	// over the rows it is about rather than off the left edge of the panel.
-	// Where a row's icon and text begin, in pixels from the left of the screen,
-	// and how big the icon is. The icon is under the 32 pixel row pitch so two
-	// rows never touch.
-	constexpr int ROW_TEXT_X = 192;
-	constexpr int ROW_ICON_SIZE = 28;
-	constexpr int ROW_ICON_GAP = 6;
-	constexpr int ROW_ICON_INSET = 2;
-
-	// How bright an empty slot's symbol is drawn. It is the same art a filled
-	// row uses, so the dimming is this number rather than a second set of faded
-	// sprites: a full-colour sword at a fifth of its brightness is a
-	// sword-shaped socket.
-	constexpr Color EMPTY_SLOT_TINT{ 120, 120, 145, 255 };
-
 	namespace
 	{
 
@@ -233,10 +234,15 @@ namespace CppRL
 			return "TILE_SLOT_" + name;
 		}
 
-		// Tile column the item menu opens at; a fixed number, not from the
-		// layout.
-		constexpr int CONTEXT_MENU_ANCHOR_COL = 6;
+		// What a row's or a tab's text is drawn in: its own colour, or the
+		// highlight's.
+		ColorPairId row_color(bool isChosen, ColorPairId ownColor)
+		{
+			return isChosen ? ColorPairId::HIGHLIGHT_COLOR : ownColor;
+		}
 
+		// The row a screen y falls in, for a panel filling the screen. Negative
+		// above the first row, which the callers test for rather than clamping.
 		int row_at_y(int tileSize, int screenY)
 		{
 			return panel_text_row_at_y(0, tileSize, screenY);
@@ -296,9 +302,9 @@ namespace CppRL
 			*ctx.tileConfig);
 
 		std::string_view title = "INVENTORY";
-		int titleW = ctx.renderer->measure_text(title);
+		int titleW = ctx.renderer->measure_title(title);
 		int titleX = (screenW - titleW) / 2;
-		ctx.renderer->draw_text(
+		ctx.renderer->draw_title(
 			Vector2D{ titleX, fontOff },
 			title,
 			ColorPairId::YELLOW_BLACK);
@@ -361,7 +367,7 @@ namespace CppRL
 			band.has_value() ? colour_for(*band) : ColorPairId::WHITE_BLACK);
 	}
 
-	// Draw a full-width white highlight bar at the given tile row.
+	// Draws the highlight bar across the panel, under a row's text.
 	void InventoryUI::draw_highlight_row(int row, GameContext& ctx)
 	{
 		assert(
@@ -372,7 +378,8 @@ namespace CppRL
 		int barX = tileSize;
 		int barW = ctx.renderer->get_screen_width() - 2 * tileSize;
 
-		ColorPair pair = ctx.renderer->get_color_pair(ColorPairId::BLACK_WHITE);
+		ColorPair pair =
+			ctx.renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
 		DrawRectangle(
 			barX,
 			row_top_y(tileSize, row),
@@ -691,14 +698,11 @@ namespace CppRL
 			const InventoryActions::TabBox& tab :
 			InventoryActions::tab_boxes(*ctx.renderer))
 		{
-			const ColorPairId colorPair = (tab.screen == activeScreen) ?
-				ColorPairId::BLACK_WHITE :
-				ColorPairId::WHITE_BLACK;
-
-			if (tab.screen == activeScreen)
+			const bool isOpen = tab.screen == activeScreen;
+			if (isOpen)
 			{
 				ColorPair pair =
-					ctx.renderer->get_color_pair(ColorPairId::BLACK_WHITE);
+					ctx.renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
 				DrawRectangle(
 					tab.pixelX - TAB_HIT_PADDING,
 					tabY,
@@ -707,10 +711,10 @@ namespace CppRL
 					pair.background);
 			}
 
-			ctx.renderer->draw_text(
+			ctx.renderer->draw_title(
 				Vector2D{ tab.pixelX, row_text_y(tileSize, fontSize, TAB_ROW) },
 				tab.text,
-				colorPair);
+				row_color(isOpen, ColorPairId::WHITE_BLACK));
 		}
 	}
 
@@ -731,10 +735,6 @@ namespace CppRL
 			{
 				draw_highlight_row(row, ctx);
 			}
-
-			const ColorPairId rowColor = isCursorRow ?
-				ColorPairId::BLACK_WHITE :
-				ColorPairId::WHITE_BLACK;
 
 			const std::string slotLabel = std::format("{:<14}", slotInfo.label);
 
@@ -790,15 +790,16 @@ namespace CppRL
 				line = slotLabel;
 			}
 
-			const ColorPairId textColor =
-				(equipped || isCursorRow) ? rowColor : ColorPairId::BLUE_BLACK;
+			// An empty slot's name is dimmer than a filled one's.
+			const ColorPairId slotColor =
+				equipped ? ColorPairId::WHITE_BLACK : ColorPairId::BROWN_BLACK;
 			ctx.renderer->draw_text(
 				Vector2D{
 					ROW_TEXT_X + ROW_ICON_SIZE + ROW_ICON_GAP,
 					row_text_y(tileSize, fontSize, row),
 				},
 				line,
-				textColor);
+				row_color(isCursorRow, slotColor));
 		}
 
 		if (filterMode)
@@ -863,16 +864,13 @@ namespace CppRL
 
 			if (entry.kind == BackpackEntry::Kind::CATEGORY_HEADER)
 			{
-				const ColorPairId headerColor = isCursorRow ?
-					ColorPairId::BLACK_WHITE :
-					ColorPairId::YELLOW_BLACK;
 				ctx.renderer->draw_text(
 					Vector2D{
 						3 * tileSize,
 						row_text_y(tileSize, fontSize, row),
 					},
 					entry.headerText,
-					headerColor);
+					row_color(isCursorRow, ColorPairId::YELLOW_BLACK));
 			}
 			else if (entry.item)
 			{
@@ -898,16 +896,13 @@ namespace CppRL
 
 				line += InventoryActions::value_and_weight(*entry.item);
 
-				const ColorPairId itemColor = isCursorRow ?
-					ColorPairId::BLACK_WHITE :
-					entry.item->actorData.color;
 				ctx.renderer->draw_text(
 					Vector2D{
 						3 * tileSize,
 						row_text_y(tileSize, fontSize, row),
 					},
 					line,
-					itemColor);
+					row_color(isCursorRow, entry.item->actorData.color));
 			}
 
 			row++;
@@ -1532,9 +1527,8 @@ namespace CppRL
 
 	void InventoryUI::handle_tab_switch(int direction)
 	{
-		constexpr int numTabs = 3;
 		const int current = static_cast<int>(activeScreen);
-		const int target = (current + direction + numTabs) % numTabs;
+		const int target = (current + direction + TAB_COUNT) % TAB_COUNT;
 		switch_to_screen(static_cast<InventoryScreen>(target));
 	}
 

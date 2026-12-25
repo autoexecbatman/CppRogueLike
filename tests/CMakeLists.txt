@@ -204,6 +204,8 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/SleepSpellTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/WordingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HeadlessRendererTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InterfaceFontTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HudColumnsTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/FrameBoundaryTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/MenuStackTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RunOutcomeTest.cpp

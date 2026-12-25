@@ -2,6 +2,7 @@
 #include <cassert>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -85,7 +86,12 @@ namespace CppRL
 
 	std::string HungerSystem::get_hunger_state_string() const
 	{
-		switch (get_hunger_state())
+		return std::string{ hunger_state_name(get_hunger_state()) };
+	}
+
+	std::string_view hunger_state_name(HungerState state)
+	{
+		switch (state)
 		{
 
 		case HungerState::WELL_FED:
@@ -149,12 +155,12 @@ namespace CppRL
 
 		case HungerState::WELL_FED:
 		{
-			return ColorPairId::WHITE_GREEN; // Green
+			return ColorPairId::WHITE_GREEN;
 		}
 
 		case HungerState::SATIATED:
 		{
-			return ColorPairId::WHITE_BLACK; // White
+			return ColorPairId::WHITE_BLACK;
 		}
 
 		case HungerState::HUNGRY:
@@ -169,7 +175,7 @@ namespace CppRL
 
 		case HungerState::DYING:
 		{
-			return ColorPairId::WHITE_RED; // Red
+			return ColorPairId::WHITE_RED;
 		}
 		}
 		// Every state returns above; a new one warns under -Wswitch rather than

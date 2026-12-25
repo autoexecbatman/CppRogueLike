@@ -27,6 +27,7 @@
 #include "Renderer.h"
 #include "TileConfig.h"
 #include "TileRef.h"
+#include "Vector2D.h"
 
 namespace CppRL
 {
@@ -35,14 +36,13 @@ namespace CppRL
 	// cell size of the regenerated sheets, so their art draws unscaled.
 	constexpr std::array<int, 6> ZOOM_LEVELS{ 16, 24, 32, 48, 64, 96 };
 
-	// Local color constants (raylib macros are #undef'd in Renderer.h)
+	// Plain colours. A sheet's clear pixels are stored as the magenta.
 	constexpr Color RL_WHITE = { 255, 255, 255, 255 };
 	constexpr Color RL_BLACK = { 0, 0, 0, 255 };
-	constexpr Color RL_RED = { 230, 41, 55, 255 };
-	constexpr Color RL_GREEN = { 0, 228, 48, 255 };
-	constexpr Color RL_BLUE = { 0, 121, 241, 255 };
-	constexpr Color RL_YELLOW = { 253, 249, 0, 255 };
 	constexpr Color RL_MAGENTA = { 255, 0, 255, 255 };
+
+	// Seconds each of an animated sheet's two frames is shown.
+	constexpr double animInterval = 0.5;
 
 	namespace
 	{
@@ -53,49 +53,52 @@ namespace CppRL
 		constexpr float SHADOW_HALF_HEIGHT_TILES{ 0.074f };
 		constexpr Color SHADOW_COLOUR{ 12, 8, 6, 132 };
 
-		// What a frame paints behind its border tiles. This is the colour the
-		// GUI_FRAME_* sprites fill their own 56-pixel bodies with, measured off
-		// a render: while the two differed, every border tile read as a band
-		// across the panel it enclosed. One name, so a frame cannot disagree
-		// with its own art.
-		constexpr Color FRAME_FILL{ 20, 12, 28, 255 };
+		// Pixels laid between two letters, drawn and measured alike.
+		constexpr float LETTER_GAP{ 1.0f };
+
+		// What text is drawn in, each at least 4.5 to 1 on UI_PANEL_FILL.
+		constexpr Color TEXT_IVORY{ 232, 222, 200, 255 };
+		constexpr Color TEXT_GOLD{ 224, 180, 96, 255 };
+		constexpr Color TEXT_GREY{ 150, 136, 118, 255 };
+		constexpr Color TEXT_RED{ 232, 120, 96, 255 };
+		constexpr Color TEXT_GREEN{ 150, 200, 100, 255 };
+		constexpr Color TEXT_DIM_GREEN{ 124, 154, 94, 255 };
+		constexpr Color TEXT_BLUE{ 120, 160, 220, 255 };
+		constexpr Color TEXT_STEEL{ 142, 186, 196, 255 };
+		constexpr Color TEXT_ORCHID{ 206, 140, 200, 255 };
+		// The bar behind highlighted text.
+		constexpr Color HIGHLIGHT_BAR{ 104, 67, 32, 255 };
 
 		// Each pair's two colours, in ALL_COLOR_PAIR's order, so the name and
 		// the colours are one row rather than a constant here and an index
 		// there. Adding a pair to the enum without a colour here fails the
 		// static_assert below.
-		constexpr Color PAIR_CYAN{ 0, 255, 255, 255 };
-		constexpr Color PAIR_BROWN{ 128, 77, 0, 255 };
-		constexpr Color PAIR_DIM_GREEN{ 0, 102, 0, 255 };
-
-		constexpr std::array<ColorPair, ALL_COLOR_PAIR.size()> PAIR_COLORS = { {
-			{ RL_WHITE, RL_BLACK }, // WHITE_BLACK
-			{ RL_WHITE, RL_RED }, // WHITE_RED
-			{ RL_WHITE, RL_BLUE }, // WHITE_BLUE
-			{ RL_WHITE, PAIR_DIM_GREEN }, // WHITE_GREEN
-			{ RL_BLACK, RL_WHITE }, // BLACK_WHITE
-			{ RL_BLACK, RL_GREEN }, // BLACK_GREEN
-			{ RL_BLACK, RL_YELLOW }, // BLACK_YELLOW
-			{ RL_BLACK, RL_RED }, // BLACK_RED
-			{ RL_RED, RL_BLACK }, // RED_BLACK
-			{ RL_GREEN, RL_BLACK }, // GREEN_BLACK
-			{ RL_YELLOW, RL_BLACK }, // YELLOW_BLACK
-			{ RL_BLUE, RL_BLACK }, // BLUE_BLACK
-			{ PAIR_CYAN, RL_BLACK }, // CYAN_BLACK
-			{ RL_MAGENTA, RL_BLACK }, // MAGENTA_BLACK
-			{ PAIR_CYAN, RL_BLUE }, // CYAN_BLUE
-			{ RL_RED, RL_WHITE }, // RED_WHITE
-			{ RL_GREEN, RL_YELLOW }, // GREEN_YELLOW
-			{ RL_GREEN, RL_MAGENTA }, // GREEN_MAGENTA
-			{ RL_RED, RL_YELLOW }, // RED_YELLOW
-			{ RL_GREEN, RL_RED }, // GREEN_RED
-			{ PAIR_BROWN, RL_BLACK }, // BROWN_BLACK
-			{ PAIR_DIM_GREEN, RL_BLACK }, // DIM_GREEN_BLACK
-		} };
+		constexpr auto PAIR_COLORS = std::to_array<ColorPair>({
+			{ TEXT_IVORY, UI_PANEL_FILL }, // WHITE_BLACK
+			{ TEXT_IVORY, TEXT_RED }, // WHITE_RED
+			{ TEXT_IVORY, TEXT_BLUE }, // WHITE_BLUE
+			{ TEXT_IVORY, TEXT_DIM_GREEN }, // WHITE_GREEN
+			{ TEXT_IVORY, HIGHLIGHT_BAR }, // HIGHLIGHT_COLOR
+			{ TEXT_RED, UI_PANEL_FILL }, // RED_BLACK
+			{ TEXT_GREEN, UI_PANEL_FILL }, // GREEN_BLACK
+			{ TEXT_GOLD, UI_PANEL_FILL }, // YELLOW_BLACK
+			{ TEXT_BLUE, UI_PANEL_FILL }, // BLUE_BLACK
+			{ TEXT_STEEL, UI_PANEL_FILL }, // CYAN_BLACK
+			{ TEXT_ORCHID, UI_PANEL_FILL }, // MAGENTA_BLACK
+			{ TEXT_STEEL, TEXT_BLUE }, // CYAN_BLUE
+			{ TEXT_RED, TEXT_IVORY }, // RED_WHITE
+			{ TEXT_GREEN, TEXT_GOLD }, // GREEN_YELLOW
+			{ TEXT_GREEN, TEXT_ORCHID }, // GREEN_MAGENTA
+			{ TEXT_RED, TEXT_GOLD }, // RED_YELLOW
+			{ TEXT_GREEN, TEXT_RED }, // GREEN_RED
+			{ TEXT_GREY, UI_PANEL_FILL }, // BROWN_BLACK
+			{ TEXT_DIM_GREEN, UI_PANEL_FILL }, // DIM_GREEN_BLACK
+		});
 
 		static_assert(
 			PAIR_COLORS.size() == ALL_COLOR_PAIR.size(),
 			"every colour pair needs its two colours and no more");
+
 		// Whether a sheet is one image, or two frames the renderer alternates
 		// between.
 		enum class SheetFrames
@@ -250,14 +253,79 @@ namespace CppRL
 			});
 		} // namespace sheet_sources
 
+		// Where a sheet sits in the renderer's list of them.
+		constexpr std::size_t sheet_idx(TileSheet sheet) noexcept
+		{
+			return static_cast<std::size_t>(sheet);
+		}
+
+		// One face at one size, drawn at that size and no other, so its pixels
+		// are never resampled.
+		Font load_face(std::string_view path, int size)
+		{
+			const Font face = LoadFontEx(path.data(), size, nullptr, 256);
+			if (face.glyphCount > 0)
+			{
+				SetTextureFilter(face.texture, TEXTURE_FILTER_POINT);
+			}
+			return face;
+		}
+
+		// Gives a face's memory back, and leaves it as it was before loading.
+		void unload_face(Font& face)
+		{
+			if (face.glyphCount > 0)
+			{
+				UnloadFont(face);
+				face = {};
+			}
+		}
+
+		// Draws text in a face, or in raylib's own while the face is not
+		// loaded.
+		void draw_in_face(
+			const Font& face,
+			int size,
+			Vector2D screenPos,
+			std::string_view text,
+			Color color)
+		{
+			const std::string shown(text);
+			if (face.glyphCount == 0)
+			{
+				DrawText(shown.c_str(), screenPos.x, screenPos.y, size, color);
+				return;
+			}
+
+			DrawTextEx(
+				face,
+				shown.c_str(),
+				Vector2{
+					static_cast<float>(screenPos.x),
+					static_cast<float>(screenPos.y),
+				},
+				static_cast<float>(size),
+				LETTER_GAP,
+				color);
+		}
+
+		// How wide draw_in_face draws the same text, in pixels.
+		int measure_in_face(const Font& face, int size, std::string_view text)
+		{
+			const std::string shown(text);
+			if (face.glyphCount == 0)
+			{
+				return MeasureText(shown.c_str(), size);
+			}
+
+			const Vector2 box = MeasureTextEx(
+				face,
+				shown.c_str(),
+				static_cast<float>(size),
+				LETTER_GAP);
+			return static_cast<int>(box.x);
+		}
 	} // namespace
-
-	constexpr double animInterval = 0.5;
-
-	constexpr std::size_t sheet_idx(TileSheet sheet) noexcept
-	{
-		return static_cast<std::size_t>(sheet);
-	}
 
 	// The sheets use magenta (255,0,255) as the transparency key.
 	// Load a PNG, replace magenta pixels with alpha=0, return as Texture2D.
@@ -305,8 +373,6 @@ namespace CppRL
 		// ToggleFullscreen();  // DISABLED FOR DEBUGGING
 #endif
 
-		init_color_pairs();
-
 		lightMask = LoadRenderTexture(get_screen_width(), get_screen_height());
 		lightMaskLoaded = (lightMask.id > 0);
 
@@ -342,11 +408,8 @@ namespace CppRL
 		}
 		sheetsLoaded = false;
 
-		if (fontLoaded)
-		{
-			UnloadFont(gameFont);
-			fontLoaded = false;
-		}
+		unload_face(textFont);
+		unload_face(titleFont);
 
 		if (lightMaskLoaded)
 		{
@@ -509,15 +572,14 @@ namespace CppRL
 		sheetsLoaded = true;
 	}
 
-	void Renderer::load_font(std::string_view fontPath, int size)
+	void Renderer::load_fonts(
+		std::string_view textFontPath,
+		std::string_view titleFontPath,
+		int size)
 	{
 		fontSize = size;
-		gameFont = LoadFontEx(fontPath.data(), size, nullptr, 256);
-		fontLoaded = (gameFont.glyphCount > 0);
-		if (fontLoaded)
-		{
-			SetTextureFilter(gameFont.texture, TEXTURE_FILTER_POINT);
-		}
+		textFont = load_face(textFontPath, size);
+		titleFont = load_face(titleFontPath, size);
 	}
 
 	void Renderer::add_trauma(float amount)
@@ -1217,32 +1279,7 @@ namespace CppRL
 		std::string_view text,
 		ColorPairId colorPair) const
 	{
-		ColorPair pair = get_color_pair(colorPair);
-		std::string textStr(text);
-
-		if (fontLoaded)
-		{
-			Vector2 pos = {
-				static_cast<float>(screenPos.x),
-				static_cast<float>(screenPos.y),
-			};
-			DrawTextEx(
-				gameFont,
-				textStr.c_str(),
-				pos,
-				static_cast<float>(fontSize),
-				1.0f,
-				pair.foreground);
-		}
-		else
-		{
-			DrawText(
-				textStr.c_str(),
-				screenPos.x,
-				screenPos.y,
-				fontSize,
-				pair.foreground);
-		}
+		draw_text_color(screenPos, text, get_color_pair(colorPair).foreground);
 	}
 
 	void Renderer::draw_text_color(
@@ -1250,31 +1287,20 @@ namespace CppRL
 		std::string_view text,
 		Color color) const
 	{
-		std::string textStr(text);
+		draw_in_face(textFont, fontSize, screenPos, text, color);
+	}
 
-		if (fontLoaded)
-		{
-			Vector2 pos = {
-				static_cast<float>(screenPos.x),
-				static_cast<float>(screenPos.y),
-			};
-			DrawTextEx(
-				gameFont,
-				textStr.c_str(),
-				pos,
-				static_cast<float>(fontSize),
-				1.0f,
-				color);
-		}
-		else
-		{
-			DrawText(
-				textStr.c_str(),
-				screenPos.x,
-				screenPos.y,
-				fontSize,
-				color);
-		}
+	void Renderer::draw_title(
+		Vector2D screenPos,
+		std::string_view title,
+		ColorPairId colorPair) const
+	{
+		draw_in_face(
+			titleFont,
+			fontSize,
+			screenPos,
+			title,
+			get_color_pair(colorPair).foreground);
 	}
 
 	void Renderer::zoom_in()
@@ -1318,7 +1344,7 @@ namespace CppRL
 			screenPos.y,
 			wTiles * tileSize,
 			hTiles * tileSize,
-			FRAME_FILL);
+			UI_PANEL_FILL);
 
 		// Top border
 		draw_tile_screen(screenPos, tileConfig.get("GUI_FRAME_TL"));
@@ -1382,7 +1408,7 @@ namespace CppRL
 			screenPos.y,
 			widthPixels,
 			heightPixels,
-			FRAME_FILL);
+			UI_PANEL_FILL);
 
 		// The far edges are placed against the rectangle rather than on the
 		// tile grid, so the frame closes on a rectangle the tile size does not
@@ -1451,11 +1477,9 @@ namespace CppRL
 			std::clamp(camera.y, 0, std::max(0, map_px_h - viewport_px_h));
 	}
 
-	ColorPair Renderer::get_color_pair(ColorPairId pair) const
+	ColorPair Renderer::get_color_pair(ColorPairId pair)
 	{
-		// Every pair has a slot by construction, so this reads rather than
-		// checks.
-		return colorPairs.at(color_pair_index(pair));
+		return PAIR_COLORS.at(color_pair_index(pair));
 	}
 
 	ScreenMetrics Renderer::metrics() const
@@ -1497,29 +1521,12 @@ namespace CppRL
 
 	int Renderer::measure_text(std::string_view text) const
 	{
-		std::string text_str(text);
-		if (fontLoaded)
-		{
-			Vector2 size = MeasureTextEx(
-				gameFont,
-				text_str.c_str(),
-				static_cast<float>(fontSize),
-				1.0f);
-			return static_cast<int>(size.x);
-		}
-		return MeasureText(text_str.c_str(), fontSize);
+		return measure_in_face(textFont, fontSize, text);
 	}
 
-	void Renderer::init_color_pairs()
+	int Renderer::measure_title(std::string_view title) const
 	{
-		// Slot zero belongs to no pair and is what an unfilled table reads as.
-		colorPairs.fill(ColorPair{ RL_WHITE, RL_BLACK });
-
-		for (std::size_t index = 0; index < ALL_COLOR_PAIR.size(); ++index)
-		{
-			colorPairs.at(color_pair_index(ALL_COLOR_PAIR.at(index))) =
-				PAIR_COLORS.at(index);
-		}
+		return measure_in_face(titleFont, fontSize, title);
 	}
 
 	// end of file: Renderer.cpp

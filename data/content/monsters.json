@@ -1761,7 +1761,7 @@
     "displaceable": true,
     "spellcasting": null,
     "innate_powers": [],
-    "color": "black_green",
+    "color": "green_black",
     "corpse": "dead web weaver",
     "damage": {
       "display": "1d8",

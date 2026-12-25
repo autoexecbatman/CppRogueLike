@@ -42,7 +42,7 @@ namespace CppRL
 		entries.push_back({ "Exit", 0, std::nullopt });
 
 		const int tileSize = ctx.renderer->get_tile_size();
-		int widestText = ctx.renderer->measure_text("TRADE");
+		int widestText = ctx.renderer->measure_title("TRADE");
 		for (const auto& entry : entries)
 		{
 			widestText =

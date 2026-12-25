@@ -56,7 +56,7 @@ namespace CppRL
 			ActorData{
 				tileConfig.get("TILE_WEB"),
 				"spider web",
-				ColorPairId::BLACK_WHITE,
+				ColorPairId::WHITE_BLACK,
 			}),
 		webStrength(strength)
 	{

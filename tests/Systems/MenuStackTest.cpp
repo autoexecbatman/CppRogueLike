@@ -32,6 +32,7 @@
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerRaceState.h"
+#include "src/Renderer.h"
 #include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/MockGameContext.h"
 #include "tests/mocks/TestDice.h"
@@ -190,9 +191,10 @@ namespace CppRL
 				game.init_world();
 				game.palette.load(Paths::TILE_CONFIG);
 				game.prefabLibrary.load(Paths::PREFABS);
-				game.renderer.load_font(
-					Paths::resolve(Paths::FONT).string(),
-					HIDDEN_RENDERER_FONT_SIZE);
+				game.renderer.load_fonts(
+					Paths::resolve(Paths::TEXT_FONT).string(),
+					Paths::resolve(Paths::TITLE_FONT).string(),
+					UI_FONT_SIZE);
 				game.renderer.load_art(
 					Paths::resolve(Paths::ASSETS_DIR).string());
 			}

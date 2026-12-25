@@ -6,10 +6,9 @@
 // together, named as one value. Everything that prints takes one of these rather
 // than a number, so a pair that does not exist cannot be asked for.
 //
-// The identifiers are the pair's index into the renderer's table, which is why they
-// start at one - slot zero is the table's default and belongs to no pair. Nothing
-// outside the renderer needs to know that; the table's own size is derived here so
-// it cannot fall behind the list.
+// The identifiers start at one and follow ALL_COLOR_PAIR's order, which is
+// the order of the renderer's table. color_pair_index turns one into its
+// place there.
 //
 // Usage:
 //
@@ -33,17 +32,14 @@ namespace CppRL
 {
 
 	// A foreground and a background, named as the pair they make. The values
-	// are the renderer table's indices and start at one.
+	// start at one.
 	enum class ColorPairId
 	{
 		WHITE_BLACK = 1,
 		WHITE_RED,
 		WHITE_BLUE,
 		WHITE_GREEN,
-		BLACK_WHITE,
-		BLACK_GREEN,
-		BLACK_YELLOW,
-		BLACK_RED,
+		HIGHLIGHT_COLOR, // The menu row under the cursor, or the open tab
 		RED_BLACK,
 		GREEN_BLACK,
 		YELLOW_BLACK,
@@ -62,15 +58,12 @@ namespace CppRL
 
 	// Every pair, in the order the enum declares them, so a cycle through the
 	// editor's field reaches all of them and adding one is a single edit here.
-	inline constexpr std::array<ColorPairId, 22> ALL_COLOR_PAIR = {
+	inline constexpr std::array<ColorPairId, 19> ALL_COLOR_PAIR = {
 		ColorPairId::WHITE_BLACK,
 		ColorPairId::WHITE_RED,
 		ColorPairId::WHITE_BLUE,
 		ColorPairId::WHITE_GREEN,
-		ColorPairId::BLACK_WHITE,
-		ColorPairId::BLACK_GREEN,
-		ColorPairId::BLACK_YELLOW,
-		ColorPairId::BLACK_RED,
+		ColorPairId::HIGHLIGHT_COLOR,
 		ColorPairId::RED_BLACK,
 		ColorPairId::GREEN_BLACK,
 		ColorPairId::YELLOW_BLACK,
@@ -106,20 +99,16 @@ namespace CppRL
 		}(),
 		"ALL_COLOR_PAIR must list the enum in order, starting at one");
 
-	// Slots the renderer's table needs: one per pair, plus the unused zero the
-	// ids are offset past. Derived rather than written down, which is what let
-	// the old constant sit one ahead of a list nobody checked it against.
-	inline constexpr std::size_t COLOR_PAIR_TABLE_SIZE =
-		ALL_COLOR_PAIR.size() + 1;
-
-	// Where a pair sits in the renderer's table.
+	// Where a pair sits in ALL_COLOR_PAIR, and so in the renderer's table,
+	// which keeps the same order.
 	//
 	// Example:
-	//   color_pair_index(ColorPairId::RED_BLACK);   // -> 9
+	//   color_pair_index(ColorPairId::WHITE_BLACK);   // -> 0
+	//   color_pair_index(ColorPairId::RED_BLACK);     // -> 5
 	[[nodiscard]] inline constexpr std::size_t color_pair_index(
 		ColorPairId pair)
 	{
-		return static_cast<std::size_t>(pair);
+		return static_cast<std::size_t>(pair) - 1;
 	}
 
 	// The next pair in the enum's order, wrapping at the end, for the editor's
@@ -169,21 +158,9 @@ namespace CppRL
 		{
 			return "white_green";
 		}
-		case ColorPairId::BLACK_WHITE:
+		case ColorPairId::HIGHLIGHT_COLOR:
 		{
-			return "black_white";
-		}
-		case ColorPairId::BLACK_GREEN:
-		{
-			return "black_green";
-		}
-		case ColorPairId::BLACK_YELLOW:
-		{
-			return "black_yellow";
-		}
-		case ColorPairId::BLACK_RED:
-		{
-			return "black_red";
+			return "highlight_color";
 		}
 		case ColorPairId::RED_BLACK:
 		{

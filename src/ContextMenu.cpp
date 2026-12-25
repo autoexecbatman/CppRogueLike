@@ -2,6 +2,7 @@
 #include <cassert>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -18,6 +19,11 @@
 namespace CppRL
 {
 
+	namespace
+	{
+		constexpr std::string_view TITLE{ "Action" };
+	} // namespace
+
 	ContextMenu::ContextMenu(
 		std::vector<std::string> options,
 		int anchor_col,
@@ -32,10 +38,8 @@ namespace CppRL
 			"ContextMenu: renderer required before construction");
 		const int tileSize = ctx.renderer->get_tile_size();
 
-		// Measured, not counted. As a character count this was at least 14,
-		// which menu_new reads as 14 tiles - 896 pixels for a menu of one-word
-		// options.
-		int widestText = 0;
+		// The title is often wider than one-word options.
+		int widestText = ctx.renderer->measure_title(TITLE);
 		for (const auto& opt : menuOptions)
 		{
 			widestText = std::max(widestText, ctx.renderer->measure_text(opt));
@@ -66,7 +70,7 @@ namespace CppRL
 	void ContextMenu::draw_content()
 	{
 		menu_draw_box();
-		menu_draw_title("Action", ColorPairId::WHITE_BLACK);
+		menu_draw_title(TITLE, ColorPairId::WHITE_BLACK);
 
 		for (
 			int optionIndex = 0;

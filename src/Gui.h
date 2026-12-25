@@ -11,7 +11,32 @@
 namespace CppRL
 {
 
+	class Renderer;
 	struct GameContext;
+
+	// Where the HUD's three columns stand, in pixels from the left of the
+	// screen: bars, stats, and the log that takes what the two leave.
+	struct HudColumns
+	{
+		int barLeft{ 0 }; // Left edge of both bars, clear of their icons
+		int barWidth{ 0 }; // Bar with its two end plates
+		int firstDivider{ 0 }; // Between the bars and the stats
+		int statLeft{ 0 }; // Where every label starts
+		int statWidth{ 0 }; // From a label's start to its value's end
+		int secondDivider{ 0 }; // Between the stats and the log
+		int logLeft{ 0 }; // Where every message starts
+	};
+
+	// The HUD's columns, each as wide as the widest line it has to hold in the
+	// loaded text face. The screen's width changes none of them.
+	//
+	// Example:
+	//   const HudColumns columns = hud_columns(renderer);
+	//   renderer.draw_text(
+	//       Vector2D{ columns.statLeft, rowY },
+	//       "Level",
+	//       ColorPairId::WHITE_BLACK);
+	[[nodiscard]] HudColumns hud_columns(const Renderer& renderer);
 
 	class Gui
 	{

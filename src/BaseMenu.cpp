@@ -95,7 +95,8 @@ namespace CppRL
 		{
 			int bar_x = (static_cast<int>(menuStartX) + 1) * tileSize;
 			int bar_w = (static_cast<int>(menuWidth) - 2) * tileSize;
-			ColorPair pair = renderer->get_color_pair(ColorPairId::BLACK_WHITE);
+			ColorPair pair =
+				renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
 			DrawRectangle(
 				bar_x,
 				rowTop,
@@ -105,7 +106,7 @@ namespace CppRL
 			renderer->draw_text(
 				Vector2D{ pixelX, glyphY },
 				text,
-				ColorPairId::BLACK_WHITE);
+				ColorPairId::HIGHLIGHT_COLOR);
 		}
 		else
 		{
@@ -155,11 +156,11 @@ namespace CppRL
 		int tileSize = renderer->get_tile_size();
 		int fontOff = (tileSize - renderer->get_font_size()) / 2;
 		int interiorWidth = (static_cast<int>(menuWidth) - 2) * tileSize;
-		int textWidth = renderer->measure_text(title);
+		int titleWidth = renderer->measure_title(title);
 		int pixelX = (static_cast<int>(menuStartX) + 1) * tileSize +
-			(interiorWidth - textWidth) / 2;
+			(interiorWidth - titleWidth) / 2;
 		int pixelY = static_cast<int>(menuStartY) * tileSize + fontOff;
-		renderer->draw_text(Vector2D{ pixelX, pixelY }, title, colorPair);
+		renderer->draw_title(Vector2D{ pixelX, pixelY }, title, colorPair);
 	}
 
 	// A menu that consumes no keys of its own. The polled key and character are

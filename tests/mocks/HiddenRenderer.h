@@ -49,9 +49,9 @@
 // the death; without the first, a missing driver reads as a probe matching the
 // wrong message.
 //
-// The renderer's colour pairs are not filled - only Renderer::init does that, and init
-// opens a full-screen window of its own - so text draws in the empty pair. Nothing a
-// test checks reads a colour.
+// The renderer draws without Renderer::init, which opens a full-screen window
+// of its own. Text comes out in the game's own colours, since those are a table
+// and need no window.
 
 #include <gtest/gtest.h>
 
@@ -97,8 +97,6 @@ namespace CppRL
 	// desktop.
 	inline constexpr int HIDDEN_WINDOW_WIDTH = 1280;
 	inline constexpr int HIDDEN_WINDOW_HEIGHT = 900;
-	// The size main.cpp loads the game font at.
-	inline constexpr int HIDDEN_RENDERER_FONT_SIZE = 30;
 
 	// GLFW's GLFW_API_UNAVAILABLE, as raylib's log prints it when the driver
 	// has no OpenGL.
@@ -201,16 +199,17 @@ namespace CppRL
 				std::_Exit(HIDDEN_RENDERER_WINDOW_NOT_READY);
 			}
 
-			renderer.load_font(
-				Paths::resolve(Paths::FONT).string(),
-				HIDDEN_RENDERER_FONT_SIZE);
+			renderer.load_fonts(
+				Paths::resolve(Paths::TEXT_FONT).string(),
+				Paths::resolve(Paths::TITLE_FONT).string(),
+				UI_FONT_SIZE);
 			renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
 
-			// measure_text falls back to raylib's default font when the game
-			// font did not load, so a measure equal to the default's means the
-			// game font is not in use.
-			if (renderer.measure_text("Hello") ==
-				MeasureText("Hello", HIDDEN_RENDERER_FONT_SIZE))
+			// A face that did not load measures as raylib's default font, so a
+			// measure equal to the default's means the game's is not in use.
+			const int fallback = MeasureText("Hello", UI_FONT_SIZE);
+			if (renderer.measure_text("Hello") == fallback ||
+				renderer.measure_title("Hello") == fallback)
 			{
 				std::_Exit(HIDDEN_RENDERER_FONT_FELL_BACK);
 			}

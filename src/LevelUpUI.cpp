@@ -29,7 +29,7 @@ namespace CppRL
 		{
 			int tileSize = ctx.renderer->get_tile_size();
 
-			ctx.renderer->draw_text(
+			ctx.renderer->draw_title(
 				Vector2D{ tileSize, panel_text_row_y(0, tileSize, row) },
 				"*** LEVEL UP! ***",
 				ColorPairId::YELLOW_BLACK);

@@ -7,8 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include <raylib.h>
-
+#include "Colors.h"
 #include "Creature.h"
 #include "DeathMenu.h"
 #include "GameContext.h"
@@ -32,9 +31,7 @@ namespace CppRL
 		constexpr int PANEL_MARGIN_TILES = 2;
 		constexpr int PANEL_MAX_W_TILES = 16;
 		constexpr int PANEL_MAX_H_TILES = 11;
-		// Text rows are 32 pixels, not a whole 64-pixel tile: the font is 16,
-		// so a tile per line spent three quarters of the panel on nothing and
-		// needed a panel twice the height of the screen to hold a dozen lines.
+		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
 
 		// How many tiles wide and tall the panel gets on this viewport.
@@ -137,42 +134,45 @@ namespace CppRL
 		// Title, centred across the panel rather than on the text column.
 		const std::string_view title = "* YOU HAVE DIED *";
 		const int titleX =
-			startX + (panelWidth - renderer.measure_text(title)) / 2;
-		renderer.draw_text_color(Vector2D{ titleX, textY }, title, RED);
+			startX + (panelWidth - renderer.measure_title(title)) / 2;
+		renderer.draw_title(
+			Vector2D{ titleX, textY },
+			title,
+			ColorPairId::RED_BLACK);
 		textY += TEXT_ROW_PITCH * 2;
 
-		renderer.draw_text_color(
+		renderer.draw_text(
 			Vector2D{ textX, textY },
 			std::format(
 				"{} {} - Level {}",
 				playerRace,
 				playerClass,
 				playerLevel),
-			WHITE);
+			ColorPairId::WHITE_BLACK);
 		textY += TEXT_ROW_PITCH;
 
-		renderer.draw_text_color(
+		renderer.draw_text(
 			Vector2D{ textX, textY },
 			std::format("Dungeon Level : {}", dungeonLevel),
-			YELLOW);
+			ColorPairId::YELLOW_BLACK);
 		textY += TEXT_ROW_PITCH;
 
-		renderer.draw_text_color(
+		renderer.draw_text(
 			Vector2D{ textX, textY },
 			std::format("Monsters Slain: {}", killCount),
-			YELLOW);
+			ColorPairId::YELLOW_BLACK);
 		textY += TEXT_ROW_PITCH;
 
-		renderer.draw_text_color(
+		renderer.draw_text(
 			Vector2D{ textX, textY },
 			std::format("Experience    : {}", playerXp),
-			YELLOW);
+			ColorPairId::YELLOW_BLACK);
 		textY += TEXT_ROW_PITCH * 2;
 
-		renderer.draw_text_color(
+		renderer.draw_text(
 			Vector2D{ textX, textY },
 			"-- Last Messages --",
-			GRAY);
+			ColorPairId::BROWN_BLACK);
 		textY += TEXT_ROW_PITCH;
 
 		// The prompt owns the bottom row, so the log stops before reaching it.
@@ -184,20 +184,20 @@ namespace CppRL
 			{
 				break;
 			}
-			renderer.draw_text_color(
+			renderer.draw_text(
 				Vector2D{ textX, textY },
 				renderer.fit_text_to_width(line, textWidth),
-				LIGHTGRAY);
+				ColorPairId::WHITE_BLACK);
 			textY += TEXT_ROW_PITCH;
 		}
 
 		const std::string_view prompt = "[ ENTER ] Return to main menu";
 		const int promptX =
 			startX + (panelWidth - renderer.measure_text(prompt)) / 2;
-		renderer.draw_text_color(
+		renderer.draw_text(
 			Vector2D{ promptX, promptY },
 			prompt,
-			Color{ 0, 255, 255, 255 });
+			ColorPairId::CYAN_BLACK);
 	}
 
 	void DeathMenu::handle_input(GameContext& ctx)

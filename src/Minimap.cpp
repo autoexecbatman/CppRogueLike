@@ -80,7 +80,7 @@ namespace CppRL
 			originY - BORDER,
 			panelW + 2 * BORDER,
 			panelH + 2 * BORDER,
-			Color{ 20, 12, 28, 255 });
+			UI_PANEL_FILL);
 		DrawRectangleLines(
 			originX - BORDER,
 			originY - BORDER,

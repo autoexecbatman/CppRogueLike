@@ -17,6 +17,7 @@
 #include "Game.h"
 #include "Menu.h"
 #include "Paths.h"
+#include "Renderer.h"
 #include "StartupSteps.h"
 
 namespace CppRL
@@ -110,11 +111,12 @@ int main()
 	{
 		game->renderer.load_art(CppRL::Paths::ASSETS_DIR);
 	};
-	// The font size sets every HUD width. Jersey10 is an outline face, sized for legibility against the
-	// 32 pixel row pitch rather than a bitmap multiple.
-	const auto load_font = [&game]()
+	const auto load_fonts = [&game]()
 	{
-		game->renderer.load_font(CppRL::Paths::FONT, 30);
+		game->renderer.load_fonts(
+			CppRL::Paths::TEXT_FONT,
+			CppRL::Paths::TITLE_FONT,
+			CppRL::UI_FONT_SIZE);
 	};
 	const auto load_palette = [&game]()
 	{
@@ -136,7 +138,7 @@ int main()
 		{ "Initializing world", init_world },
 		{ "Initializing renderer", init_renderer },
 		{ "Loading art", load_tileset },
-		{ "Loading font", load_font },
+		{ "Loading fonts", load_fonts },
 		{ "Loading palette", load_palette },
 		{ "Loading prefabs", load_prefabs },
 	};

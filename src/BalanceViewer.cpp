@@ -61,9 +61,9 @@ namespace CppRL
 
 		std::string title =
 			std::format("BALANCE VIEWER  --  Dungeon Level {}", dungeonLevel);
-		int titleW = ctx.renderer->measure_text(title);
+		int titleW = ctx.renderer->measure_title(title);
 		int titleX = (vcols * tileSize - titleW) / 2;
-		ctx.renderer->draw_text(
+		ctx.renderer->draw_title(
 			Vector2D{ titleX, fontOff },
 			title,
 			ColorPairId::YELLOW_BLACK);

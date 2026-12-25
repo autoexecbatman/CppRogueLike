@@ -3,6 +3,7 @@
 #include <cassert>
 #include <format>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <raylib.h>
@@ -47,6 +48,17 @@ namespace CppRL
 	constexpr int GUI_BAR_HEIGHT = UI_TEXT_ROW_PITCH;
 	// Clear air between a rule and the nearest glyph.
 	constexpr int GUI_TEXT_CLEARANCE = 12;
+	// Between an icon and the bar beside it.
+	constexpr int GUI_ICON_GAP = 8;
+	// Between a bar's end plate and the widest reading it can show.
+	constexpr int GUI_READING_AIR = 4;
+	// Between a stat's label and the widest value beside it.
+	constexpr int GUI_LABEL_GAP = 16;
+
+	// The widest readings the two narrow columns make room for.
+	constexpr std::string_view WIDEST_HEALTH{ "999/999" };
+	constexpr std::string_view WIDEST_PURSE{ "999999 gp" };
+	constexpr std::string_view GOLD_LABEL{ "Gold" };
 
 	// The dark of a trough the fill has not reached.
 	constexpr Color GUI_BAR_CHANNEL{ 20, 20, 30, 255 };
@@ -55,55 +67,8 @@ namespace CppRL
 	// Laid under a reading that has to stay legible over any fill colour.
 	constexpr Color GUI_TEXT_SHADOW{ 0, 0, 0, 200 };
 
-	// The whole HUD strip is painted with this before the frame goes over it.
-	// Every frame sprite is transparent outside the rule it paints - the
-	// divider's cell covers thirty of its sixty-four columns - so nothing in
-	// the art supplies a panel colour and the map would otherwise show through.
-	constexpr Color GUI_PANEL_BACKGROUND{ 20, 12, 28, 255 };
-
 	namespace
 	{
-
-		// ---------------------------------------------------------------------
-		// HUD column layout, as fractions of the screen width:
-		//   Bar panel  : frame's left rule .. divider 1
-		//   Stat panel : divider 1 .. divider 2
-		//   Log panel  : divider 2 .. frame's right rule
-		// ---------------------------------------------------------------------
-		// Both dividers are pixel positions proportional to the screen, not
-		// tile columns. A column-aligned divider can only move in whole tiles,
-		// which is coarser than the difference between a stats panel that fits
-		// its longest line and one that does not. Each of the first two panels
-		// gets what its widest content needs and the log gets the remainder,
-		// because it is the panel that runs out of room first.
-		//
-		// Sized against the font's advance, which is the load size in main.cpp
-		// and nothing in the font file, so a change there is what makes these
-		// fractions wrong. Measure the advance rather than the ink: the ink of
-		// the last glyph stops short of its own advance, and fit_text_to_width
-		// counts the advance.
-		//   bars  - an icon at the left margin, then a bar running to the
-		//           divider with its own reading centred on it, which is the
-		//           part that overruns if it narrows
-		//   stats - one stat a row, its label at the left edge and its value
-		//           flush right
-		// Both panels hold only what the character sheet does not: the sheet
-		// carries the name, race, gold and all six ability scores in more
-		// detail than this ever did.
-		int hud_divider1_x(int panelWidth)
-		{
-			return panelWidth * 15 / 100;
-		}
-
-		// The stat panel is as wide as its longest label-and-value line, which
-		// is Gold carrying a six-figure purse: that line and the clearance
-		// either side of it are what this fraction has to cover, and it is
-		// measured against a render rather than assumed. Every pixel beyond it
-		// belongs to the log, which is the panel that runs out of room first.
-		int hud_divider2_x(int panelWidth)
-		{
-			return panelWidth * 33 / 100;
-		}
 
 		// Left margin inside the first panel, clear of the frame's left rule.
 		int hud_panel_left_margin(int tileSize)
@@ -120,10 +85,18 @@ namespace CppRL
 				GUI_TEXT_CLEARANCE;
 		}
 
-		// Right edge of the text in the panel that ends at this divider.
-		int hud_panel_text_right(int dividerX)
+		// The widest thing either bar can say: a hunger word, or a hero of
+		// three-figure hit points.
+		int widest_bar_reading(const Renderer& renderer)
 		{
-			return dividerX - GUI_TEXT_CLEARANCE;
+			int widest = renderer.measure_text(WIDEST_HEALTH);
+			for (const HungerState state : ALL_HUNGER_STATE)
+			{
+				widest = std::max(
+					widest,
+					renderer.measure_text(hunger_state_name(state)));
+			}
+			return widest;
 		}
 
 		// Right edge of the last panel, which ends at the frame's own rule
@@ -228,9 +201,8 @@ namespace CppRL
 				GUI_BARS_CELL_SIZE);
 		}
 
-		// A bar's reading, centred on it and never left of it. The shadow under
-		// the text is what keeps it legible: the fill behind it is green,
-		// yellow or red by turns, and white on yellow is the pair that fails.
+		// A bar's reading, centred on it and never left of it, over a shadow
+		// that keeps its edge sharp where the fill ends behind a letter.
 		void draw_bar_reading(
 			const GameContext& ctx,
 			Vector2D barPos,
@@ -334,6 +306,28 @@ namespace CppRL
 
 	} // namespace
 
+	HudColumns hud_columns(const Renderer& renderer)
+	{
+		const int tileSize = renderer.get_tile_size();
+		HudColumns columns{};
+
+		columns.barLeft =
+			hud_panel_left_margin(tileSize) + GUI_ICON_SIZE + GUI_ICON_GAP;
+		columns.barWidth = widest_bar_reading(renderer) +
+			2 * (GUI_BAR_PLATE_WIDTH + GUI_READING_AIR);
+		columns.firstDivider =
+			columns.barLeft + columns.barWidth + GUI_TEXT_CLEARANCE;
+
+		columns.statLeft = hud_panel_text_left(columns.firstDivider, tileSize);
+		columns.statWidth = renderer.measure_text(GOLD_LABEL) + GUI_LABEL_GAP +
+			renderer.measure_text(WIDEST_PURSE);
+		columns.secondDivider =
+			columns.statLeft + columns.statWidth + GUI_TEXT_CLEARANCE;
+
+		columns.logLeft = hud_panel_text_left(columns.secondDivider, tileSize);
+		return columns;
+	}
+
 	// -------------------------------------------------------------------------
 
 	void Gui::add_display_message(const std::vector<LogMessage>& message)
@@ -367,8 +361,7 @@ namespace CppRL
 		const int reserveRows = ctx.renderer->get_gui_reserve_rows();
 		const int baseY = hud_base_y(*ctx.renderer);
 		const int panelHeight = ctx.renderer->get_screen_height() - baseY;
-		const int div1 = hud_divider1_x(panelWidth);
-		const int div2 = hud_divider2_x(panelWidth);
+		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		// Anchored to the screen edge, since whole tiles rarely fill the width
 		// exactly.
@@ -376,7 +369,9 @@ namespace CppRL
 
 		// ---- Background
 		// -------------------------------------------------------
-		DrawRectangle(0, baseY, panelWidth, panelHeight, GUI_PANEL_BACKGROUND);
+		// Every frame sprite is clear outside the rule it paints, so without
+		// this the map shows through.
+		DrawRectangle(0, baseY, panelWidth, panelHeight, UI_PANEL_FILL);
 
 		// ---- Top border row (TL + T... + TR)
 		// ----------------------------------
@@ -430,7 +425,9 @@ namespace CppRL
 		const int interiorTop = baseY + gui_frame_top_rule(tileSize);
 		const int interiorBottom =
 			baseY + reserveRows * tileSize - gui_frame_bottom_rule(tileSize);
-		for (const int dividerX : { div1, div2 })
+		for (
+			const int dividerX :
+			{ columns.firstDivider, columns.secondDivider })
 		{
 			ctx.renderer->draw_tile_screen(
 				Vector2D{ dividerX, baseY },
@@ -471,9 +468,8 @@ namespace CppRL
 		assert(ctx.renderer && "Gui::render_hp_bar called without a renderer");
 
 		const int tileSize = ctx.renderer->get_tile_size();
-		const int panelWidth = ctx.renderer->get_screen_width();
 		const int baseY = hud_base_y(*ctx.renderer);
-		const int div1 = hud_divider1_x(panelWidth);
+		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		const int hp = ctx.player()->get_hp();
 		const int maxHp = ctx.player()->get_max_hp();
@@ -496,36 +492,25 @@ namespace CppRL
 			ctx.tileConfig->get("GUI_ICON_HEART"),
 			GUI_ICON_SIZE);
 
-		// Bar fills what is left of the panel, starting clear of the icon.
-		const int barX = hud_panel_left_margin(tileSize) + GUI_ICON_SIZE + 8;
-		const int barW = hud_panel_text_right(div1) - barX;
-
-		const Renderer& renderer = *ctx.renderer;
-		Color filled;
+		Color filled = GUI_BAR_RED;
 		if (ratio > 0.5f)
 		{
-			filled =
-				renderer.get_color_pair(ColorPairId::GREEN_BLACK).foreground;
+			filled = GUI_BAR_GREEN;
 		}
 		else if (ratio > 0.25f)
 		{
-			filled =
-				renderer.get_color_pair(ColorPairId::YELLOW_BLACK).foreground;
-		}
-		else
-		{
-			filled = renderer.get_color_pair(ColorPairId::RED_BLACK).foreground;
+			filled = GUI_BAR_AMBER;
 		}
 
-		const Vector2D barPos{ barX, rowY };
-		draw_hud_bar(ctx, barPos, barW, ratio, filled);
+		const Vector2D barPos{ columns.barLeft, rowY };
+		draw_hud_bar(ctx, barPos, columns.barWidth, ratio, filled);
 
 		// No "HP" prefix: the heart icon already says it, and at three digits a
 		// prefix overruns the divider.
 		draw_bar_reading(
 			ctx,
 			barPos,
-			barW,
+			columns.barWidth,
 			std::format("{}/{}", hp, maxHp),
 			ColorPairId::WHITE_BLACK);
 	}
@@ -543,9 +528,8 @@ namespace CppRL
 			"Gui::render_hunger_status called without a renderer");
 
 		const int tileSize = ctx.renderer->get_tile_size();
-		const int panelWidth = ctx.renderer->get_screen_width();
 		const int baseY = hud_base_y(*ctx.renderer);
-		const int div1 = hud_divider1_x(panelWidth);
+		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		if (ctx.hungerSystem->get_hunger_max() <= 0)
 		{
@@ -569,16 +553,15 @@ namespace CppRL
 			ctx.tileConfig->get("GUI_ICON_FOOD"),
 			GUI_ICON_SIZE);
 
-		// Bar fills what is left of the panel, starting clear of the icon.
-		const int barX = hud_panel_left_margin(tileSize) + GUI_ICON_SIZE + 8;
-		const int barW = hud_panel_text_right(div1) - barX;
+		const Vector2D barPos{ columns.barLeft, rowY };
+		draw_hud_bar(ctx, barPos, columns.barWidth, ratio, GUI_BAR_AMBER);
 
-		const Color filled =
-			ctx.renderer->get_color_pair(ColorPairId::YELLOW_BLACK).foreground;
-		const Vector2D barPos{ barX, rowY };
-		draw_hud_bar(ctx, barPos, barW, ratio, filled);
-
-		draw_bar_reading(ctx, barPos, barW, hungerText, hungerColor);
+		draw_bar_reading(
+			ctx,
+			barPos,
+			columns.barWidth,
+			hungerText,
+			hungerColor);
 	}
 
 	// -------------------------------------------------------------------------
@@ -590,12 +573,8 @@ namespace CppRL
 			ctx.renderer && "Gui::gui_print_stats called without a renderer");
 
 		const int tileSize = ctx.renderer->get_tile_size();
-		const int panelWidth = ctx.renderer->get_screen_width();
 		const int baseY = hud_base_y(*ctx.renderer);
-		const int statsX =
-			hud_panel_text_left(hud_divider1_x(panelWidth), tileSize);
-		const int statsWidth =
-			hud_panel_text_right(hud_divider2_x(panelWidth)) - statsX;
+		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		if (ctx.player()->actorData.name.empty())
 		{
@@ -614,12 +593,15 @@ namespace CppRL
 		{
 			const int pixelY = hud_text_row_y(baseY, tileSize, row);
 			ctx.renderer->draw_text(
-				Vector2D{ statsX, pixelY },
+				Vector2D{ columns.statLeft, pixelY },
 				label,
 				ColorPairId::WHITE_BLACK);
 			const int valueWidth = ctx.renderer->measure_text(value);
 			ctx.renderer->draw_text(
-				Vector2D{ statsX + statsWidth - valueWidth, pixelY },
+				Vector2D{
+					columns.statLeft + columns.statWidth - valueWidth,
+					pixelY,
+				},
 				value,
 				ColorPairId::WHITE_BLACK);
 		};
@@ -627,16 +609,16 @@ namespace CppRL
 		// Rows 1 and 2: who this is. Both run the full width and carry no
 		// value.
 		ctx.renderer->draw_text(
-			Vector2D{ statsX, hud_text_row_y(baseY, tileSize, 0) },
+			Vector2D{ columns.statLeft, hud_text_row_y(baseY, tileSize, 0) },
 			ctx.renderer->fit_text_to_width(
 				ctx.player()->actorData.name,
-				statsWidth),
+				columns.statWidth),
 			ColorPairId::YELLOW_BLACK);
 		ctx.renderer->draw_text(
-			Vector2D{ statsX, hud_text_row_y(baseY, tileSize, 1) },
+			Vector2D{ columns.statLeft, hud_text_row_y(baseY, tileSize, 1) },
 			ctx.renderer->fit_text_to_width(
 				ctx.player_concrete().get_class_display_name(),
-				statsWidth),
+				columns.statWidth),
 			ColorPairId::YELLOW_BLACK);
 
 		// Rows 3 and 4: the attack numbers. THAC0 is what a d20 must meet to
@@ -660,7 +642,7 @@ namespace CppRL
 				ctx.player_concrete().get_equipped_weapon_damage_roll() });
 		draw_stat(
 			7,
-			"Gold",
+			GOLD_LABEL,
 			std::format("{} gp", ctx.player_concrete().get_gold()));
 	}
 
@@ -674,8 +656,7 @@ namespace CppRL
 		const int tileSize = ctx.renderer->get_tile_size();
 		const int panelWidth = ctx.renderer->get_screen_width();
 		const int baseY = hud_base_y(*ctx.renderer);
-		const int logX =
-			hud_panel_text_left(hud_divider2_x(panelWidth), tileSize);
+		const int logX = hud_columns(*ctx.renderer).logLeft;
 
 		const int messagesToShow = std::min(
 			LOG_MAX_MESSAGES,

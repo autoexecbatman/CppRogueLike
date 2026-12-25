@@ -29,6 +29,11 @@ namespace CppRL
 	// pitch measured in tiles puts most of a row on nothing at one zoom and
 	// overlaps at the next. Pixels between the tops of two rows of UI text
 	inline constexpr int UI_TEXT_ROW_PITCH = 32;
+	// The size the text and the title face are both loaded at. Every width
+	// the interface measures follows from it.
+	inline constexpr int UI_FONT_SIZE = 33;
+	// What every panel is filled with before its frame and text go over it.
+	inline constexpr Color UI_PANEL_FILL{ 30, 23, 21, 255 };
 	// Gap below the frame's rule before the first row
 	inline constexpr int GUI_TEXT_TOP_INSET = 2;
 	inline constexpr int GUI_TEXT_ROWS = 8; // Text rows the HUD lays out
@@ -45,6 +50,12 @@ namespace CppRL
 	// BarSheetGeometryTest reads it back off the sheet, so art that changes the
 	// plate fails rather than hiding a sliver of fill.
 	inline constexpr int GUI_BAR_PLATE_WIDTH = 13;
+
+	// What a bar is filled with. Its art darkens each of these, and the
+	// bar's reading is written on top.
+	inline constexpr Color GUI_BAR_GREEN{ 82, 128, 56, 255 };
+	inline constexpr Color GUI_BAR_AMBER{ 158, 104, 38, 255 };
+	inline constexpr Color GUI_BAR_RED{ 176, 58, 44, 255 };
 
 	// A frame edge paints a rule across part of its tile and leaves the rest
 	// transparent, so a panel's interior begins where the rule ends and not
@@ -202,7 +213,7 @@ namespace CppRL
 	//
 	// Example:
 	//
-	//   gui_reserve_rows(64, 30);   // -> 5, the size the game ships at
+	//   gui_reserve_rows(64, 33);   // -> 5, the size the game ships at
 	//   gui_reserve_rows(16, 16);   // -> 16
 	//   gui_reserve_rows(96, 16);   // -> 4
 	[[nodiscard]] inline constexpr int gui_reserve_rows(
@@ -294,8 +305,8 @@ namespace CppRL
 			sheets{};
 		bool sheetsLoaded{ false };
 
-		Font gameFont{};
-		bool fontLoaded{ false };
+		Font textFont{};
+		Font titleFont{};
 		int fontSize{ 0 };
 
 		int currentAnimFrame{ 0 };
@@ -305,9 +316,6 @@ namespace CppRL
 		// both.
 		bool frameOpen{ false };
 
-		std::array<ColorPair, COLOR_PAIR_TABLE_SIZE> colorPairs{};
-
-		void init_color_pairs();
 		void load_sheet(
 			TileSheet id,
 			std::string_view name,
@@ -333,7 +341,19 @@ namespace CppRL
 		void shutdown();
 
 		void load_art(std::string_view basePath);
-		void load_font(std::string_view fontPath, int size);
+		// Loads the face text is drawn in and the face titles are drawn in,
+		// both at one size.
+		//
+		// Example:
+		//   renderer.load_fonts(
+		//       Paths::TEXT_FONT,
+		//       Paths::TITLE_FONT,
+		//       UI_FONT_SIZE);
+		//   renderer.get_font_size();   // -> UI_FONT_SIZE
+		void load_fonts(
+			std::string_view textFontPath,
+			std::string_view titleFontPath,
+			int size);
 
 		// Opens the one frame of a game tick: everything drawn until end_frame
 		// lands on it. Game::tick owns the pair, so a menu or a view only
@@ -432,6 +452,19 @@ namespace CppRL
 			Vector2D screenPos,
 			std::string_view text,
 			Color color) const;
+		// Draws a panel's title, in the title face. Its width is
+		// measure_title's; measure_text answers for the other face.
+		//
+		// Example:
+		//   const int width = renderer.measure_title("INVENTORY");
+		//   renderer.draw_title(
+		//       Vector2D{ (screenWidth - width) / 2, 16 },
+		//       "INVENTORY",
+		//       ColorPairId::YELLOW_BLACK);
+		void draw_title(
+			Vector2D screenPos,
+			std::string_view title,
+			ColorPairId colorPair) const;
 
 		// Draw a tiled frame with dark background fill.
 		// screenPos = top-left in pixels; wTiles/hTiles = dimensions in tiles.
@@ -470,9 +503,16 @@ namespace CppRL
 		void add_light_quad(int screenX, int screenY, Color tileColor);
 		void apply_light_mask();
 
-		[[nodiscard]] ColorPair get_color_pair(ColorPairId pair) const;
+		// The two colours of a pair, read from the one table that holds them.
+		//
+		// Example:
+		//   Renderer::get_color_pair(ColorPairId::WHITE_BLACK).foreground;
+		//   // -> the ivory most text is drawn in
+		[[nodiscard]] static ColorPair get_color_pair(ColorPairId pair);
 		[[nodiscard]] ScreenMetrics metrics() const;
 		[[nodiscard]] int measure_text(std::string_view text) const;
+		// How wide draw_title draws a title, in pixels.
+		[[nodiscard]] int measure_title(std::string_view title) const;
 		// The longest prefix of text that fits in maxWidth pixels, cut at a
 		// space when there is one so a word is not split across a boundary.
 		// Text that already fits comes back unchanged, trailing space included,
@@ -488,13 +528,12 @@ namespace CppRL
 		//   fit_text_to_width(
 		//       "mail, long sword, shield, long bow, fireball scroll.",
 		//       300);
-		//   // -> "mail, long sword, shield, long"
+		//   // -> "mail, long sword,"
 		//   // cut at a space, never mid-word
 		//
-		// How many characters that is depends on the font loaded in main.cpp,
-		// so the cut above is illustrative rather than measured. The log panel
-		// wraps rather than truncating - see draw_log_part in Gui.cpp - so a
-		// long message there runs onto the next row instead of losing its tail.
+		// The log panel wraps rather than truncating - see draw_log_part in
+		// Gui.cpp - so a long message there runs onto the next row instead of
+		// losing its tail.
 		//
 		// The cut lands on a space, so a caller that needs the tail of a string
 		// rather than its head - an input field showing what was just typed -

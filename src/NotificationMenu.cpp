@@ -40,7 +40,7 @@ namespace CppRL
 
 		// Sized from measured text, never from a character count used as a tile
 		// count.
-		int widestText = ctx.renderer->measure_text(this->title);
+		int widestText = ctx.renderer->measure_title(this->title);
 		for (const auto& line : this->lines)
 		{
 			widestText = std::max(widestText, ctx.renderer->measure_text(line));

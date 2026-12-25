@@ -1,7 +1,9 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -28,6 +30,21 @@ namespace CppRL
 		STARVING,
 		DYING // A line and 1 damage every turn
 	};
+
+	// Every state, for whoever has to make room for any of their names.
+	inline constexpr std::array<HungerState, 5> ALL_HUNGER_STATE = {
+		HungerState::WELL_FED,
+		HungerState::SATIATED,
+		HungerState::HUNGRY,
+		HungerState::STARVING,
+		HungerState::DYING,
+	};
+
+	// What the player reads for a state.
+	//
+	// Example:
+	//   hunger_state_name(HungerState::WELL_FED);   // -> "Well Fed"
+	[[nodiscard]] std::string_view hunger_state_name(HungerState state);
 
 	class HungerSystem
 	{

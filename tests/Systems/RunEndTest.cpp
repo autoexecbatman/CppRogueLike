@@ -38,6 +38,7 @@
 #include "src/Paths.h"
 #include "src/Player.h"
 #include "src/PlayerRaceState.h"
+#include "src/Renderer.h"
 #include "src/SafeFile.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
@@ -145,9 +146,10 @@ namespace CppRL
 		void load_the_games_renderer(Game& game)
 		{
 			game.tileConfig.load(Paths::TILE_CONFIG);
-			game.renderer.load_font(
-				Paths::resolve(Paths::FONT).string(),
-				HIDDEN_RENDERER_FONT_SIZE);
+			game.renderer.load_fonts(
+				Paths::resolve(Paths::TEXT_FONT).string(),
+				Paths::resolve(Paths::TITLE_FONT).string(),
+				UI_FONT_SIZE);
 			game.renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
 		}
 

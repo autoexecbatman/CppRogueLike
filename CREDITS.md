@@ -26,9 +26,16 @@ All rights reserved. See the README for what that means.
   Copyright (c) DragonDePlatino, DawnBringer
   https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181
 
-## Font
+## Fonts
 
-- **Jersey 10** - SIL Open Font License 1.1
-  Copyright 2023 The Soft Type Project Authors
-  https://github.com/scfried/soft-type-jersey
-  The license text is in assets/GUI/Jersey10-OFL.txt.
+Both files are one weight cut from the family's variable font with fontTools'
+`varLib.instancer`; the letters are unchanged.
+
+- **Crimson Pro**, weight 500 - SIL Open Font License 1.1
+  Copyright 2018 The Crimson Pro Project Authors
+  https://github.com/Fonthausen/CrimsonPro
+  The license text is in assets/GUI/CrimsonPro-OFL.txt.
+- **Cinzel**, weight 700 - SIL Open Font License 1.1
+  Copyright 2020 The Cinzel Project Authors
+  https://github.com/NDISCOVER/Cinzel
+  The license text is in assets/GUI/Cinzel-OFL.txt.

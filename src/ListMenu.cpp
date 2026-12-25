@@ -38,7 +38,7 @@ namespace CppRL
 		// Sized from what the text measures, never from how many characters it
 		// has. A character count handed to menu_new is read as a count of
 		// 64-pixel tiles.
-		int widestText = ctx.renderer->measure_text(this->title);
+		int widestText = ctx.renderer->measure_title(this->title);
 		for (const auto& entry : this->entries)
 		{
 			widestText =

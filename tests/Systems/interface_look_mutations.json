@@ -1,0 +1,119 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=InterfaceFontTest.*:HudColumnsTest.*:ColorPairTest.*:HudReserveGeometryTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Renderer.h",
+      "original": "UI_FONT_SIZE = 33;",
+      "mutated": "UI_FONT_SIZE = 31;",
+      "catches": "letters a pixel shorter than the interface asks for"
+    },
+    {
+      "file": "src/Renderer.h",
+      "original": "UI_FONT_SIZE = 33;",
+      "mutated": "UI_FONT_SIZE = 35;",
+      "catches": "letters so tall that the HUD takes a sixth row of the map"
+    },
+    {
+      "file": "src/Paths.h",
+      "original": "\"assets/GUI/Cinzel-Bold.ttf\"",
+      "mutated": "\"assets/GUI/CrimsonPro-Medium.ttf\"",
+      "catches": "titles in the face of the text"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "\t\tdraw_in_face(\n\t\t\ttitleFont,",
+      "mutated": "\t\tdraw_in_face(\n\t\t\ttextFont,",
+      "catches": "a title measured in one face and drawn in the other"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "return measure_in_face(titleFont, fontSize, title);",
+      "mutated": "return measure_in_face(textFont, fontSize, title);",
+      "catches": "a title drawn in one face and measured in the other"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "renderer->draw_title(Vector2D{ pixelX, pixelY }, title, colorPair);",
+      "mutated": "renderer->draw_text(Vector2D{ pixelX, pixelY }, title, colorPair);",
+      "catches": "a menu writing its title in the face of its text"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "int titleWidth = renderer->measure_title(title);",
+      "mutated": "int titleWidth = renderer->measure_text(title);",
+      "catches": "a menu's title centred by the width of another face"
+    },
+    {
+      "file": "src/NotificationMenu.cpp",
+      "original": "ctx.renderer->measure_title(this->title)",
+      "mutated": "ctx.renderer->measure_text(this->title)",
+      "catches": "a notice too narrow for its own title"
+    },
+    {
+      "file": "src/ListMenu.cpp",
+      "original": "ctx.renderer->measure_title(this->title)",
+      "mutated": "ctx.renderer->measure_text(this->title)",
+      "catches": "a list too narrow for its own title"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "TEXT_GREY{ 150, 136, 118, 255 };",
+      "mutated": "TEXT_GREY{ 110, 98, 84, 255 };",
+      "catches": "labels too dark to read on the panel"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "HIGHLIGHT_BAR{ 104, 67, 32, 255 };",
+      "mutated": "HIGHLIGHT_BAR{ 40, 31, 28, 255 };",
+      "catches": "a highlighted row that looks like every other row"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "{ TEXT_IVORY, HIGHLIGHT_BAR }, // HIGHLIGHT_COLOR",
+      "mutated": "{ TEXT_GOLD, TEXT_GREY }, // HIGHLIGHT_COLOR",
+      "catches": "highlighted text that sinks into its bar"
+    },
+    {
+      "file": "src/Gui.cpp",
+      "original": "renderer.measure_text(hunger_state_name(state)));",
+      "mutated": "renderer.measure_text(WIDEST_HEALTH));",
+      "catches": "a bar with no room for the longest hunger word"
+    },
+    {
+      "file": "src/Gui.cpp",
+      "original": "constexpr int GUI_LABEL_GAP = 16;",
+      "mutated": "constexpr int GUI_LABEL_GAP = 0;",
+      "catches": "a full purse running into its label"
+    },
+    {
+      "file": "src/Gui.cpp",
+      "original": "columns.barLeft + columns.barWidth + GUI_TEXT_CLEARANCE;",
+      "mutated": "columns.barLeft + columns.barWidth;",
+      "catches": "the bars touching the rule beside them"
+    },
+    {
+      "file": "src/Renderer.h",
+      "original": "GUI_BAR_AMBER{ 158, 104, 38, 255 };",
+      "mutated": "GUI_BAR_AMBER{ 224, 180, 96, 255 };",
+      "catches": "a bar as light as the reading written on it"
+    },
+    {
+      "file": "src/ContextMenu.cpp",
+      "original": "int widestText = ctx.renderer->measure_title(TITLE);",
+      "mutated": "int widestText = 0;",
+      "catches": "a right-click menu too narrow for its own title"
+    }
+  ]
+}
