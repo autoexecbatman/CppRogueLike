@@ -31,9 +31,8 @@ namespace CppRL
 
 	namespace
 	{
-		// The seven dice Method VI rolled, in the order they came up. Fixed
-		// rather than rolled, so every line below is a statement about the
-		// format and not about luck.
+		// The pool's seven dice, in the order they came up. Fixed rather than
+		// rolled, so every line below is a statement about the format.
 		const std::vector<int> ROLLED_POOL{ 4, 4, 2, 1, 6, 3, 5 };
 
 		// A halfling has -1 Strength, +1 Dexterity, and nothing else. It is the

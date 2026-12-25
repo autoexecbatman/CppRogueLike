@@ -41,7 +41,7 @@
       "file": "src/TurnSchedule.h",
       "original": "inline constexpr int TIME_UNITS_PER_ROUND = 120;",
       "mutated": "inline constexpr int TIME_UNITS_PER_ROUND = 100;",
-      "catches": "a round of 100, where Table 58's three-halves rate floors to a cost of 66 and pays four attacks in two rounds instead of three"
+      "catches": "a round of 100, where the three-halves rate floors to a cost of 66 and pays four attacks in two rounds instead of three"
     },
     {
       "file": "src/TurnSchedule.h",
@@ -83,7 +83,7 @@
       "file": "src/TurnSchedule.h",
       "original": "\treturn currentTime + durationRounds * TIME_UNITS_PER_ROUND;",
       "mutated": "\treturn currentTime + durationRounds;",
-      "catches": "a duration printed in rounds read as time units, so three rounds last three hundredths of one"
+      "catches": "a duration in rounds read as time units, so three rounds last a fortieth of one"
     },
     {
       "file": "src/TurnSchedule.h",

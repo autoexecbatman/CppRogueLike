@@ -23,7 +23,7 @@
       "file": "src/AttackRate.h",
       "original": "\t\t\tconst int cost = static_cast<int>(\n\t\t\t\tstatic_cast<float>(TIME_UNITS_PER_ROUND) / attacksPerRound);",
       "mutated": "\t\t\tconst int cost =TIME_UNITS_PER_ROUND;",
-      "catches": "every rate costing a whole round, so Table 58 buys nothing at any level"
+      "catches": "every rate costing a whole round, so a faster rate buys nothing at any level"
     },
     {
       "file": "src/AttackRate.h",

@@ -2,10 +2,10 @@
 // The helm of teleportation teleports its wearer once a day; the ring of invisibility
 // casts at will.
 //
-// What it is for. The DMG gives the helm "once per day" (PDF page 970) and the ring "at
-// will" (PDF page 908). The driver's reading, 2026-10-21: a day is twenty-four hours of
-// game time from the last use. So a helm used once is offered again no sooner than a day
-// later, and the ring is offered however often it has been used.
+// What it is for. A day is twenty-four hours of game time from the last use
+// (the driver's reading, 2026-10-21). So a helm used once is offered again no
+// sooner than a day later, and the ring is offered however often it has been
+// used.
 //
 // The cast-menu cases run in a child process with tests/mocks/HiddenRenderer.h, and skip
 // with the reason where there is no OpenGL driver.
@@ -52,9 +52,9 @@ namespace CppRL
 	namespace
 	{
 
-		// A day in the clock's units, from the book rather than from the code's
-		// constants: 24 hours of 60 one-minute rounds (PHB page 184), each
-		// round 120 time units.
+		// A day in the clock's units, written out rather than taken from the
+		// code's constants: 24 hours of 60 one-minute rounds, each round 120
+		// time units.
 		constexpr int DAY_IN_TIME_UNITS = 172800;
 		// A moment well into a game, so a use at time zero cannot pass for no
 		// use at all.

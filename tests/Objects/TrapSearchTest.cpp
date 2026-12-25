@@ -1,12 +1,12 @@
 // file: TrapSearchTest.cpp
 // Searching for traps, the `f` key: the only way a hidden trap is found.
 //
-// Two characters can search, each for its own kind of trap. A thief's Find/Remove Traps
-// finds the small ones, dart and arrow, on d100 under the skill (PHB page 87: "Only
-// small traps can be found in this way", taking 1d10 rounds). A dwarf finds a pit, a
-// stonework trap, on 1-3 on 1d6 (PHB page 44). Each trap is searched once per
-// experience level. The reach, the eight adjacent tiles, and the dwarf's 1 round are
-// this game's stated deviations; Trap.h gives the reasons.
+// Two characters can search, each for its own kind of trap. A thief's
+// Find/Remove Traps finds the small ones, dart and arrow, on a d100 roll within
+// the skill, and the look takes 1d10 rounds. A dwarf finds a pit, a stonework
+// trap, on 1 to 3 on 1d6, and the look of a dwarf who is no thief takes 1
+// round. Each trap is searched once per experience level, and a search reaches
+// the eight adjacent tiles.
 //
 // Every roll is scripted in the order the search asks for it: each trap's roll, then
 // the time. A test that expects a trap to be passed over queues a certain find ahead
@@ -54,9 +54,8 @@ namespace CppRL
 		void SetUp() override
 		{
 			ctx = mock.to_game_context();
-			// Dexterity 13 is the middle of Table 28's flat row, so a rogue's
-			// percentage is the base score, the race and the points, with
-			// nothing else folded in.
+			// Dexterity 13 adds nothing, so a rogue's percentage is the base
+			// score, the race and the points alone.
 			searcher.set_dexterity(13);
 			searcher.set_creature_level(1);
 			become(CreatureClass::FIGHTER, PlayerRaceState::HUMAN);
@@ -121,7 +120,7 @@ namespace CppRL
 	};
 
 	// A roll at the thief's own percentage finds the dart trap and shows it,
-	// and the look takes the book's 1d10 rounds.
+	// and the look takes 1d10 rounds.
 	TEST_F(TrapSearchTest, AThiefFindsAnAdjacentDartTrapAtItsOwnPercentage)
 	{
 		ASSERT_NO_FATAL_FAILURE(become_thief());
@@ -163,8 +162,8 @@ namespace CppRL
 			<< all_message_text();
 	}
 
-	// "Only small traps can be found in this way": a pit is not the thief's to
-	// find.
+	// A thief finds only the small traps, dart and arrow: a pit is not the
+	// thief's to find.
 	TEST_F(TrapSearchTest, AThiefCannotFindAPit)
 	{
 		ASSERT_NO_FATAL_FAILURE(become_thief());

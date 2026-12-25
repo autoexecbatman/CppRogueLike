@@ -1,8 +1,8 @@
 // file: ProtectionFromEvilTest.cpp
-// Verifies the AD&D 2e Protection From Evil to-hit penalty (PHB page 277): evil
-// attackers suffer -2 against a warded creature, and non-evil attackers do not.
-// The penalty is keyed to the attacker's alignment, which is the whole point of
-// the spell, so both halves are asserted.
+// Protection From Evil puts an evil attacker at -2 to hit a warded creature and
+// leaves every other attacker alone. The penalty is keyed to the attacker's
+// alignment, which is the whole point of the spell, so both halves are
+// asserted.
 
 #include <gtest/gtest.h>
 
@@ -55,7 +55,7 @@ namespace CppRL
 		EXPECT_EQ(buffs.calculate_ward_penalty(attacker, target), 0);
 	}
 
-	// The book's number, applied to an evil attacker.
+	// An evil attacker is at -2 to hit.
 	TEST_F(ProtectionFromEvilTest, EvilAttackerSuffersTwoPointPenalty)
 	{
 		ward_target(6);

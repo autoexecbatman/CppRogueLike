@@ -1,8 +1,8 @@
 // file: ItemAppearanceTest.cpp
 // An item whose type is unidentified is called by its appearance, the name its
-// record gives for how it looks, and by its true name once identified. The DMG
-// says a helm of brilliance "appears to be nothing more than an ordinary piece
-// of armor for head protection"; a mundane item's appearance is its own name.
+// record gives for how it looks, and by its true name once identified. A helm
+// of brilliance looks like any other helm; a mundane item's appearance is its
+// own name.
 //
 // Run it:
 //

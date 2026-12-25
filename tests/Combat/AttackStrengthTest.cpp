@@ -1,13 +1,12 @@
 // file: AttackStrengthTest.cpp
-// Strength on an attack, by what makes it (Player's Handbook, PDF page 181): always on
-// a swing; on an ordinary bow only its penalty; never on a crossbow, "a machine, not the
-// player character"; never on a sling, which the rule does not name (the owner's
-// reading, 2026-09-19). A bow specially made for a Strength gives that Strength's row and
-// needs it to be drawn: the composite bow, made for 18, is the first Baldur's Gate's -
-// +1 to hit, +2 damage, "Requires: 18 Strength" - the owner's exception.
+// Strength on an attack, by what makes it. A swing, a hurled weapon and a
+// natural missile take the whole row; an ordinary bow takes only a penalty; a
+// crossbow and a sling take nothing (the sling is the owner's reading,
+// 2026-09-19). A bow made for a Strength gives that Strength's row and needs it
+// to be drawn: the composite bow, made for 18, gives +1 to hit and +2 damage,
+// as in the first Baldur's Gate, the owner's exception.
 //
-// Expected values are Table 1's rows (PDF pages 30-31): Strength 3 is -3 to hit and -1
-// damage; 18 is +1 and +2; 18/00 is +3 and +6.
+// Strength 3 is -3 to hit and -1 damage; 18 is +1 and +2; 18/00 is +3 and +6.
 //
 // Run it:
 //
@@ -151,7 +150,7 @@ namespace CppRL
 			int damage{ 0 };
 		};
 
-		constexpr std::array<Case, 11> FROM_PAGE_181{ {
+		constexpr std::array<Case, 11> EACH_SOURCE{ {
 			{ "a swing, 18/00", 18, 100, AttackKind::MELEE, "", 3, 6 },
 			{ "a swing, 3", 3, 0, AttackKind::MELEE, "", -3, -1 },
 			{
@@ -229,7 +228,7 @@ namespace CppRL
 			},
 		} };
 
-		for (const Case& expected : FROM_PAGE_181)
+		for (const Case& expected : EACH_SOURCE)
 		{
 			Creature attacker{
 				Vector2D{ 0, 0 },
@@ -252,11 +251,10 @@ namespace CppRL
 		}
 	}
 
-	// Gauntlets of ogre power "add a +3 bonus to attack rolls and a +6 bonus to
-	// damage" to a blow struck or hurled (DMG, PDF page 964), and a girdle of
-	// giant strength keeps them beside its own row (page 966). A hill giant's
-	// 19 is +3 and +7, so the two are +6 and +13. A bow takes neither, as it
-	// takes no strong arm's bonus.
+	// Ogre gauntlets add +3 to hit and +6 damage to a blow struck or hurled,
+	// and beside a girdle of giant strength they still do. A hill giant's 19 is
+	// +3 and +7, so the two are +6 and +13. A bow takes neither, as it takes no
+	// strong arm's bonus.
 	TEST_F(AttackStrengthTest, OgreGauntletsBesideAGirdleAddTheirOwnRow)
 	{
 		wear_girdle_and_gauntlets();
@@ -271,7 +269,7 @@ namespace CppRL
 			int damage{ 0 };
 		};
 
-		const std::array<Case, 3> FROM_PAGES_964_AND_966{ {
+		const std::array<Case, 3> GIRDLE_AND_GAUNTLETS{ {
 			{ "a swing", AttackKind::MELEE, nullptr, 6, 13 },
 			{
 				"a hurled or natural missile",
@@ -283,7 +281,7 @@ namespace CppRL
 			{ "a bow", AttackKind::RANGED, longBow.get(), 0, 0 },
 		} };
 
-		for (const Case& expected : FROM_PAGES_964_AND_966)
+		for (const Case& expected : GIRDLE_AND_GAUNTLETS)
 		{
 			const AttackStrength::Adjustment adjustment =
 				AttackStrength::adjustment(
@@ -407,8 +405,7 @@ namespace CppRL
 			DIE_ROLLED + 2);
 	}
 
-	// "Requires: 18 Strength": a 17 cannot draw it, and says so; it stays in
-	// the pack.
+	// A 17 cannot draw a bow made for 18 and is told so; it stays in the pack.
 	TEST_F(AttackStrengthTest, AnArmBelowTheRatingCannotDrawIt)
 	{
 		player->set_strength(17);
@@ -448,10 +445,10 @@ namespace CppRL
 			ctx));
 	}
 
-	// "Strength 18 to use it" - the owner's ruling for the composite bow, and
-	// to use is not only to pick up. An arm that met the rating when it
-	// equipped the bow and has since lost the Strength - a girdle of giant
-	// strength taken off - draws nothing.
+	// The bow asks for its Strength at every shot, the owner's ruling for the
+	// composite bow. An arm that met the rating when it equipped the bow and
+	// has since lost the Strength - a girdle of giant strength taken off -
+	// draws nothing.
 	TEST_F(AttackStrengthTest, AnArmThatLosesItsStrengthCannotDrawTheBowItHolds)
 	{
 		player->set_strength(12);

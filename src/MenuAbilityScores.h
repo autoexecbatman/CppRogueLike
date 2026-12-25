@@ -73,8 +73,8 @@ namespace CppRL
 	[[nodiscard]] std::string allocation_status_line(
 		const AbilityAllocation& allocation);
 
-	// Which die of the pool a typed character names, counting from '1'. Method
-	// VI rolls METHOD_SIX_DICE of them, so a digit past the last and anything
+	// Which die of the pool a typed character names, counting from '1'. The
+	// pool holds METHOD_SIX_DICE of them, so a digit past the last and anything
 	// that is not one of those digits name none - including the zero the input
 	// system gives for no key.
 	//

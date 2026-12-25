@@ -83,7 +83,7 @@
       "file": "src/Trap.cpp",
       "original": "\treturn dice.d10();",
       "mutated": "\treturn 1;",
-      "catches": "a disarm attempt taking one round instead of the book's 1d10"
+      "catches": "a disarm attempt taking one round instead of 1d10"
     },
     {
       "file": "src/Trap.cpp",

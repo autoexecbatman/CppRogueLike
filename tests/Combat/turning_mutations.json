@@ -29,13 +29,13 @@
       "file": "src/TurningTable.h",
       "original": "\t/*  5 HD */ { 20, 19, 16, 13, 10, 7, 4, -2, -2, -3, -3, -3 },\n",
       "mutated": "\t/*  5 HD */ { 19, 19, 16, 13, 10, 7, 4, -2, -2, -3, -3, -3 },\n",
-      "catches": "a single mistranscribed cell of the printed page"
+      "catches": "a single wrong cell of the table"
     },
     {
       "file": "src/TurningTable.h",
       "original": "\t\treturn TurningResult{ TurningOutcome::ALWAYS_TURNED, 0 };\n",
       "mutated": "\t\treturn TurningResult{ TurningOutcome::DESTROYED, 0 };\n",
-      "catches": "the book's \"T\" destroying the undead instead of driving it off"
+      "catches": "a \"T\" destroying the undead instead of driving it off"
     },
     {
       "file": "src/TurningTable.h",
@@ -47,7 +47,7 @@
       "file": "src/TurnUndead.cpp",
       "original": "\t\t{ return left->get_hit_dice() < right->get_hit_dice(); });\n",
       "mutated": "\t\t{ return left->get_hit_dice() > right->get_hit_dice(); });\n",
-      "catches": "the toughest undead taken first, where the book turns the weakest"
+      "catches": "the toughest undead taken first, where the weakest go first"
     },
     {
       "file": "src/TurnUndead.cpp",
@@ -113,13 +113,13 @@
       "file": "src/TurnUndead.cpp",
       "original": "\tfor (int die = 0; die < TURN_UNDEAD_DICE_COUNT; ++die)",
       "mutated": "\tfor (int die = 0; die < 1; ++die)",
-      "catches": "one die instead of two, so the cap runs 1 to 6 and the book's lowest result of two is beatable"
+      "catches": "one die instead of two, so the cap runs 1 to 6 and can fall below two"
     },
     {
       "file": "src/TurnUndead.h",
       "original": "inline constexpr int TURN_UNDEAD_DICE_SIDES = 6;",
       "mutated": "inline constexpr int TURN_UNDEAD_DICE_SIDES = 8;",
-      "catches": "2d8 where the book prints 2d6"
+      "catches": "2d8 in place of 2d6"
     }
   ]
 }

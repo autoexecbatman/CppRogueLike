@@ -1,11 +1,11 @@
 // file: AttackRollTest.cpp
-// What decides whether an attack lands (Player's Handbook, combat chapter): the
-// die against the number needed, except that a natural 20 always hits, a
-// natural 1 always misses, and a sleeping or held defender is always hit.
+// What decides whether an attack lands: the die against the number needed,
+// except that a natural 20 always hits, a natural 1 always misses, and a
+// sleeping or held defender is always hit.
 //
-// The first tests count the faces of the die that hit, which the book's rule
-// fixes for any number needed. The rest make real attacks, by the player and by
-// a monster, in melee and at range.
+// The first tests count the faces of the die that hit for each number needed.
+// The rest make real attacks, by the player and by a monster, in melee and at
+// range.
 //
 // Run it:
 //

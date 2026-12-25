@@ -117,8 +117,8 @@ namespace CppRL
 			<< "the refused lock forgot the failed attempt";
 	}
 
-	// Table 1 limits forcing, not keys: unlocking it leaves an ordinary closed
-	// door.
+	// A failed try at forcing does not bar a key: unlocking the door leaves it
+	// an ordinary closed one.
 	TEST_F(DoorLockingTest, UnlockingOpensTheLockOfADoorThatResistedForcing)
 	{
 		ASSERT_TRUE(map.lock_door(DOORWAY));

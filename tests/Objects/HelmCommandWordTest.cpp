@@ -2,11 +2,10 @@
 // The helm of brilliance works only once its command word is spoken, and the word is
 // learned by identifying the helm.
 //
-// What it is for. The DMG (PDF page 968): "When worn, it functions only upon the utterance
-// of a special command word." The owner, 2026-10-21: the word "Must be discovered", and
-// taking the helm off "Goes dormant". So a worn helm gives no armour and no fire
-// protection until an identified one is spoken to from the cast menu, and it is dormant
-// again whenever it comes off.
+// What it is for. The owner, 2026-10-21: the word "Must be discovered", and
+// taking the helm off "Goes dormant". So a worn helm gives no armour and no
+// fire protection until an identified one is spoken to from the cast menu, and
+// it is dormant again whenever it comes off.
 //
 // The cast-menu cases run in a child process with tests/mocks/HiddenRenderer.h, and skip
 // with the reason where there is no OpenGL driver.
@@ -56,9 +55,9 @@ namespace CppRL
 
 		// The armour class of a player wearing nothing.
 		constexpr int BARE_ARMOR_CLASS = 10;
-		// The helm is "armor of +2 value", which lowers armour class by two.
+		// The helm lowers armour class by two.
 		constexpr int EMPOWERED_ARMOR_CLASS = 8;
-		// "A double-strength fire resistance ring" is two rings' worth.
+		// The helm is worth two rings of fire resistance.
 		constexpr int EMPOWERED_FIRE_STRENGTH = 2;
 		// A creature built in a test has no Strength, and the pack is
 		// weight-gated by it.

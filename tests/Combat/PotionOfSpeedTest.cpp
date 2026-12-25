@@ -2,12 +2,8 @@
 // The potion of speed doubles its drinker's movement and attacks for 5d4 rounds, does not
 // speed up spellcasting, and ages its drinker by a year.
 //
-// - DMG, potion of speed (PDF page 895): "increases the movement and combat capabilities
-//   of the imbiber by 100%. [...] This does not reduce spellcasting time, however. Use of a
-//   speed potion ages the individual by one year. [...] the other effects last for 5d4
-//   rounds."
-// - PHB, Haste (PDF page 308): "This spell is not cumulative with itself or with other
-//   similar magic."
+// A second speed effect on top of the first gives no more speed. The speed
+// lasts until the later of the two ends.
 //
 // Doubling is the action delay halved while a SPEED buff is present, so the effect ends
 // when the buff leaves activeBuffs, with nothing to undo. The cast-menu case runs in a
@@ -184,8 +180,7 @@ namespace CppRL
 		EXPECT_EQ(player().get_action_delay(), ORDINARY_DELAY);
 	}
 
-	// "not cumulative with itself": two castings at once still halve the delay
-	// once.
+	// Two castings at once still halve the delay once.
 	TEST_F(PotionOfSpeedTest, TwoSpeedsHalveTheDelayOnce)
 	{
 		player().activeBuffs.push_back(
@@ -196,7 +191,7 @@ namespace CppRL
 		EXPECT_EQ(player().get_action_delay(), HASTED_DELAY);
 	}
 
-	// "a character normally able to attack once per round attacks twice".
+	// A creature that acts once a round acts twice while hasted.
 	TEST_F(PotionOfSpeedTest, AHastedCreatureIsDueTwoActionsInARound)
 	{
 		player().set_next_action_time(0);
@@ -293,7 +288,7 @@ namespace CppRL
 			<< "the reloaded buff did not haste the creature";
 	}
 
-	// "Use of a speed potion ages the individual by one year."
+	// The potion ages its drinker by one year.
 	TEST_F(PotionOfSpeedTest, DrinkingAgesTheDrinkerByAYear)
 	{
 		player().lifespan = Lifespan{ PlayerRaceState::HUMAN, 20, 100, 0, 0 };
@@ -309,8 +304,8 @@ namespace CppRL
 	namespace
 	{
 
-		// "This does not reduce spellcasting time": a hasted player casting
-		// from the ring pays a full round.
+		// Speed does not shorten a casting: a hasted player casting from the
+		// ring pays a full round.
 		[[noreturn]] void a_hasted_cast_costs_a_full_round()
 		{
 			HiddenRenderer hidden{};

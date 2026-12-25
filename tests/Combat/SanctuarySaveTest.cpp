@@ -2,13 +2,9 @@
 // attacker saves once per casting, the result holds for as long as that casting does,
 // and a turned-away attack lands nothing.
 //
-// What it is for. The Player's Handbook, PDF page 436 of the 2e archive: "any opponent
-// attempting to strike or otherwise directly attack the protected creature must roll a
-// saving throw vs. spell. If the saving throw is successful, the opponent can attack
-// normally and is unaffected by that casting of the spell. If the saving throw is
-// failed, the opponent loses track of and totally ignores the warded creature for the
-// duration of the spell." The rule is about the protected creature and any opponent,
-// so the tests ward the player and ward a monster, and attack with both.
+// What it is for. The ward belongs to the protected creature, and whoever
+// attacks it has to save, so the tests ward the player and ward a monster, and
+// attack with both.
 //
 // Each test queues rolls so that a save skipped, or rolled and then ignored, would land
 // damage or flip the answer: the save's own roll also hits armour class 10, and a sure
@@ -218,7 +214,7 @@ namespace CppRL
 	}
 
 	// A casting over a running one is still a new casting, and a save is good
-	// only against "that casting of the spell": the goblin that failed rolls
+	// only against the casting it was made for: the goblin that failed rolls
 	// again, and makes it.
 	TEST_F(SanctuarySaveTest, ACastingOverARunningOneIsMetWithAFreshSave)
 	{
@@ -327,8 +323,7 @@ namespace CppRL
 			<< "the goblin shot through a failed save";
 	}
 
-	// The warded player who attacks breaks their own Sanctuary: "the subject
-	// cannot take direct offensive action without breaking the spell".
+	// The warded player who attacks ends their own Sanctuary.
 	TEST_F(SanctuarySaveTest, AttackingBreaksTheAttackersOwnSanctuary)
 	{
 		cast_sanctuary(*player);

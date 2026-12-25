@@ -45,9 +45,8 @@ namespace CppRL
 			return ItemClassificationUtils::can_equip_to_left_hand(itemClass);
 		}
 
-		// AXE is here because Table 44 gives a battle axe Size M at 7 lb: the
-		// book marks a two-handed weapon with a "Two-handed" sub-row or Size L,
-		// and neither axe has one.
+		// AXE is here because a battle axe and a hand axe each need only one
+		// hand.
 		constexpr std::array ONE_HANDED_WEAPONS{
 			ItemClass::DAGGER,
 			ItemClass::SWORD,

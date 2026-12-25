@@ -218,10 +218,8 @@ namespace CppRL
 		EXPECT_EQ(monster->get_hp(), hpBefore - 2);
 	}
 
-	// "Regardless of subtractions, a successful attack roll can never cause
-	// less than 1 point of damage" - Player's Handbook, PDF page 29 of the 2e
-	// archive, and said again of monsters on page 211: "no successful attack
-	// can result in less than 1 point of damage".
+	// A blow that lands does at least one point of damage, whatever the damage
+	// reduction.
 	TEST_F(AttackerTest, DamageReduction_StillLeavesOnePointOnAHit)
 	{
 		monster->set_armor_class(20);
@@ -239,9 +237,8 @@ namespace CppRL
 
 	TEST_F(AttackerTest, AStrengthPenaltyStillLeavesOnePointOnAHit)
 	{
-		// Strength 3 subtracts one from damage (Table 1), and a roll of one
-		// would take the blow to nothing without the floor. Damage reduction
-		// plays no part here.
+		// Strength 3 takes one point off, so only the floor of one lets a roll
+		// of one hurt. Damage reduction plays no part here.
 		player->set_strength(3);
 		monster->set_armor_class(20);
 		monster->set_dr(0);
@@ -257,9 +254,7 @@ namespace CppRL
 
 	TEST_F(AttackerTest, AMissStillCostsNothing)
 	{
-		// The floor belongs to a successful attack roll only: a miss must stay
-		// a miss, or "never less than 1" would quietly mean "always at least
-		// 1".
+		// The floor of one belongs to a blow that lands: a miss deals nothing.
 		monster->set_armor_class(-10);
 		monster->set_dr(0);
 
@@ -362,9 +357,8 @@ namespace CppRL
 	}
 
 	// -------------------------------------------------------------------------
-	// Backstab Tests AD&D 2e: invisibility grants backstab - +4 to hit for all,
-	// x2+ damage for ROGUE only. These tests cover the code path changed from
-	// dynamic_cast<Player*> to get_creature_class() == CreatureClass::ROGUE.
+	// Backstab Tests: an invisible attacker has +4 to hit, and an invisible
+	// rogue multiplies the damage as well.
 	// -------------------------------------------------------------------------
 
 	TEST_F(AttackerTest, Backstab_InvisibleRogue_GetsDamageMultiplier)

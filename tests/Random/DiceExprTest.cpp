@@ -51,8 +51,8 @@ namespace CppRL
 		EXPECT_EQ(expr.bonus, 0);
 	}
 
-	// A bare integer is a fixed value with no dice: the book's "10 hit points
-	// per round" is one, and per-die reduction has nothing to act on.
+	// A bare integer is a fixed value with no dice, so a per-die reduction has
+	// nothing to act on.
 	TEST(DiceExprTest, ReadsABareIntegerAsAFixedValue)
 	{
 		const DiceExpr expr = parse_dice_expression("5");

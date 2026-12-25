@@ -265,10 +265,10 @@ namespace CppRL
 			bool cast_teleport(Creature& caster, GameContext& ctx);
 			bool cast_knock(Creature& caster, GameContext& ctx);
 			// Paralyzes up to 1d4 humanoids in the caster's field of view for
-			// two rounds per caster level. Each target saves versus spells, d20
-			// at 15 or better, and a save negates for that target only. The 1d4
-			// is the cap on targets attempted, not on targets held, so a roll
-			// of four against four saves holds nobody.
+			// two rounds per caster level. Each target saves versus spells, and
+			// a save negates for that target only. The 1d4 is the cap on
+			// targets attempted, not on targets held, so a roll of four against
+			// four saves holds nobody.
 			//
 			// Example, caster level 3, two orcs in view, 1d4 rolling 2, saves
 			// of 3 and 18:
@@ -294,7 +294,7 @@ namespace CppRL
 			// Opens a targeting cursor with a range of five times the caster's
 			// level, and on confirmation entangles every living creature within
 			// two tiles of the chosen centre for two rounds per caster level.
-			// Each saves versus paralyzation, d20 at 10 or better, to escape.
+			// Each saves versus paralyzation to escape.
 			// Returns immediately, as cast_silence does.
 			//
 			// Example, caster level 3, two goblins within the radius:
@@ -531,12 +531,6 @@ namespace CppRL
 
 			// Evil creatures take -2 on attack rolls against the protected one.
 			// Duration is 2 rounds per caster level.
-			//
-			// Only the to-hit penalty is implemented. The spell's other two
-			// effects
-			// - blocking mental control, and hedging out conjured creatures -
-			//   have
-			// nothing in this game to act on yet.
 			bool cast_protection_from_evil(Creature& caster, GameContext& ctx)
 			{
 				const int duration = 2 * caster_level(caster);
@@ -679,8 +673,8 @@ namespace CppRL
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx)
 			{
-				// Save vs. Paralyzation (d20 >= 10) or be entangled. Duration 2
-				// rounds/level.
+				// Each creature saves versus paralyzation or is entangled for
+				// two rounds per caster level.
 				int casterLevel = caster_level(caster);
 				int range = 5 * casterLevel;
 				int radius = 2;
@@ -1138,8 +1132,8 @@ namespace CppRL
 					ctx.dice &&
 					"SpellSystem::cast_hold_person: called without dice");
 
-				// Paralyzes up to 1d4 humanoids in FOV; save vs. spells (d20 >=
-				// 15) negates. Duration: 2 rounds per level
+				// Paralyzes up to 1d4 humanoids in view for two rounds per
+				// caster level; a save versus spells negates.
 				int casterLevel = caster_level(caster);
 				int duration = 2 * casterLevel;
 				int maxTargets = ctx.dice->roll(1, 4);

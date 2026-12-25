@@ -220,9 +220,8 @@ namespace CppRL
 
 		const int attackRoll = ctx.dice->d20();
 
-		// A die at a time: fire and cold are resisted per die, and the roll's
-		// bonus is not a die. A bite offers no saving throw, so a ring's save
-		// bonus adds nothing here.
+		// Fire and cold are resisted per die, and the roll's bonus is no die. A
+		// blow's damage offers no save, so a ring's save bonus adds nothing.
 		const std::vector<int> dice =
 			roll_each_die(ctx.dice, attackDamage.dice);
 		const int strength = DamageResolver::resistance_strength(

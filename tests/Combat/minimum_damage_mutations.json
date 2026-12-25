@@ -23,7 +23,7 @@
       "file": "src/Attacker.cpp",
       "original": "\t\tconst int finalDamage = std::max(1, baseDamage - target.get_dr());",
       "mutated": "\t\tconst int finalDamage = std::max(2, baseDamage - target.get_dr());",
-      "catches": "a floor above the book's one point"
+      "catches": "a floor above one point"
     },
     {
       "file": "src/Attacker.cpp",

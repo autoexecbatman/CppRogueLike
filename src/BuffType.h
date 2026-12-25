@@ -16,8 +16,7 @@ namespace CppRL
 {
 
 	// Unified buff system - single source of truth for all timed effects.
-	// Protection From Evil puts attackers who are evil, or enchanted by evil,
-	// at -2 to hit its bearer.
+	// Protection From Evil puts an evil attacker at -2 to hit its bearer.
 	inline constexpr int PROTECTION_FROM_EVIL_PENALTY = -2;
 
 	enum class BuffType

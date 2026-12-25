@@ -1,9 +1,9 @@
 // file: TypedAttackResistanceTest.cpp
-// A monster's fire or cold attack meets the target's resistance the way the
-// Dungeon Master's Guide says a ring does: fire dice "are calculated at -2 per
-// die, but each die is never less than 1", cold dice at -1 per die; a bonus on
-// the roll is not a die and is not reduced. A bite offers no saving throw, so
-// the ring's save bonus has nothing to add here.
+// A monster's fire or cold attack meets the target's resistance die by die: a
+// ring of fire resistance takes 2 off every fire die, a ring of warmth takes 1
+// off every cold die, and no die goes below 1. A bonus on the roll is not a die
+// and is not reduced. The damage of a blow offers no saving throw, so the
+// ring's save bonus has nothing to add here.
 //
 // The defect this pins: fire and cold were resisted only inside the fireball,
 // and five monsters - chimera, dragon, fire wolf, pit fiend, ice wolf - dealt

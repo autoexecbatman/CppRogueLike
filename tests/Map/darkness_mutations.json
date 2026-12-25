@@ -101,7 +101,7 @@
       "file": "src/Player.cpp",
       "original": "if (Vision::is_in_total_darkness(*this, *ctx.map))",
       "mutated": "if (false)",
-      "catches": "a thief hides in total darkness, as the book forbids"
+      "catches": "a thief hides in total darkness, where there is no shadow to hide in"
     },
     {
       "file": "src/Player.cpp",

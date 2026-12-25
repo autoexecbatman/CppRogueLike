@@ -214,8 +214,8 @@ namespace CppRL
 		}
 	}
 
-	// A duration printed in rounds becomes the clock reading it ends at, so it
-	// is a fact about the clock rather than a count anything has to maintain.
+	// A duration in rounds becomes the clock reading it ends at, so it is a
+	// fact about the clock rather than a count anything has to maintain.
 	TEST(TurnScheduleTest, ADurationBecomesTheReadingItEndsAt)
 	{
 		EXPECT_EQ(expiry_time(0, 3), TIME_UNITS_PER_ROUND * 3);
@@ -254,8 +254,7 @@ namespace CppRL
 		EXPECT_LT(doublePace, ordinary) << "half the delay did not act sooner";
 	}
 
-	// A count of rounds is itself; a turn is ten rounds, "Ten combat rounds
-	// equal a turn" (PHB, PDF page 184), so the figure here is written out
+	// A count of rounds is itself; a turn is ten rounds, written out here
 	// rather than read from the constant.
 	TEST(TurnScheduleTest, ADurationInTurnsIsTenRoundsATurn)
 	{

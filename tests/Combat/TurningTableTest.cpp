@@ -1,11 +1,11 @@
 // file: TurningTableTest.cpp
-// Checks the turning table against AD&D 2e Table 61 (Player's Handbook page
-// 208-209), including the worked example the book prints beneath it.
+// The turning table cell by cell, and one roll read against three kinds of
+// undead.
 //
-// Expected values are read from the book, never from the table under test. The
-// page is transcribed below in the book's own twelve columns, three of which
-// cover more than one priest level - so the test knows which levels a column
-// covers rather than assuming one column is one level.
+// Expected values are written out below, never read from the table under test.
+// They stand in twelve columns, three of which cover more than one priest
+// level, so the test knows which levels a column covers rather than assuming
+// one column is one level.
 //
 // Run it:
 //
@@ -26,19 +26,20 @@ namespace CppRL
 
 	namespace
 	{
-		// Table 61's columns as the book heads them: "1" through "9", then
-		// "10-11", "12-13" and "14+".
-		constexpr int PRINTED_COLUMNS = 12;
+		// The table's columns: one for each priest level from 1 to 9, one for
+		// 10 and 11, one for 12 and 13, and one for 14 and up.
+		constexpr int TABLE_COLUMNS = 12;
 
-		// The priest levels one printed column covers. The three that cover two
-		// levels are the reason this exists.
+		// The priest levels one column covers. Two columns cover two levels
+		// each, which is the reason this exists; the last covers 14 and up, and
+		// is checked here at 14.
 		struct ColumnSpan
 		{
 			int firstLevel{ 0 };
 			int lastLevel{ 0 };
 		};
 
-		constexpr std::array<ColumnSpan, PRINTED_COLUMNS> COLUMN_SPANS = { {
+		constexpr std::array<ColumnSpan, TABLE_COLUMNS> COLUMN_SPANS = { {
 			{ 1, 1 },
 			{ 2, 2 },
 			{ 3, 3 },
@@ -53,33 +54,31 @@ namespace CppRL
 			{ 14, 14 },
 		} };
 
-		struct PrintedRow
+		struct ExpectedRow
 		{
 			int hitDice{ 0 };
-			std::array<std::string_view, PRINTED_COLUMNS> cells{};
+			std::array<std::string_view, TABLE_COLUMNS> cells{};
 		};
 
-		// One printed row's twelve cells from its two halves, levels 1 to 7 and
-		// 8 to 14+, in the order the page prints them.
-		constexpr std::array<std::string_view, PRINTED_COLUMNS> cells_of(
+		// One row's twelve cells from its two halves: levels 1 to 7, then 8 and
+		// up.
+		constexpr std::array<std::string_view, TABLE_COLUMNS> cells_of(
 			const std::array<std::string_view, 7>& levelsOneToSeven,
 			const std::array<std::string_view, 5>& levelsEightUp)
 		{
-			std::array<std::string_view, PRINTED_COLUMNS> cells{};
+			std::array<std::string_view, TABLE_COLUMNS> cells{};
 			// The first seven columns, then the five after them.
 			std::ranges::copy(levelsOneToSeven, cells.begin());
 			std::ranges::copy(levelsEightUp, cells.begin() + 7);
 			return cells;
 		}
 
-		// Transcribed from the page. The book's "D*" turns an extra 2d4
-		// creatures of the type, which the lookup does not distinguish, so it
-		// is written here as the "D" it is read as. Its "Zombie", "Ghast" and
-		// "Special" rows name a creature rather than a number and have no place
-		// in a table indexed by hit dice.
-		constexpr std::array<PrintedRow, 11> PRINTED_TABLE = { {
+		// One row for each count of Hit Dice from 1 to 11. A cell is the d20
+		// roll needed, "T" for turned without a roll, "D" for destroyed, or
+		// "--" where the attempt cannot work.
+		constexpr std::array<ExpectedRow, 11> EXPECTED_TABLE = { {
 			// Each row: hit dice, the cells for priest levels 1 to 7, then the
-			// cells for 8, 9, 10-11, 12-13 and 14+.
+			// cells for 8, 9, 10 and 11, 12 and 13, and 14 and up.
 			{
 				1,
 				cells_of(
@@ -148,42 +147,42 @@ namespace CppRL
 			},
 		} };
 
-		// Reads one printed cell - a dash, a letter or a d20 target - into what
-		// the lookup owes for it.
-		TurningResult expected_from_printed(std::string_view printed)
+		// Reads one cell - a dash, a letter or a d20 target - into what the
+		// lookup owes for it.
+		TurningResult expected_from_cell(std::string_view cell)
 		{
-			if (printed == "--")
+			if (cell == "--")
 			{
 				return TurningResult{ TurningOutcome::BEYOND_POWER, 0 };
 			}
-			if (printed == "T")
+			if (cell == "T")
 			{
 				return TurningResult{ TurningOutcome::ALWAYS_TURNED, 0 };
 			}
-			if (printed == "D")
+			if (cell == "D")
 			{
 				return TurningResult{ TurningOutcome::DESTROYED, 0 };
 			}
 			return TurningResult{
 				TurningOutcome::ROLL_REQUIRED,
-				std::stoi(std::string(printed)),
+				std::stoi(std::string(cell)),
 			};
 		}
 	} // namespace
 
-	// Every cell of the page, against every priest level the cell's column
-	// covers. The worked example below checks one column; this checks all
-	// twelve, and it is the only test that can see a column heading being read
-	// as a single level.
-	TEST(TurningTableTest, EveryCellMatchesThePrintedTable)
+	// Every cell of the table, against every priest level the cell's column
+	// covers. The test below checks one column; this checks all twelve, and it
+	// is the only test that can see a column heading being read as a single
+	// level.
+	TEST(TurningTableTest, EveryCellIsReadAtEveryLevelItCovers)
 	{
-		for (const PrintedRow& row : PRINTED_TABLE)
+		for (const ExpectedRow& row : EXPECTED_TABLE)
 		{
-			for (size_t column = 0; column < PRINTED_COLUMNS; ++column)
+			for (size_t column = 0; column < TABLE_COLUMNS; ++column)
 			{
 				const ColumnSpan span = COLUMN_SPANS[column];
-				const std::string_view printed = row.cells[column];
-				const TurningResult expected = expected_from_printed(printed);
+				const std::string_view cell = row.cells[column];
+				const TurningResult expected = expected_from_cell(cell);
 
 				for (
 					int level = span.firstLevel; level <= span.lastLevel;
@@ -194,38 +193,36 @@ namespace CppRL
 
 					EXPECT_EQ(actual.outcome, expected.outcome)
 						<< row.hitDice << " HD against a level " << level
-						<< " priest: the book prints " << printed;
+						<< " priest: expected " << cell;
 					EXPECT_EQ(actual.rollNeeded, expected.rollNeeded)
 						<< row.hitDice << " HD against a level " << level
-						<< " priest: the book prints " << printed;
+						<< " priest: expected " << cell;
 				}
 			}
 		}
 	}
 
-	// The book's own example: Gorus, a 7th-level priest, rolls 12 against two
-	// skeletons led by a wight and a spectre. "The skeletons are destroyed...
-	// The wight is turned (a 4 or better was needed) and flees. The spectre,
-	// however, continues forward undaunted (since a 16 was needed)."
-	TEST(TurningTableTest, ReproducesTheBooksWorkedExample)
+	// One roll of 12 by a 7th-level priest, read against undead of 1, 5 and 8
+	// Hit Dice: the first is destroyed, the second needed a 4 and is turned,
+	// and the third needed a 16 and comes on.
+	TEST(TurningTableTest, OneRollDestroysTurnsAndFails)
 	{
-		constexpr int gorusLevel = 7;
+		constexpr int priestLevel = 7;
 		constexpr int roll = 12;
 
-		const TurningResult skeleton = look_up_turning(1, gorusLevel);
+		const TurningResult skeleton = look_up_turning(1, priestLevel);
 		EXPECT_EQ(skeleton.outcome, TurningOutcome::DESTROYED)
 			<< "skeletons are destroyed";
 
-		const TurningResult wight = look_up_turning(5, gorusLevel);
+		const TurningResult wight = look_up_turning(5, priestLevel);
 		EXPECT_EQ(wight.outcome, TurningOutcome::ROLL_REQUIRED);
-		EXPECT_EQ(wight.rollNeeded, 4)
-			<< "the book says a 4 or better was needed";
-		EXPECT_GE(roll, wight.rollNeeded) << "so Gorus turns the wight";
+		EXPECT_EQ(wight.rollNeeded, 4) << "a 4 is enough";
+		EXPECT_GE(roll, wight.rollNeeded) << "so the wight is turned";
 
-		const TurningResult spectre = look_up_turning(8, gorusLevel);
+		const TurningResult spectre = look_up_turning(8, priestLevel);
 		EXPECT_EQ(spectre.outcome, TurningOutcome::ROLL_REQUIRED);
-		EXPECT_EQ(spectre.rollNeeded, 16) << "the book says a 16 was needed";
-		EXPECT_LT(roll, spectre.rollNeeded) << "so the spectre is undaunted";
+		EXPECT_EQ(spectre.rollNeeded, 16) << "a 16 is needed";
+		EXPECT_LT(roll, spectre.rollNeeded) << "so the spectre comes on";
 	}
 
 	// A first-level priest against the weakest undead: the table's top-left
@@ -238,7 +235,7 @@ namespace CppRL
 		EXPECT_EQ(result.rollNeeded, 10);
 	}
 
-	// A dash in the book means the attempt is not possible at all.
+	// Where the table holds a dash the attempt cannot work at all.
 	TEST(TurningTableTest, WeakPriestCannotTouchPowerfulUndead)
 	{
 		EXPECT_EQ(look_up_turning(11, 1).outcome, TurningOutcome::BEYOND_POWER)
@@ -318,7 +315,8 @@ namespace CppRL
 		}
 	}
 
-	// Beyond the table's edges the book's "11+ HD" and "14+" columns take over.
+	// Past the table's edges the last row and the last column serve, and a
+	// priest below 1st level turns nothing.
 	TEST(TurningTableTest, BeyondTheTableEdgesClamp)
 	{
 		EXPECT_EQ(

@@ -1,7 +1,7 @@
 // file: TurnUndeadTest.cpp
 // Verifies who may turn undead, which creatures an attempt reaches, and what
-// each outcome does. Table 61 itself is checked in TurningTableTest; this covers
-// the system built on it.
+// each outcome does. The turning table itself is checked in TurningTableTest;
+// this covers the system built on it.
 
 #include <gtest/gtest.h>
 
@@ -121,7 +121,7 @@ namespace CppRL
 		EXPECT_TRUE(report.destroyed.empty());
 	}
 
-	// A 7th-level priest destroys a 1 HD skeleton outright: Table 61 gives "D".
+	// A 7th-level priest destroys a 1 HD skeleton outright.
 	TEST_F(TurnUndeadTest, StrongPriestDestroysWeakUndead)
 	{
 		Creature& skeleton = add_undead(1, Vector2D{ 6, 5 });
@@ -189,8 +189,8 @@ namespace CppRL
 		EXPECT_FALSE(distant.is_dead());
 	}
 
-	// The book rolls once for the whole attempt and reads it per type, so a
-	// single roll can turn one undead and fail against another.
+	// One roll serves the whole attempt and is read against each undead's own
+	// row, so it can turn one undead and fail against another.
 	TEST_F(TurnUndeadTest, OneRollIsReadAgainstEveryType)
 	{
 		Creature& wight = add_undead(5, Vector2D{ 6, 5 }); // needs 4
@@ -206,7 +206,7 @@ namespace CppRL
 		EXPECT_EQ(report.resisted.front(), &spectre);
 	}
 
-	// The book caps a successful turn at 2d6 undead however many are present.
+	// An attempt affects at most 2d6 undead, however many are present.
 	TEST_F(TurnUndeadTest, TheTwoDSixCapLimitsHowManyAreAffected)
 	{
 		constexpr int skeletons = 4;
@@ -223,11 +223,10 @@ namespace CppRL
 			<< "the undead past the cap were not left alone";
 	}
 
-	// "If the undead are a mixed group, the lowest Hit Dice creatures are
-	// turned first." The wight is placed first, so only the sort can put the
-	// skeletons ahead of it. Three undead and a cap of two, because the lowest
-	// 2d6 can roll is two and a cap cannot bind on a group no larger than
-	// itself.
+	// In a mixed group the undead with the fewest Hit Dice are affected first.
+	// The wight is placed first, so only the sort can put the skeletons ahead
+	// of it. Three undead and a cap of two, because the lowest 2d6 can roll is
+	// two and a cap cannot bind on a group no larger than itself.
 	TEST_F(TurnUndeadTest, TheWeakestAreAffectedFirstWhenTheCapBinds)
 	{
 		Creature& wight = add_undead(5, Vector2D{ 6, 5 });
@@ -283,8 +282,8 @@ namespace CppRL
 		EXPECT_EQ(report.destroyed.at(1), &secondStanding);
 	}
 
-	// "If the number rolled is equal to or greater than that listed, the
-	// attempt is successful." A wight needs a 4 at level 7, and a 4 is enough.
+	// A roll equal to the number needed is enough: an undead of 5 Hit Dice
+	// needs a 4 from a 7th-level priest, and a 4 turns it.
 	TEST_F(TurnUndeadTest, ARollEqualToTheNumberNeededSucceeds)
 	{
 		Creature& wight = add_undead(5, Vector2D{ 6, 5 });
@@ -330,12 +329,10 @@ namespace CppRL
 		EXPECT_TRUE(report.turned.empty());
 	}
 
-	// The deviation, pinned. The book gives turning no reach at all and bounds
-	// only the aftermath, so this game's radius is its own rule - and that
-	// radius is distance alone, with nothing consulting the map. This test
-	// exists so that adding line of sight is a decision somebody makes rather
-	// than a drift nobody notices: it fails the moment a wall starts blocking a
-	// turn.
+	// Turning reaches by distance alone, and nothing consults the map. This
+	// test exists so that adding line of sight is a decision somebody makes
+	// rather than a drift nobody notices: it fails the moment a wall starts
+	// blocking a turn.
 	TEST_F(TurnUndeadTest, AWallBetweenPriestAndUndeadDoesNotStopTheTurning)
 	{
 		Map map{ 20, 20 };
@@ -359,12 +356,11 @@ namespace CppRL
 		EXPECT_EQ(report.destroyed.front(), &skeleton);
 	}
 
-	// "2d6 undead are affected" - two six-sided dice, so the cap runs from 2 to
-	// 12 and sits on 7 more often than on either end. The call read
-	// TURN_UNDEAD_DICE_COUNT as a minimum and TURN_UNDEAD_DICE_SIDES as a
-	// maximum, which is a flat 2 to 6: a priest could never affect a seventh
-	// undead, and every count between 2 and 6 was equally likely. Twelve
-	// skeletons stand here so the cap is the only thing that can bind.
+	// Two six-sided dice say how many undead are affected, so the cap runs from
+	// 2 to 12 and sits on 7 more often than on either end. The two numbers read
+	// as a range would give a flat 2 to 6, and a priest could never affect a
+	// seventh undead. Twelve skeletons stand here so the cap is the only thing
+	// that can bind.
 	TEST_F(TurnUndeadTest, TheCapReachesTwelveBecauseItIsTwoDice)
 	{
 		// Three columns beside the priest at {5,5}, every tile of them inside
@@ -399,17 +395,16 @@ namespace CppRL
 			<< "two ones did not affect exactly two undead";
 	}
 
-	// The dice the book prints, asserted in absolute terms. Every case above
+	// Two dice of six sides, asserted in absolute terms. Every case above
 	// scripts the dice by value, and a scripted value is returned whatever
 	// range was asked for (issues/0072), so no test that scripts can see the
-	// die's size change underneath it. "2d6 undead are affected" is the whole
-	// source for both numbers.
+	// die's size change underneath it.
 	TEST(TurnUndeadDiceTest, TheCapIsTwoSixSidedDice)
 	{
 		EXPECT_EQ(TURN_UNDEAD_DICE_COUNT, 2)
-			<< "the book affects 2d6 undead, not another count";
+			<< "an attempt affects 2d6 undead, not another count";
 		EXPECT_EQ(TURN_UNDEAD_DICE_SIDES, 6)
-			<< "the book affects 2d6 undead, not another die";
+			<< "an attempt affects 2d6 undead, not another die";
 	}
 
 	// What the two dice can actually produce, drawn rather than scripted,

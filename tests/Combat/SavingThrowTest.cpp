@@ -1,7 +1,6 @@
 // file: SavingThrowTest.cpp
-// Saving throws against AD&D 2nd edition Player's Handbook Table 60. Every
-// number below is read from the printed table, never from what the code
-// returned.
+// Saving throws by class and level. The numbers of the class rows are written
+// out here; a monster's are compared with the fighter's.
 //
 // The table is banded, and the bands are what decides when a save improves:
 //
@@ -43,7 +42,7 @@ namespace CppRL
 	// -------------------------------------------------------------------------
 
 	// The first row of each class, which is where every new character sits.
-	TEST(SavingThrowTableTest, FirstLevelMatchesTheBook)
+	TEST(SavingThrowTableTest, TheFirstRowHoldsItsNumbers)
 	{
 		EXPECT_EQ(
 			SavingThrows::target(
@@ -127,7 +126,7 @@ namespace CppRL
 	}
 
 	// The last row of each class, so the table is pinned at both ends.
-	TEST(SavingThrowTableTest, TheHighestRowMatchesTheBook)
+	TEST(SavingThrowTableTest, TheLastRowHoldsItsNumbers)
 	{
 		EXPECT_EQ(
 			SavingThrows::target(

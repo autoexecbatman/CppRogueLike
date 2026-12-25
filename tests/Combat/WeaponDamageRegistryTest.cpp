@@ -83,10 +83,8 @@ namespace CppRL
 			<< "weapons that would hit for a fist:" << unarmed;
 	}
 
-	// The book names no plain crossbow: its Crossbow row heads hand, light and
-	// heavy, each with its own quarrel (Player's Handbook, PDF page 145). The
-	// item the data called "crossbow" cost 35 gp, which is the light crossbow's
-	// price, so it was that crossbow and its spawn weight belongs to it.
+	// The data holds a light crossbow and a heavy one, and the light crossbow
+	// is the one that spawns.
 	TEST_F(WeaponDamageRegistryTest, TheCrossbowThatSpawnsIsTheLightCrossbow)
 	{
 		ItemRegistry items;
@@ -94,7 +92,7 @@ namespace CppRL
 		const std::vector<std::string> keys = items.get_all_keys();
 
 		EXPECT_EQ(std::ranges::find(keys, "crossbow"), keys.end())
-			<< "the crossbow the book does not name is back";
+			<< "a crossbow that is neither light nor heavy is back";
 		EXPECT_GT(items.get_params("light_crossbow").baseWeight, 0)
 			<< "no crossbow reaches a floor any more";
 	}
@@ -193,8 +191,8 @@ namespace CppRL
 		EXPECT_LT(longsword.maxDamage, greatsword.maxDamage);
 	}
 
-	// AD&D 2e Compliance
-	TEST_F(WeaponDamageRegistryTest, ADD2E_Compliance_WarHammer)
+	// More Lookups
+	TEST_F(WeaponDamageRegistryTest, GetDamageInfo_WarHammer)
 	{
 		DamageInfo warhammer =
 			WeaponDamageRegistry::get_damage_info("war_hammer");
@@ -204,7 +202,7 @@ namespace CppRL
 		EXPECT_EQ(warhammer.displayRoll, "1d4+1");
 	}
 
-	TEST_F(WeaponDamageRegistryTest, ADD2E_Compliance_TwoHandedSword)
+	TEST_F(WeaponDamageRegistryTest, GetDamageInfo_TwoHandedSword)
 	{
 		DamageInfo greatsword =
 			WeaponDamageRegistry::get_damage_info("great_sword");
@@ -232,11 +230,8 @@ namespace CppRL
 			<< "ms for 10k lookups";
 	}
 
-	// A bow or a crossbow does no damage of its own in the book: the ammunition
-	// does, and the weapons table gives each round its own row (Player's
-	// Handbook, PDF page 145). The game has no ammunition, so a ranged weapon
-	// carries its basic round's damage against a small or man-sized target -
-	// which is what the bows and the sling already do.
+	// The game has no ammunition, so a bow, a crossbow or a sling carries the
+	// damage of its basic missile against a small or man-sized target.
 	TEST_F(WeaponDamageRegistryTest, EveryRangedWeaponCarriesItsBasicAmmunition)
 	{
 		struct Ranged

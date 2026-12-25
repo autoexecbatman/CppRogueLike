@@ -29,7 +29,7 @@
       "file": "src/Trap.cpp",
       "original": "\tif (level <= disarmAttemptedAtLevel)",
       "mutated": "\tif (level < disarmAttemptedAtLevel)",
-      "catches": "a second attempt at the same level, which the book buys with a level"
+      "catches": "a second attempt at the same level, where it waits for the next one"
     },
     {
       "file": "src/Trap.cpp",
@@ -47,7 +47,7 @@
       "file": "src/Trap.cpp",
       "original": "constexpr int ACCIDENTAL_TRIGGER = 96;",
       "mutated": "constexpr int ACCIDENTAL_TRIGGER = 95;",
-      "catches": "the accident band widened past the 96 to 100 the book prints"
+      "catches": "the accident band widened past 96 to 100"
     },
     {
       "file": "src/Trap.cpp",

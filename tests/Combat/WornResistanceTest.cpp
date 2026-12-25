@@ -1,12 +1,10 @@
 // file: WornResistanceTest.cpp
-// Fire and cold resistance by the Dungeon Master's Guide, 2nd edition.
+// Fire and cold resistance, worn or drunk.
 //
-// Ring of Fire Resistance: magical fire is "saved against with a +4 bonus to the
-// die roll, and all damage dice are calculated at -2 per die, but each die is
-// never less than 1 in any event". Ring of Warmth: "a saving throw bonus of +2
-// versus cold-based attacks, and reduces damage sustained by -1 per die". Helm
-// of Brilliance: "protected as if a double-strength fire resistance ring were
-// worn, but this protection cannot be augmented by further magical means".
+// A ring of fire resistance adds 4 to a saving throw against fire and takes 2
+// off every fire die. A ring of warmth adds 2 against cold and takes 1 off
+// every cold die. No die goes below 1. A helm of brilliance, its command word
+// spoken, is worth two rings of fire resistance, and nothing adds to it.
 //
 // So resistance is a strength in rings - none, one, two - and it is the greatest
 // of what is worn and what was drunk, never a sum. It is read from the slots
@@ -121,8 +119,7 @@ namespace CppRL
 		EXPECT_EQ(cold_strength(), 0);
 	}
 
-	// The book's cold ring is the ring of warmth: one ring against cold, in
-	// either hand.
+	// A ring of warmth is one ring against cold, on either hand.
 	TEST_F(WornResistanceTest, ARingOfWarmthIsOneRingAgainstCold)
 	{
 		wear("ring_of_cold_resistance", EquipmentSlot::LEFT_RING);
@@ -164,8 +161,7 @@ namespace CppRL
 		EXPECT_EQ(fire_strength(), 1);
 	}
 
-	// The helm's protection "cannot be augmented": with a potion it is still
-	// two.
+	// Nothing adds to the helm: with a potion it is still two rings.
 	TEST_F(WornResistanceTest, TheHelmCannotBeAugmented)
 	{
 		wear_spoken_helm_of_brilliance();
@@ -192,7 +188,7 @@ namespace CppRL
 	}
 
 	// The save bonuses: +4 per ring against fire, +2 per ring against cold.
-	TEST_F(WornResistanceTest, SaveBonusesFollowTheTwoEntries)
+	TEST_F(WornResistanceTest, EachRingAddsItsOwnSaveBonus)
 	{
 		wear("ring_of_fire_resistance", EquipmentSlot::RIGHT_RING);
 		wear("ring_of_cold_resistance", EquipmentSlot::LEFT_RING);
@@ -255,8 +251,8 @@ namespace CppRL
 			3);
 	}
 
-	// A type the book was not read for is summed as rolled, whatever the
-	// strength.
+	// Only fire and cold are reduced die by die: any other type is summed as
+	// rolled, whatever the strength.
 	TEST(ReduceDiceTest, OtherTypesAreSummedAsRolled)
 	{
 		EXPECT_EQ(

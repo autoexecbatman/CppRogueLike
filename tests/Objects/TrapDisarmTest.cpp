@@ -1,17 +1,13 @@
 // file: TrapDisarmTest.cpp
-// Working on a trap, by the Player's Handbook's Find/Remove Traps (PDF page 87).
+// Working on a trap with the thief's Find/Remove Traps.
 //
-// The book's whole rule for the attempt: "Once a trap is found, the thief can try to
-// remove it or disarm it. This also requires 1d10 rounds. If the dice roll indicates
-// success, the trap is disarmed. If the dice roll indicates failure, the trap is beyond
-// the thief's current skill. He can try disarming the trap again when he advances to
-// the next experience level. If the dice roll is 96-100, the thief accidentally
-// triggers the trap and suffers the consequences."
+// An attempt takes 1d10 rounds. A roll within the skill disarms the trap. A
+// higher roll leaves the trap too hard for this thief until the next experience
+// level, and a roll of 96 or more springs it on the thief.
 //
-// Three claims follow from that paragraph and none of them was true of the d20 against
-// a hard-coded DC 12 this replaced: the number rolled against is the character's own
-// percentage, an ordinary failure leaves the trap alone, and a character who has no
-// such percentage cannot try at all.
+// Three things follow: the number rolled against is the character's own
+// percentage, an ordinary failure leaves the trap alone, and a character who
+// has no such percentage cannot try at all.
 //
 // Every roll is scripted in the order the trap asks for it. A roll left unscripted is
 // real, so a test that expects no damage leaves the damage dice unscripted on purpose:
@@ -65,9 +61,8 @@ namespace CppRL
 
 			thief->healthPool = std::make_unique<HealthPool>(40);
 			thief->set_creature_class(CreatureClass::ROGUE);
-			// Dexterity 13 is the middle of Table 28's flat row, so the
-			// percentage below is the base score and the points, with nothing
-			// else folded in.
+			// Dexterity 13 adds nothing, so the percentage below is the base
+			// score and the points alone.
 			thief->set_dexterity(13);
 			thief->lifespan->race = PlayerRaceState::HUMAN;
 			thief->set_creature_level(1);
@@ -148,10 +143,9 @@ namespace CppRL
 		Player finder{ Vector2D{ 5, 4 } };
 	};
 
-	// "If the dice roll indicates success, the trap is disarmed." The number
-	// rolled against is the character's Find/Remove Traps, which nothing else
-	// here can produce: base 5 plus 40 bought is 45, and a 45 succeeds where a
-	// 46 does not.
+	// A roll within the character's Find/Remove Traps disarms the trap. Nothing
+	// else here can produce the number rolled against: base 5 plus 40 bought is
+	// 45, and a 45 succeeds where a 46 does not.
 	TEST_F(TrapDisarmTest, TheRollIsAgainstTheCharactersOwnPercentage)
 	{
 		buy_find_remove_traps(40);
@@ -169,9 +163,8 @@ namespace CppRL
 			DisarmResult::BEYOND_SKILL);
 	}
 
-	// "If the dice roll indicates failure, the trap is beyond the thief's
-	// current skill." It is not sprung - the d20 check this replaced set it off
-	// on every miss.
+	// An ordinary failure leaves the trap as it was: it is not sprung, and the
+	// thief is unhurt.
 	TEST_F(TrapDisarmTest, AnOrdinaryFailureLeavesTheTrapArmedAndTheThiefUnhurt)
 	{
 		buy_find_remove_traps(20);
@@ -189,10 +182,8 @@ namespace CppRL
 			<< "an ordinary failure costs nothing";
 	}
 
-	// The save-scum the rule was open to. "He can try disarming the trap again
-	// when he advances to the next experience level" is kept on the trap, and
-	// nothing about a trap reached the save file, so reloading handed the
-	// attempt back. The trap carries the level across the save now, and a
+	// A trap remembers the experience level of the last attempt on it, and
+	// carries it across a save, so reloading does not hand the attempt back: a
 	// second try at the same level is still refused.
 	TEST_F(TrapDisarmTest, AnAttemptIsNotHandedBackByReloading)
 	{
@@ -249,8 +240,7 @@ namespace CppRL
 			<< "the defused pit came back drawn as armed";
 	}
 
-	// "If the dice roll is 96-100, the thief accidentally triggers the trap and
-	// suffers the consequences."
+	// A roll of 96 or more springs the trap on the thief working on it.
 	TEST_F(TrapDisarmTest, NinetySixSpringsTheTrapOnTheThief)
 	{
 		buy_find_remove_traps(20);
@@ -283,8 +273,8 @@ namespace CppRL
 		EXPECT_EQ(thief->get_hp(), before);
 	}
 
-	// "He can try disarming the trap again when he advances to the next
-	// experience level."
+	// A thief who failed at a trap may try it again at the next experience
+	// level.
 	TEST_F(TrapDisarmTest, ASecondAttemptWaitsForTheNextLevel)
 	{
 		buy_find_remove_traps(20);
@@ -323,9 +313,8 @@ namespace CppRL
 		EXPECT_EQ(another->attempt_disarm(*thief, ctx), DisarmResult::DISARMED);
 	}
 
-	// Find/Remove Traps is the thief's, and the book gives no one else a way to
-	// work on a trap. A fighter standing over one is told so rather than
-	// rolling for it.
+	// Find/Remove Traps is the thief's alone: a fighter standing over a trap is
+	// refused without a roll.
 	TEST_F(TrapDisarmTest, AClassWithNoThiefSkillCannotTryAtAll)
 	{
 		thief->set_creature_class(CreatureClass::FIGHTER);
@@ -337,12 +326,9 @@ namespace CppRL
 		EXPECT_EQ(pit->get_state(), TrapState::DETECTED);
 	}
 
-	// A rogue whose adjustments leave the skill at zero has not bought it up to
-	// a usable percentage, which the book treats as not having it.
+	// A rogue whose adjustments bring the skill to zero cannot try either.
 	TEST_F(TrapDisarmTest, ARogueWhoHasNotBoughtTheSkillUpCannotTryEither)
 	{
-		// Base 5, and plate mail has no Table 29 column at all, so there is no
-		// number.
 		thief->set_dexterity(9);
 		buy_find_remove_traps(0);
 		auto pit = found_trap();
@@ -383,8 +369,7 @@ namespace CppRL
 	}
 
 	// The disarm action works on the trap on the tile it is aimed at, says so,
-	// and takes the book's 1d10 rounds, rolled after the attempt: "This also
-	// requires 1d10 rounds."
+	// and takes 1d10 rounds, rolled after the attempt.
 	TEST_F(TrapDisarmTest, TheDisarmActionWorksOnTheTrapItIsAimedAt)
 	{
 		buy_find_remove_traps(40);

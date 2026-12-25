@@ -152,8 +152,7 @@ namespace CppRL
 	}
 
 	// Every kind of trap is named in the log the way a search names it: "pit
-	// trap", "dart trap" and "arrow trap", the book's words for the first two.
-	// Each die shows 3.
+	// trap", "dart trap" and "arrow trap". Each die shows 3.
 	TEST_F(MonsterFeatureEntryTest, ASprungTrapIsNamedByItsKind)
 	{
 		struct NamedTrap

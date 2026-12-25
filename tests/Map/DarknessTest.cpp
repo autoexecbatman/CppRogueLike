@@ -3,10 +3,9 @@
 // Where a level is lit: the lights hanging on its walls, how far each reaches,
 // and the question a rule asks of a creature standing somewhere.
 //
-// The Player's Handbook, under Light (PDF page 233): "In totally lightless
-// conditions, normal vision is impossible, unless a source of light is carried
-// by the party." Table 63 gives a torch a 15-foot radius, which this game holds
-// as Vision::TORCH_SIGHT_RADIUS.
+// A creature is in total darkness when it carries no torch and no wall light
+// reaches its tile. A wall light reaches as far as a carried torch,
+// Vision::TORCH_SIGHT_RADIUS tiles.
 //
 // A light's column depends on the map's seed, so nothing here names one. A case
 // either counts lights along a wall, where one column in four holds whatever

@@ -41,7 +41,7 @@
       "file": "src/ItemClassification.cpp",
       "original": "\t\t\tcase ItemClass::GREAT_SWORD:\n\t\t\tcase ItemClass::BOW:\n",
       "mutated": "\t\t\tcase ItemClass::GREAT_SWORD:\n\t\t\tcase ItemClass::AXE:\n\t\t\tcase ItemClass::BOW:\n",
-      "catches": "an axe put back among the two-handed weapons, where the book's Size M battle axe does not belong"
+      "catches": "an axe put back among the two-handed weapons, where a battle axe does not belong"
     }
   ]
 }

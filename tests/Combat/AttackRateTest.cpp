@@ -1,18 +1,18 @@
 // file: AttackRateTest.cpp
-// What an attack rate costs on the clock, against Table 58.
+// What an attack rate costs on the clock.
 //
-// The book gives a warrior 3/2 attacks from 7th level and 2 from 13th (Player's
-// Handbook, PDF page 231). Under a time-unit turn order a rate is spent as a price:
-// an attack costing two thirds of a round pays out three attacks every two rounds by
+// A warrior makes three attacks every two rounds from 7th level and two a round
+// from 13th. Under a time-unit turn order a rate is spent as a price: an attack
+// costing two thirds of a round pays out three attacks every two rounds by
 // itself, with no round having to be the odd one.
 //
 // The defect this replaces: the alternation was keyed on a counter that advanced only
 // when the player struck, so the extra half-attack banked across every round spent
 // walking. A cost cannot bank - it is paid when the attack happens.
 //
-// Every expected number is derived from TIME_UNITS_PER_ROUND divided by the rate,
-// and every rate's payout is checked against the book's own words rather than
-// against what the code returns.
+// Every expected cost is TIME_UNITS_PER_ROUND divided by the rate. The payouts
+// are written out here, and actions_before, the game's own count, has to give
+// them.
 //
 // Run it:
 //
@@ -34,9 +34,8 @@
 namespace CppRL
 {
 
-	// One attack a round costs a whole round, which is the floor the book
-	// prints for a character and the cost every creature has until something
-	// raises its rate.
+	// One attack a round is the rate every creature starts with, and it costs a
+	// whole round.
 	TEST(AttackRateTest, ABaseRateCostsAWholeRound)
 	{
 		EXPECT_EQ(AttackRate::attack_cost(1.0f), TIME_UNITS_PER_ROUND);
@@ -55,10 +54,9 @@ namespace CppRL
 		EXPECT_EQ(AttackRate::attack_cost(1.5f), TIME_UNITS_PER_ROUND * 2 / 3);
 	}
 
-	// The property the costs exist to satisfy, checked against the book's own
-	// sentence: "three attacks every two rounds". Counted off the schedule
-	// rather than asserted.
-	TEST(AttackRateTest, EachRatePaysOutWhatTheBookPrintsOverTwoRounds)
+	// The property the costs exist to satisfy: over two rounds a rate of one
+	// pays out two attacks, three halves three, and two four.
+	TEST(AttackRateTest, EachRatePaysOutOverTwoRounds)
 	{
 		const int twoRounds = TIME_UNITS_PER_ROUND * 2;
 
@@ -93,9 +91,9 @@ namespace CppRL
 			10);
 	}
 
-	// A rate the book never printed is a cost like any other rather than a case
-	// to handle, which is what replacing the alternation bought.
-	TEST(AttackRateTest, ARateTheBookNeverPrintedIsStillACost)
+	// A rate no class reaches is a cost like any other rather than a case to
+	// handle.
+	TEST(AttackRateTest, ARateNoClassReachesIsStillACost)
 	{
 		EXPECT_EQ(AttackRate::attack_cost(3.0f), TIME_UNITS_PER_ROUND / 3);
 		EXPECT_EQ(AttackRate::attack_cost(4.0f), TIME_UNITS_PER_ROUND / 4);
