@@ -1,7 +1,7 @@
 // file: WoundedSleeperTest.cpp
-// The Sleep spell (Player's Handbook, PDF page 279): wounding wakes a sleeper,
-// and waking takes one entire round. A sleeper wounded in one round is still
-// helpless through the whole of the next, and acts in the one after.
+// The Sleep spell: wounding wakes a sleeper, and waking takes a whole round. A
+// sleeper wounded in one round is still helpless through the whole of the next,
+// and acts in the one after.
 //
 // Rounds are counted through the game's own turn loop: the clock moves a round
 // and CreatureManager gives every creature the actions it is due.
@@ -206,7 +206,7 @@ namespace CppRL
 		EXPECT_EQ(rounds_until_it_acts(goblin), SPELL_ROUNDS);
 	}
 
-	// The book gives this rule to Sleep alone.
+	// A wound ends Sleep and no other spell that holds a creature.
 	TEST_F(WoundedSleeperTest, AWoundFreesNobodyHeld)
 	{
 		for (const BuffType spell : { BuffType::HOLD_PERSON, BuffType::WEBBED })

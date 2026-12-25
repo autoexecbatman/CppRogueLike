@@ -1,17 +1,12 @@
 // file: MonsterHitDiceTest.cpp
 // A monster's hit points are its hit dice with its Constitution on every one of
-// them. The Dungeon Master Guide's Ability Scores for Monsters (PDF page 4860):
-// a creature with ability scores "gains all the bonuses and penalties associated
-// with its actual ability score as listed in the Player's Handbook", and
-// "Constitution: All modifiers apply to creatures in the same way they do for
-// characters. Monsters gain hit point bonuses for high scores as a warrior."
-// This game rolls six scores for every monster, so every monster has them, and reads
-// its Constitution from Table 8: 3d6 on the column for its size (PDF page 4858).
+// them, and a high score adds to its die what it adds to a warrior's. This game
+// rolls six scores for every monster, so every monster has them, and its
+// Constitution is 3d6 read on the column for its size.
 //
-// Expected values are worked from src/json/constitution.json read as the warrior
-// column - 18 adds 4 a die, 21 adds 6 and counts a roll under 3 as 3, 3 takes 2
-// away - and from the Player's Handbook's floor (PDF page 32): "no Hit Die ever
-// yields less than 1 hit point, regardless of modifications".
+// Expected values are worked from src/json/constitution.json read as the
+// warrior column - 18 adds 4 a die, 21 adds 6 and counts a roll under 3 as 3, 3
+// takes 2 away - and from the floor: a hit die is worth 1 at the least.
 
 #include <gtest/gtest.h>
 
@@ -80,8 +75,9 @@ namespace CppRL
 			return MonsterCreator::create(Vector2D{ 0, 0 }, key, ctx);
 		}
 
-		// A monster of the caller's size and hit dice with a printed Strength,
-		// so it rolls no Strength die; its other scores come from the tables.
+		// A monster of the caller's size and hit dice with its Strength set
+		// outright, so it rolls no Strength die; its other scores come from the
+		// tables.
 		MonsterParams params_with(CreatureSize size, DiceExpr hitDice)
 		{
 			MonsterParams params = mock.monsterRegistry.get_params("goblin");
@@ -146,10 +142,9 @@ namespace CppRL
 		EXPECT_EQ(monster->get_max_hp(), 5);
 	}
 
-	// A large monster rolling 18 reads Constitution 21. Table 3's footnote for
-	// that score: all 1s and 2s rolled on hit dice are considered 3s, and the
-	// bonus is 6. A rolled 1 is worth 9 and a rolled 8 is worth 14. Without the
-	// footnote the pair would come to 21.
+	// A large monster rolling 18 has Constitution 21, where the bonus is 6 and
+	// a hit die under 3 counts as 3. A rolled 1 is worth 9 and a rolled 8 is
+	// worth 14. With the 1 left as rolled the pair would come to 21.
 	TEST_F(MonsterHitDiceTest, AMonsterOfTwentyOneCountsALowRollAsThree)
 	{
 		const MonsterParams params =
@@ -196,11 +191,10 @@ namespace CppRL
 		EXPECT_EQ(monster.get_max_hp(), 42);
 	}
 
-	// Web weaver, the book's giant spider at 3+3 and large: strength 3d6,
-	// dexterity 3d6, then Constitution 3d6 read from Table 8, a 15 reading 18,
-	// then intelligence, wisdom and charisma 3d6 each, then three d8. A score
-	// of 18 adds 4 to each die, and the 3 is added once to the total: 3 x (4 +
-	// 4) + 3.
+	// Web weaver, 3+3 hit dice and large: strength 3d6, dexterity 3d6, then
+	// Constitution 3d6, a 15 reading 18, then intelligence, wisdom and charisma
+	// 3d6 each, then three d8. A score of 18 adds 4 to each die, and the 3 is
+	// added once to the total: 3 x (4 + 4) + 3.
 	TEST_F(MonsterHitDiceTest, AWebWeaverTakesItsConstitutionOnEachHitDie)
 	{
 		force_rolls(
@@ -211,10 +205,10 @@ namespace CppRL
 		EXPECT_EQ(weaver->get_max_hp(), 27);
 	}
 
-	// Small spider, the book's hairy spider at 1-1 and tiny: strength 3d6,
-	// dexterity 3d6, then Constitution 3d6 read from Table 8, a 6 reading 6,
-	// then intelligence, wisdom and charisma 3d6 each, then one d8. A score of
-	// 6 takes 1 off the die and the -1 is taken once from the total: 5 - 1 - 1.
+	// Small spider, 1-1 hit dice and tiny: strength 3d6, dexterity 3d6, then
+	// Constitution 3d6, a 6 reading 6, then intelligence, wisdom and charisma
+	// 3d6 each, then one d8. A score of 6 takes 1 off the die and the -1 is
+	// taken once from the total: 5 - 1 - 1.
 	TEST_F(MonsterHitDiceTest, ASmallSpiderTakesItsConstitutionPenalty)
 	{
 		force_rolls(
@@ -225,10 +219,9 @@ namespace CppRL
 		EXPECT_EQ(small->get_max_hp(), 3);
 	}
 
-	// Mimic, the killer mimic and large: strength 3d6, dexterity 3d6,
-	// Constitution 3d6 read from Table 8 (a 15 reading 18), intelligence,
-	// wisdom and charisma 3d6 each, then 9 or 10 hit dice and a d8 for each. A
-	// score of 18 adds 4 to every one of them.
+	// Mimic, large: strength 3d6, dexterity 3d6, Constitution 3d6 (a 15 reading
+	// 18), intelligence, wisdom and charisma 3d6 each, then 9 or 10 hit dice
+	// and a d8 for each. A score of 18 adds 4 to every one of them.
 	TEST_F(MonsterHitDiceTest, AMimicTakesItsConstitutionOnEveryHitDie)
 	{
 		force_rolls(
@@ -276,7 +269,7 @@ namespace CppRL
 	}
 
 	// The shopkeeper's 1d1+99 is one die, so its Constitution rides on it like
-	// any monster's: every die at its highest gives 19 on Table 8, man-sized,
+	// any monster's: every die at its highest gives a man-sized creature 19,
 	// worth 5, so 1 + 5 + 99. The score is spent at creation and the first
 	// round adds none of it again.
 	TEST_F(MonsterHitDiceTest, AShopkeeperTakesItsConstitutionOnItsOneDie)

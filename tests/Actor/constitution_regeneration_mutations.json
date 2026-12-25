@@ -23,7 +23,7 @@
       "file": "src/Creature.cpp",
       "original": "\t\tconst int turnsBetweenPoints =\n\t\t\tdataManager.constitution_for(get_constitution()).Regeneration;",
       "mutated": "\t\tconst int turnsBetweenPoints =\n\t\t\tdataManager.constitution_for(get_constitution()).hitDieMinimum;",
-      "catches": "the interval read from a column that is not Nil below 20"
+      "catches": "the interval read from a column that is not zero below 20"
     },
     {
       "file": "src/Creature.cpp",
@@ -41,13 +41,13 @@
       "file": "src/Creature.cpp",
       "original": "\t\t[[maybe_unused]] const int healed = healthPool->regenerate(1);",
       "mutated": "\t\t[[maybe_unused]] const int healed = healthPool->regenerate(2);",
-      "catches": "more than the book's 1 point"
+      "catches": "more than 1 point at a time"
     },
     {
       "file": "src/TurnSchedule.h",
       "original": "inline constexpr int ROUNDS_PER_TURN = 10;",
       "mutated": "inline constexpr int ROUNDS_PER_TURN = 6;",
-      "catches": "a turn other than the book's ten rounds"
+      "catches": "a turn that is not ten rounds"
     },
     {
       "file": "src/HealthPool.cpp",

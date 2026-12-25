@@ -1,13 +1,10 @@
 // file: RingEffectsTest.cpp
-// Magical rings worn on either hand. A ring of regeneration "restores one point of damage
-// per turn" (Dungeon Master's Guide, PDF page 910 of the 2e archive), "the ring must be
-// worn", and "in no case can the wearer's hit points exceed his usual maximum". Ten combat
-// rounds are a turn (PDF page 24) and a game turn is a round, so the ring heals a point
-// every tenth round.
+// Magical rings worn on either hand. A ring of regeneration heals its wearer 1
+// hit point a turn and stops at the wearer's maximum. Ten rounds are a turn, so
+// the ring heals a point every tenth round.
 //
-// The book names no wound the ring cannot mend - only "total destruction of all living
-// tissue by fire or acid" stops it - so fire and acid heal under it, where Constitution
-// regeneration leaves them. A dead wearer stays dead.
+// It mends every kind of wound, fire and acid among them, where Constitution
+// regeneration leaves those two. A dead wearer stays dead.
 //
 // Run it:
 //

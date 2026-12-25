@@ -357,8 +357,7 @@ namespace CppRL
 		EXPECT_FALSE(loaded.lifespan.has_value());
 	}
 
-	// A new game rolls the character's ages from Table 11 for the race the
-	// blueprint chose.
+	// A new game rolls the character's ages for the race the blueprint chose.
 	TEST_F(CharacterAgeingTest, ANewGameRollsTheLifespanForTheChosenRace)
 	{
 		PlayerBlueprint blueprint{};

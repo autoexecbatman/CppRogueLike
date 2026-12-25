@@ -406,8 +406,7 @@ namespace CppRL
 			.at(static_cast<std::size_t>(size));
 	}
 
-	// The Dexterity a monster of that size has for a 3d6 roll, read from Table
-	// 7.
+	// The Dexterity a monster of that size has for a 3d6 roll.
 	//
 	// Example:
 	//   monster_dexterity_score(3, CreatureSize::TINY); // -> 13

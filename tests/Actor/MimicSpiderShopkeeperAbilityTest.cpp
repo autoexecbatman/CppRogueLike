@@ -1,17 +1,17 @@
 // file: MimicSpiderShopkeeperAbilityTest.cpp
-// The mimic, the three spiders and the shopkeeper roll all six ability scores on the
-// Dungeon Master Guide's Tables 6 to 11, read by the size and Intelligence rating their
+// The mimic, the three spiders and the shopkeeper roll all six ability scores
+// on the monster ability tables, read by the size and Intelligence rating their
 // records in monsters.json give:
 //
-//   - mimic: large, Semi- (Monstrous Manual p1700, the killer mimic's column)
-//   - small spider: tiny, Low (p1876, the hairy spider)
-//   - giant spider: man-sized, Animal (p1876, the huge spider)
-//   - web spinner: large, Low (p1876, the giant spider)
-//   - shopkeeper: man-sized, Average (no entry; a human, by the driver's ruling)
+//   - mimic: large, Semi-
+//   - small spider: tiny, Low
+//   - giant spider: man-sized, Animal
+//   - web spinner: large, Low
+//   - shopkeeper: man-sized, Average
 //
-// Each die is scripted to its highest, so every score is the 18 row of its table, read
-// from the PDF pages 4857-4859. The mimic's Strength is also scripted to 13 to show an
-// 18/xx score lands with its percentile.
+// Each die is scripted to its highest, so every score is the one a roll of 18
+// gives. The mimic's Strength is also scripted to 13 to show an 18/xx score
+// lands with its percentile.
 //
 // Run it:
 //
@@ -53,17 +53,17 @@ namespace CppRL
 
 		void expect_scores(
 			const Creature& creature,
-			const AbilityScores& printed)
+			const AbilityScores& expected)
 		{
-			EXPECT_EQ(creature.get_strength(), printed.strength);
+			EXPECT_EQ(creature.get_strength(), expected.strength);
 			EXPECT_EQ(
 				creature.get_exceptional_strength(),
-				printed.exceptionalStrength);
-			EXPECT_EQ(creature.get_dexterity(), printed.dexterity);
-			EXPECT_EQ(creature.get_constitution(), printed.constitution);
-			EXPECT_EQ(creature.get_intelligence(), printed.intelligence);
-			EXPECT_EQ(creature.get_wisdom(), printed.wisdom);
-			EXPECT_EQ(creature.get_charisma(), printed.charisma);
+				expected.exceptionalStrength);
+			EXPECT_EQ(creature.get_dexterity(), expected.dexterity);
+			EXPECT_EQ(creature.get_constitution(), expected.constitution);
+			EXPECT_EQ(creature.get_intelligence(), expected.intelligence);
+			EXPECT_EQ(creature.get_wisdom(), expected.wisdom);
+			EXPECT_EQ(creature.get_charisma(), expected.charisma);
 		}
 	} // namespace
 
@@ -91,7 +91,7 @@ namespace CppRL
 		GameContext ctx{};
 	};
 
-	// Table 6 large 20, 7 large 19, 8 large 21; Tables 9 to 11 Semi- 6, 6, 6.
+	// Large: Strength 20, Dexterity 19, Constitution 21. Semi-: 6, 6, 6.
 	TEST_F(
 		MimicSpiderShopkeeperAbilityTest,
 		AMimicReadsTheLargeAndSemiIntelligentColumns)
@@ -102,7 +102,7 @@ namespace CppRL
 		expect_scores(*mimic, { 20, 0, 19, 21, 6, 6, 6 });
 	}
 
-	// A 13 on Table 6 for a large creature is 18/51.
+	// A large creature that rolls 13 for its Strength has 18/51.
 	TEST_F(MimicSpiderShopkeeperAbilityTest, AMimicCarriesExceptionalStrength)
 	{
 		for (const int die : { 6, 6, 1 })
@@ -116,7 +116,7 @@ namespace CppRL
 		EXPECT_EQ(mimic->get_exceptional_strength(), 51);
 	}
 
-	// The hairy spider: tiny 15, 25, 15; Low 9, 9, 9.
+	// Tiny 15, 25, 15; Low 9, 9, 9.
 	TEST_F(
 		MimicSpiderShopkeeperAbilityTest,
 		ASmallSpiderReadsTheTinyAndLowColumns)
@@ -127,7 +127,7 @@ namespace CppRL
 		expect_scores(*spider, { 15, 0, 25, 15, 9, 9, 9 });
 	}
 
-	// The huge spider: man-sized 18, 21, 19; Animal 4, 5, 3.
+	// Man-sized 18, 21, 19; Animal 4, 5, 3.
 	TEST_F(
 		MimicSpiderShopkeeperAbilityTest,
 		AGiantSpiderReadsTheManSizedAndAnimalColumns)
@@ -138,7 +138,7 @@ namespace CppRL
 		expect_scores(*spider, { 18, 0, 21, 19, 4, 5, 3 });
 	}
 
-	// The giant spider: large 20, 19, 21; Low 9, 9, 9.
+	// Large 20, 19, 21; Low 9, 9, 9.
 	TEST_F(
 		MimicSpiderShopkeeperAbilityTest,
 		AWebSpinnerReadsTheLargeAndLowColumns)
@@ -149,7 +149,7 @@ namespace CppRL
 		expect_scores(*spider, { 20, 0, 19, 21, 9, 9, 9 });
 	}
 
-	// A human: man-sized 18, 21, 19; Average 13, 12, 12.
+	// Man-sized 18, 21, 19; Average 13, 12, 12.
 	TEST_F(
 		MimicSpiderShopkeeperAbilityTest,
 		AShopkeeperReadsTheManSizedAndAverageColumns)

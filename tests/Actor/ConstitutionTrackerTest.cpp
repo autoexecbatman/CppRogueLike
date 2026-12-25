@@ -40,8 +40,7 @@ namespace CppRL
 		constexpr int BONUS_AT_18 = 4;
 		constexpr int NON_WARRIOR_CAP = 2;
 
-		// The last level each class rolls a hit die, and so takes the bonus:
-		// Player's Handbook Tables 14 and 20.
+		// The last level each class rolls a hit die, and so takes the bonus.
 		constexpr int FIGHTER_LAST_ROLLED_LEVEL = 9;
 		constexpr int WIZARD_LAST_ROLLED_LEVEL = 10;
 
@@ -63,8 +62,8 @@ namespace CppRL
 		}
 
 		// Rolls a character of the given class with the forced scores above.
-		// The class decides the cap: warriors keep the whole table, every other
-		// class stops at +2 (Player's Handbook, Table 3).
+		// The class decides the cap: warriors keep the whole bonus, every other
+		// class stops at +2.
 		void make_player(CreatureClass creatureClass, int constitution)
 		{
 			PlayerBlueprint blueprint{};
@@ -154,8 +153,8 @@ namespace CppRL
 			<< constitution_messages().front();
 	}
 
-	// Table 3 gives 17 a +3 and 18 a +4 for warriors only; everyone else stops
-	// at +2.
+	// Constitution 17 gives +3 and 18 gives +4 to warriors only; everyone else
+	// stops at +2.
 	TEST_F(ConstitutionTrackerTest, ANonWarriorStopsAtPlusTwo)
 	{
 		make_player(CreatureClass::WIZARD, 17);
@@ -178,9 +177,9 @@ namespace CppRL
 		EXPECT_EQ(player->get_max_hp(), BASE_HP - 2);
 	}
 
-	// A change is multiplied by the levels that took the bonus (page 32). A
-	// 12th-level fighter's ended at 9th, so a point from 17 to 18 is worth 9
-	// hit points, not 12.
+	// A change is multiplied by the levels that took the bonus. A 12th-level
+	// fighter's ended at 9th, so a point from 17 to 18 is worth 9 hit points,
+	// not 12.
 	TEST_F(
 		ConstitutionTrackerTest,
 		AFightersChangeCountsOnlyTheLevelsThatRolled)
@@ -216,9 +215,8 @@ namespace CppRL
 	}
 
 	// The race is paid onto the character, not merely announced. A halfling
-	// trades a point of Strength for a point of Dexterity (Player's Handbook
-	// racial adjustments), and the paying half runs without a window so it can
-	// be checked here.
+	// trades a point of Strength for a point of Dexterity, and the paying half
+	// runs without a window so it can be checked here.
 	TEST_F(ConstitutionTrackerTest, AHalflingPaysItsRacialAdjustment)
 	{
 		make_player(CreatureClass::FIGHTER, 17);

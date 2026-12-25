@@ -1,15 +1,13 @@
 // file: HideInShadowsTest.cpp
-// Melting into the shadows, by the Player's Handbook's Hide in Shadows (PDF page 87).
+// What hiding in shadows asks, and what ends it.
 //
-// The book's rule: "A thief can try to disappear into shadows or any other type of
-// concealment... A thief can hide this way only when no one is looking at him... A
-// thief can never become hidden while a guard is watching him, no matter what his dice
-// roll is--his position is obvious to the guard... The DM rolls the dice and keeps the
-// result secret, but the thief always thinks he is hidden."
+// A thief can hide only where there is some light, and only while no creature
+// has the thief in mind. The roll is secret: whatever it gives, the thief
+// believes the hide worked.
 //
-// Three claims follow and none was true of the code this replaces: there is a roll at
-// all, the roll is the character's own percentage, and the player cannot tell a failure
-// from a success - which is why attempt_hide answers ATTEMPTED for both.
+// Three claims follow: there is a roll, it is against the character's own
+// percentage, and the player cannot tell a failure from a success - which is
+// why attempt_hide answers ATTEMPTED for both.
 //
 // Every roll is scripted. A roll left unscripted is a real one, so a case that expects
 // no roll queues a certain success and checks it was not spent.
@@ -81,9 +79,8 @@ namespace CppRL
 			thief->armorClass = std::make_unique<ArmorClass>(10);
 			thief->set_creature_class(CreatureClass::ROGUE);
 			thief->lifespan->race = PlayerRaceState::HUMAN;
-			// Dexterity 13 is the middle of Table 28's flat row, so the
-			// percentage is the base score and the points, with nothing else
-			// folded in.
+			// Dexterity 13 adjusts no thief skill, so the percentage is the
+			// base score and the points, with nothing else folded in.
 			thief->set_dexterity(13);
 			thief->attacker = std::make_unique<PlayerAttacker>(*thief);
 			thief->experienceReward = std::make_unique<ExperienceReward>(0);
@@ -187,9 +184,9 @@ namespace CppRL
 			Vector2D{ 2, 5 }) };
 	};
 
-	// "Hiding in shadows cannot be done in total darkness." A refusal the roll
-	// never reaches, so the queued certain success stays unspent, and the
-	// thief does not believe he is hidden.
+	// Total darkness casts no shadow to hide in. The refusal comes before the
+	// roll, so the queued certain success stays unspent, and the thief does not
+	// believe he is hidden.
 	TEST_F(HideInShadowsTest, AThiefInTotalDarknessCannotHide)
 	{
 		buy_hide_in_shadows(40);
@@ -205,8 +202,8 @@ namespace CppRL
 		EXPECT_EQ(times_said("It is too dark to hide here."), 1u);
 	}
 
-	// A carried torch is light enough to fool the eye with, and the book asks
-	// nothing more of a hide than that the dark be less than total.
+	// A carried torch is light enough to hide by: the dark only has to be less
+	// than total.
 	TEST_F(HideInShadowsTest, ATorchLetsAThiefHideInTheDark)
 	{
 		buy_hide_in_shadows(40);
@@ -224,9 +221,9 @@ namespace CppRL
 		EXPECT_TRUE(thief->is_in_shadows());
 	}
 
-	// Base 5, Table 29's +5 for wearing nothing, and 40 bought is 50, and the
-	// roll is against that: a 50 hides and a 51 does not. Nothing else in the
-	// game can produce those two numbers.
+	// Base 5, +5 for wearing nothing, and 40 bought is 50, and the roll is
+	// against that: a 50 hides and a 51 does not. Nothing else in the game can
+	// produce those two numbers.
 	TEST_F(HideInShadowsTest, TheRollIsAgainstTheCharactersOwnPercentage)
 	{
 		buy_hide_in_shadows(40);
@@ -237,9 +234,8 @@ namespace CppRL
 		EXPECT_TRUE(thief->is_invisible()) << "a roll on the percentage hides";
 	}
 
-	// "The DM rolls the dice and keeps the result secret, but the thief always
-	// thinks he is hidden": the answer is the same, and only the world knows
-	// the difference.
+	// A failed roll gives the same answer as a good one, and only the world
+	// knows the difference.
 	TEST_F(HideInShadowsTest, AFailedRollLooksExactlyLikeASuccess)
 	{
 		buy_hide_in_shadows(40);
@@ -266,8 +262,7 @@ namespace CppRL
 		EXPECT_EQ(hidden, missed);
 	}
 
-	// The skill belongs to the thief, and the book gives nobody else a way into
-	// the shadows.
+	// Hiding is a thief's skill, and no other class can try it.
 	TEST_F(HideInShadowsTest, AClassWithNoThiefSkillCannotTry)
 	{
 		thief->set_creature_class(CreatureClass::FIGHTER);
@@ -278,8 +273,8 @@ namespace CppRL
 		EXPECT_FALSE(thief->is_invisible());
 	}
 
-	// A score the adjustments leave at nothing is a skill not yet bought up to
-	// a usable percentage, which the book treats as not having it.
+	// A score the adjustments leave at nothing is no skill at all until points
+	// are spent on it.
 	TEST_F(HideInShadowsTest, ARogueWhoHasNotBoughtTheSkillUpCannotTryEither)
 	{
 		// Base 5, Dexterity 9 is -10 on this column: the score is nothing.
@@ -292,9 +287,8 @@ namespace CppRL
 		EXPECT_FALSE(thief->is_invisible());
 	}
 
-	// "A thief can never become hidden while a guard is watching him, no matter
-	// what his dice roll is." A creature that has the thief in mind is
-	// watching.
+	// A creature that has the thief in mind is watching, and under its eye
+	// there is no hiding, whatever the dice would say.
 	TEST_F(HideInShadowsTest, AWatchingCreatureRefusesTheAttemptWithoutARoll)
 	{
 		buy_hide_in_shadows(40);
@@ -308,8 +302,8 @@ namespace CppRL
 		EXPECT_FALSE(thief->is_invisible());
 	}
 
-	// A guard that has lost sight is still hunting, and the book's bar is
-	// whether anyone is looking for him rather than whether he can see them.
+	// A guard that has lost sight of the thief still has him in mind, and that
+	// alone refuses the hide.
 	TEST_F(HideInShadowsTest, AHunterThatHasLostSightIsStillWatching)
 	{
 		buy_hide_in_shadows(40);
@@ -375,8 +369,7 @@ namespace CppRL
 			Player::HideAttempt::ALREADY_HIDDEN);
 	}
 
-	// "He remains hidden only as long as he remains virtually motionless" (PHB
-	// page 87): a step off the square he hid on ends the hide.
+	// A step off the square he hid on ends the hide.
 	TEST_F(HideInShadowsTest, AStepOffTheHidingSquareEndsTheHide)
 	{
 		buy_hide_in_shadows(40);
@@ -404,26 +397,24 @@ namespace CppRL
 		EXPECT_TRUE(thief->is_in_shadows());
 	}
 
-	// The book gives a hide no duration. The bound is the game's old invented
-	// one, 10 rounds and 2 a level, plus five rounds of margin: this says the
-	// hide outlasts the old cap, and states no new rule.
-	TEST_F(HideInShadowsTest, AHideOutlastsTheOldInventedDuration)
+	// A hide has no clock. The wait here is 10 rounds and 2 a level, plus five
+	// more, and the thief is still hidden.
+	TEST_F(HideInShadowsTest, AHideNeverRunsOut)
 	{
 		buy_hide_in_shadows(40);
 		ASSERT_EQ(hide_with_roll(1), Player::HideAttempt::ATTEMPTED);
 
-		const int oldCapRounds = 10 + thief->get_creature_level() * 2;
+		const int waitRounds = 10 + thief->get_creature_level() * 2;
 		ctx.buffSystem->update_creature_buffs(
 			*thief,
-			expiry_time(ctx.gameState->get_time(), oldCapRounds + 5));
+			expiry_time(ctx.gameState->get_time(), waitRounds + 5));
 
 		EXPECT_TRUE(thief->is_invisible())
 			<< "a hide has no clock; only moving or attacking ends it";
 	}
 
-	// The spell is not the hide: PHB page 291 lets an invisible creature "open
-	// doors, talk, eat, climb stairs", so a thief under the spell who also hid
-	// keeps the spell on moving.
+	// The Invisibility spell is not the hide: it lets its bearer move about, so
+	// a thief under the spell who also hid keeps the spell on moving.
 	TEST_F(HideInShadowsTest, SpellInvisibilitySurvivesTheStepThatEndsAHide)
 	{
 		buy_hide_in_shadows(40);
@@ -486,9 +477,8 @@ namespace CppRL
 	}
 
 	// Striking from the shadows ends the hide and says so, the same whichever
-	// way the secret roll went, since the thief always thinks he is hidden. The
-	// spell's "Your invisibility fades" line would be printed only for a roll
-	// that worked.
+	// way the secret roll went. The spell's "Your invisibility fades" line
+	// would be printed only for a roll that worked.
 	TEST_F(HideInShadowsTest, AStrikeFromAWorkingHideLeavesTheShadows)
 	{
 		buy_hide_in_shadows(40);

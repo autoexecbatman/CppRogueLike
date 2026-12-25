@@ -136,19 +136,18 @@ namespace CppRL
 		};
 	};
 
-	// "Death/0": a failed save takes every hit point, however many were left.
+	// A failed save takes every hit point, however many were left.
 	TEST_F(SpiderVenomTest, AFailedSaveAgainstTheVenomKills)
 	{
 		script({ 20, BITE_DIE, 1 });
 
 		one_turn();
 
-		EXPECT_TRUE(player->is_dead())
-			<< "the venom of a Type F poison did not kill";
+		EXPECT_TRUE(player->is_dead()) << "a deadly venom did not kill";
 		EXPECT_EQ(player->get_hp(), 0);
 	}
 
-	// "Death/0": a made save takes nothing at all, so only the bite is felt.
+	// A made save takes nothing at all, so only the bite is felt.
 	TEST_F(SpiderVenomTest, AMadeSaveAgainstTheVenomTakesNothing)
 	{
 		script({ 20, BITE_DIE, 20 });

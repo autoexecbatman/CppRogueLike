@@ -1,15 +1,11 @@
 // file: CarryCapacityTest.cpp
-// What a creature can carry, in pounds, against the printed tables. The game used to
-// compute it as 50 + (Strength - 10) * 5, which is no column of any table: it gave a
-// Strength 19 hill giant 95 pounds where the book allows hundreds.
+// What a creature can carry, in pounds, by its Strength.
 //
-// Expected values are Table 47, Character Encumbrance (PDF page 159), whose Max. Carried
-// Weight column is "the most weight (in pounds) your character can carry and still move".
-// Table 47 stops at 18/00, so Strength 1 and 19-25 - which a girdle of giant strength
-// reaches - take Table 1's Max. Press (PDF pages 30-31) instead. The two columns agree on
-// 14 of the 16 rows both print; they differ at Strength 2 (6 against 5) and at 10-11 (110
-// against 115). Where Table 47 prints a number it wins, because it is the table about
-// carrying rather than about lifting overhead.
+// Strength 2 to 18/00 each have a carrying limit of their own. Strength 1 and
+// 19 to 25, which a girdle of giant strength reaches, have none, and take what
+// they can press overhead instead. A score with both uses the carrying limit:
+// Strength 2 carries 6 pounds and presses 5, and 10 and 11 carry 110 and press
+// 115.
 //
 // Run it:
 //
@@ -54,15 +50,14 @@ namespace CppRL
 
 	TEST_F(CarryCapacityTest, AnAverageStrengthCarriesTheTablesHundredAndTen)
 	{
-		// Table 47, row 10-11: Max. Carried Weight 110.
+		// Strength 10 and 11 share a limit of 110 pounds.
 		EXPECT_EQ(capacity_at(10), 110);
 		EXPECT_EQ(capacity_at(11), 110);
 	}
 
-	TEST_F(CarryCapacityTest, EachPrintedRowCarriesItsOwnNumber)
+	TEST_F(CarryCapacityTest, EachRowCarriesItsOwnNumber)
 	{
-		// Table 47, rows 3 through 18: the Max. Carried Weight column, read
-		// down.
+		// Six rows between Strength 3 and 18, each with a limit of its own.
 		EXPECT_EQ(capacity_at(3), 10);
 		EXPECT_EQ(capacity_at(5), 25);
 		EXPECT_EQ(capacity_at(9), 90);
@@ -75,7 +70,7 @@ namespace CppRL
 	{
 		carrier.set_strength(18);
 
-		// Table 47's four exceptional rows: 18/01-50 is 280, and 18/00 is 480.
+		// 18/50 carries 280 pounds, and 18/00 carries 480.
 		carrier.set_exceptional_strength(50);
 		EXPECT_EQ(
 			InventoryOperations::get_max_weight(carrier, *ctx.dataManager),
@@ -87,10 +82,10 @@ namespace CppRL
 			480);
 	}
 
-	TEST_F(CarryCapacityTest, GiantStrengthCarriesWhatTableOnePrints)
+	TEST_F(CarryCapacityTest, GiantStrengthCarriesWhatItCanPress)
 	{
-		// Above 18/00 Table 47 stops, so these are Table 1's Max. Press: a hill
-		// giant's 19 and a titan's 25.
+		// Above 18/00 the limit is what the score can press overhead: 640
+		// pounds at 19 and 1,750 at 25.
 		EXPECT_EQ(capacity_at(19), 640);
 		EXPECT_EQ(capacity_at(25), 1750);
 	}

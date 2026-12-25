@@ -2,19 +2,13 @@
 // class by its plus, but only over leather armour or none, and never with
 // magical armour or a shield.
 //
-// What it is for. The DMG (PDF page 951): "each plus of a cloak of protection
-// betters Armor Class by one". Page 952: "This device can be combined with
-// other items or worn with leather armor. It cannot function in conjunction
-// with any sort of magical armor, normal armor not made of leather, or with a
-// shield of any sort." The DMG names only "leather armor"; studded leather and
-// hide count as made of leather by the PHB's own descriptions (PDF page 157):
-// hide is "prepared from the extremely thick hide of a creature ... or from
-// multiple layers of regular leather", and padded is "quilted layers of cloth",
-// so padded does not. A ring of protection is "cumulative with all other
-// magical items of protection" (DMG page 908), so the two stack.
+// What it is for. Every plus of the cloak is worth a point of armour class. It
+// works over leather, studded leather or hide, or over no armour at all. Padded
+// armour is cloth, so the cloak gives nothing over it, nor over metal, over
+// magical armour or beside a shield. A ring of protection adds to it.
 //
-// Armour class values are PHB Table 46: none 10, leather or padded 8, studded
-// leather 7, chain mail 5, and a shield betters any of them by one.
+// Armour class values: none 10, leather or padded 8, studded leather 7, hide 6,
+// chain mail 5, and a shield betters any of them by one.
 //
 // Run it:
 //
@@ -58,7 +52,7 @@ namespace CppRL
 
 	namespace
 	{
-		// PHB Table 46.
+		// Armour class in each armour, with nothing magical worn.
 		constexpr int BARE_ARMOR_CLASS = 10;
 		constexpr int LEATHER_ARMOR_CLASS = 8;
 		constexpr int PADDED_ARMOR_CLASS = 8;
@@ -72,8 +66,8 @@ namespace CppRL
 		// A creature built in a test has no Strength, and the pack is
 		// weight-gated by it.
 		constexpr int CARRIER_STRENGTH = 18;
-		// Dexterity with no armour class adjustment (PHB Table 2), so an item's
-		// Dexterity bonus moves nothing.
+		// A Dexterity with no armour class adjustment, so an item's Dexterity
+		// bonus moves nothing.
 		constexpr int NEUTRAL_DEXTERITY = 10;
 	} // namespace
 

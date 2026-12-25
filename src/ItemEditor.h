@@ -279,8 +279,8 @@ namespace CppRL
 				"Weapon Size",
 				std::nullopt,
 			},
-			// 0 is an ordinary weapon; a rating is a Strength score, and Table
-			// 1 stops at 25.
+			// 0 is an ordinary weapon; a rating is a Strength score, and those
+			// stop at 25.
 			Descriptor{
 				FieldId::STRENGTH_RATING,
 				FieldKind::ADJUST,

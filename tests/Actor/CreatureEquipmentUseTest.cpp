@@ -183,8 +183,7 @@ namespace CppRL
 		ASSERT_TRUE(potion.behavior.has_value())
 			<< "the potion carries nothing to use";
 
-		// The book's 2d4 + 2 (DMG PDF page 890), with the dice scripted to 3
-		// and 2.
+		// 2d4 + 2, with the dice scripted to 3 and 2.
 		mock.dice.set_next_roll(3);
 		mock.dice.set_next_roll(2);
 		const int healsBy = 3 + 2 + 2;

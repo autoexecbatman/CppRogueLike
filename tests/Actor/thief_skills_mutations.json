@@ -17,7 +17,7 @@
       "file": "src/ThiefSkills.cpp",
       "original": "\t\tconstexpr std::array<int, THIEF_SKILL_COUNT>\n\t\t\tBASE_SCORE{ 15, 10, 5, 10, 5, 15, 60, 0 };",
       "mutated": "\t\tconstexpr std::array<int, THIEF_SKILL_COUNT>\n\t\t\tBASE_SCORE{ 15, 10, 5, 10, 5, 15,50, 0 };",
-      "catches": "Table 26 mistranscribed, the one row nothing else would notice"
+      "catches": "a base score mistyped, which nothing else would notice"
     },
     {
       "file": "src/ThiefSkills.cpp",
@@ -29,13 +29,13 @@
       "file": "src/ThiefSkills.cpp",
       "original": "constexpr int HIGHEST_PRINTED_DEXTERITY = 19;",
       "mutated": "constexpr int HIGHEST_PRINTED_DEXTERITY = 18;",
-      "catches": "the table's last printed row dropped, so 19 reads 18's"
+      "catches": "the table's last row dropped, so 19 reads 18's"
     },
     {
       "file": "src/ThiefSkills.cpp",
       "original": "\t{ 10, 0, -10, -20, -15 }, // Move Silently",
       "mutated": "\t{ 0, 0, -10, -20, -15 }, // Move Silently",
-      "catches": "Table 29's No Armor column read as no adjustment rather than a bonus"
+      "catches": "the No Armor column read as no adjustment rather than a bonus"
     },
     {
       "file": "src/ThiefSkills.cpp",
@@ -47,7 +47,7 @@
       "file": "src/ThiefSkills.cpp",
       "original": "\treturn std::clamp(total, 0, THIEF_SKILL_MAXIMUM);",
       "mutated": "\treturn std::max(total, 0);",
-      "catches": "the 95 ceiling the book puts on every skill"
+      "catches": "the 95 ceiling on every skill"
     },
     {
       "file": "src/ThiefSkills.cpp",
@@ -71,7 +71,7 @@
       "file": "src/ThiefSkills.cpp",
       "original": "\tif (assigned_to(skill) >= perSkillLimit)",
       "mutated": "\tif (assigned_to(skill) > perSkillLimit)",
-      "catches": "one point past the limit, the boundary the book states"
+      "catches": "one point past the limit"
     },
     {
       "file": "src/ThiefSkills.cpp",
@@ -95,19 +95,19 @@
       "file": "src/ThiefSkills.cpp",
       "original": "\t{ \"hide_armor\", ThiefArmor::HIDE_OR_STUDDED_LEATHER },",
       "mutated": "\t{ \"hide_armor\", ThiefArmor::LEATHER },",
-      "catches": "an armour read in the wrong one of Table 29's columns"
+      "catches": "an armour read in the wrong column"
     },
     {
       "file": "src/Player.cpp",
       "original": "\tif (get_creature_class() != CreatureClass::ROGUE)",
       "mutated": "\tif (get_creature_class() == CreatureClass::ROGUE)",
-      "catches": "thief skills given to every class but the one the book gives them to"
+      "catches": "thief skills given to every class but the rogue"
     },
     {
       "file": "src/Player.cpp",
       "original": "\t\treturn ThiefArmor::NONE;",
       "mutated": "\t\treturn ThiefArmor::LEATHER;",
-      "catches": "an empty body slot read as leather, losing Table 29's bonus column"
+      "catches": "an empty body slot read as leather, losing the bonus for wearing nothing"
     },
     {
       "file": "src/Player.cpp",
@@ -125,7 +125,7 @@
       "file": "src/Player.cpp",
       "original": "\t\treturn { 0, 10, 15, 0, 0, 0, -10, -5 };",
       "mutated": "\t\treturn { 0, 10, 15, 0, 0, 0, 10, -5 };",
-      "catches": "Table 27's dwarf penalty on Climb Walls read as a bonus"
+      "catches": "the dwarf's penalty on Climb Walls read as a bonus"
     }
   ]
 }

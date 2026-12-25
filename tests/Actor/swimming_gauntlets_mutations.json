@@ -17,7 +17,7 @@
       "file": "data/content/items.json",
       "original": "        \"effect\": \"swimming\",",
       "mutated": "        \"effect\": \"none\",",
-      "catches": "the gauntlets losing the one thing the book does give them"
+      "catches": "the gauntlets losing the one thing they do grant"
     },
     {
       "file": "src/Creature.cpp",

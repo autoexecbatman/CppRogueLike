@@ -1,17 +1,14 @@
 // file: ThiefSkillsTest.cpp
-// The thief's eight skills, from Player's Handbook Tables 26 to 29 (PDF pages 84
-// to 86). Every expected number below is read off those tables, never off the code.
+// The thief's eight skills. Every expected number below comes from the rules
+// that follow, never from the code.
 //
-// Table 26, base scores: Pick Pockets 15, Open Locks 10, Find/Remove Traps 5,
-// Move Silently 10, Hide in Shadows 5, Detect Noise 15, Climb Walls 60,
-// Read Languages 0.
+// Base scores: Pick Pockets 15, Open Locks 10, Find/Remove Traps 5, Move
+// Silently 10, Hide in Shadows 5, Detect Noise 15, Climb Walls 60, Read
+// Languages 0.
 //
-// The discretionary points are the book's own: "all thieves at 1st level receive 60
-// discretionary percentage points that they can add to their base scores. No more
-// than 30 points can be assigned to any single skill... Each time the thief rises a
-// level in experience, the player receives another 30 points to distribute. No more
-// than 15 points per level can be assigned to a single skill, and no skill can be
-// raised above 95 percent, including all adjustments for Dexterity, race, and armor."
+// A thief's skill is its base score, moved by race, Dexterity and armour, and
+// raised by points: 60 of them at 1st level, at most 30 on one skill, and 30
+// more at each later level, at most 15 on one skill. The total stops at 95.
 //
 // Run it:
 //
@@ -39,11 +36,11 @@ namespace CppRL
 		constexpr std::array<int, THIEF_SKILL_COUNT>
 			NO_RACE{ 0, 0, 0, 0, 0, 0, 0, 0 };
 
-		// Table 27's dwarf column, in ALL_THIEF_SKILL order.
+		// A dwarf's adjustments, in ALL_THIEF_SKILL order.
 		constexpr std::array<int, THIEF_SKILL_COUNT>
 			DWARF{ 0, 10, 15, 0, 0, 0, -10, -5 };
 
-		// Table 27's halfling column.
+		// A halfling's.
 		constexpr std::array<int, THIEF_SKILL_COUNT>
 			HALFLING{ 5, 5, 5, 10, 15, 5, -15, -5 };
 
@@ -64,8 +61,8 @@ namespace CppRL
 		}
 	} // namespace
 
-	// Table 26, read straight down.
-	TEST(ThiefSkillsTest, TableTwentySixGivesEachSkillItsBaseScore)
+	// Each skill before anything adjusts it.
+	TEST(ThiefSkillsTest, EachSkillHasItsBaseScore)
 	{
 		EXPECT_EQ(thief_skill_base(ThiefSkill::PICK_POCKETS), 15);
 		EXPECT_EQ(thief_skill_base(ThiefSkill::OPEN_LOCKS), 10);
@@ -77,10 +74,9 @@ namespace CppRL
 		EXPECT_EQ(thief_skill_base(ThiefSkill::READ_LANGUAGES), 0);
 	}
 
-	// Table 28's five columns. The three skills with no column are unaffected,
-	// which is a claim about the table rather than an absence: Detect Noise,
-	// Climb Walls and Read Languages are printed nowhere in it.
-	TEST(ThiefSkillsTest, TableTwentyEightAdjustsFiveSkillsAndLeavesThreeAlone)
+	// Dexterity moves five of the skills. Detect Noise, Climb Walls and Read
+	// Languages take nothing from it at any score.
+	TEST(ThiefSkillsTest, DexterityAdjustsFiveSkillsAndLeavesThreeAlone)
 	{
 		EXPECT_EQ(
 			thief_skill_dexterity_adjustment(ThiefSkill::PICK_POCKETS, 9),
@@ -153,10 +149,9 @@ namespace CppRL
 		}
 	}
 
-	// The rows the old hand-written ladder got wrong. It read Dexterity 10 as
-	// -10, 11 and 12 as -5, 15 as +5 and everything from 17 up as +10; Table
-	// 28's Open Locks column says -5, 0, 0, 0, and 10, 15, 20 at 17, 18 and 19.
-	TEST(ThiefSkillsTest, TableTwentyEightOpenLocksRunsRowByRow)
+	// Open Locks takes -5 at Dexterity 10, nothing from 11 to 15, and then +5,
+	// +10, +15 and +20 from 16 to 19.
+	TEST(ThiefSkillsTest, DexterityMovesOpenLocksRowByRow)
 	{
 		EXPECT_EQ(
 			thief_skill_dexterity_adjustment(ThiefSkill::OPEN_LOCKS, 10),
@@ -181,9 +176,9 @@ namespace CppRL
 			15);
 	}
 
-	// The book prints 9 through 19. Gauntlets of dexterity reach past it, and
+	// The rows run from 9 to 19. Gauntlets of dexterity reach past them, and
 	// the edge row holds rather than the lookup falling off the end.
-	TEST(ThiefSkillsTest, ADexterityOffTheTableReadsTheNearestPrintedRow)
+	TEST(ThiefSkillsTest, ADexterityOffTheTableReadsTheNearestRow)
 	{
 		// Row 19's Open Locks is +20, and 25 is above it.
 		EXPECT_EQ(
@@ -196,9 +191,9 @@ namespace CppRL
 			-20);
 	}
 
-	// Table 29. Leather is the base scores' own assumption, so it adjusts
-	// nothing; wearing nothing is a bonus column.
-	TEST(ThiefSkillsTest, TableTwentyNineAdjustsForWhatIsWorn)
+	// Leather is the base scores' own assumption, so it adjusts nothing;
+	// wearing nothing is a bonus.
+	TEST(ThiefSkillsTest, WhatIsWornAdjustsTheSkills)
 	{
 		for (const ThiefSkill skill : ALL_THIEF_SKILL)
 		{
@@ -261,8 +256,7 @@ namespace CppRL
 				ThiefArmor::HIDE_OR_STUDDED_LEATHER),
 			-10);
 
-		// Chain is kinder than studded leather on five of the eight, which is
-		// the table's own shape rather than a transcription slip.
+		// Chain is kinder than studded leather on five of the eight skills.
 		EXPECT_EQ(
 			thief_skill_armor_adjustment(
 				ThiefSkill::PICK_POCKETS,
@@ -292,7 +286,7 @@ namespace CppRL
 			0);
 	}
 
-	// The armour the game ships, read into Table 29's columns by its item key.
+	// The armour the game ships, read into its column by its item key.
 	TEST(ThiefSkillsTest, EachArmorTheDataShipsFindsItsColumn)
 	{
 		EXPECT_EQ(thief_armor_column("leather_armor"), ThiefArmor::LEATHER);
@@ -312,8 +306,7 @@ namespace CppRL
 			thief_armor_column("ring_mail"),
 			ThiefArmor::CHAIN_OR_RING_MAIL);
 
-		// Table 29 prints no column for anything heavier, and the book does not
-		// let a thief wear it either.
+		// Anything heavier has no column, and a thief has no skill in it.
 		EXPECT_FALSE(thief_armor_column("plate_mail").has_value());
 		EXPECT_FALSE(thief_armor_column("full_plate").has_value());
 		EXPECT_FALSE(thief_armor_column("splint_mail").has_value());
@@ -322,10 +315,10 @@ namespace CppRL
 
 	// The keys above are the data's, so a rename must not leave the table
 	// pointing at nothing. This walks items.json rather than trusting the
-	// spelling: every armour the book gives a column has to still be there
-	// under that key, and every other suit of armour the game ships has to come
-	// back with no column.
-	TEST(ThiefSkillsTest, EveryArmorTheDataShipsIsAnsweredForByTableTwentyNine)
+	// spelling: every armour with a column has to still be there under that
+	// key, and every other suit of armour the game ships has to come back with
+	// no column.
+	TEST(ThiefSkillsTest, EveryArmorTheDataShipsIsAnsweredFor)
 	{
 		std::ifstream file(Paths::resolve(Paths::ITEMS));
 		ASSERT_TRUE(file.is_open()) << "items.json did not open";
@@ -350,18 +343,18 @@ namespace CppRL
 				continue;
 			}
 
-			const bool bookGivesAColumn =
+			const bool hasAColumn =
 				std::ranges::find(WITH_A_COLUMN, key) != WITH_A_COLUMN.end();
-			if (bookGivesAColumn)
+			if (hasAColumn)
 			{
 				++found;
 				EXPECT_TRUE(thief_armor_column(key).has_value())
-					<< key << " lost its Table 29 column";
+					<< key << " lost its column";
 			}
 			else
 			{
 				EXPECT_FALSE(thief_armor_column(key).has_value())
-					<< key << " was given a column Table 29 does not print";
+					<< key << " was given a column, and it should have none";
 			}
 		}
 
@@ -369,8 +362,7 @@ namespace CppRL
 			<< "an armour thief_armor_column names is no longer in items.json under that key";
 	}
 
-	// Base, race, Dexterity, armour and points, added the way the book adds
-	// them.
+	// Base, race, Dexterity, armour and points, added up.
 	TEST(ThiefSkillsTest, AScoreIsTheBaseAndEveryAdjustmentAndThePointsSpent)
 	{
 		// A halfling thief, Dexterity 17, in leather, 20 points on Hide in
@@ -384,7 +376,7 @@ namespace CppRL
 				20),
 			45);
 
-		// The same halfling wearing nothing gains Table 29's +5.
+		// The same halfling wearing nothing gains 5.
 		EXPECT_EQ(
 			thief_skill_score(
 				ThiefSkill::HIDE_IN_SHADOWS,
@@ -406,7 +398,8 @@ namespace CppRL
 			30);
 	}
 
-	// "no skill can be raised above 95 percent, including all adjustments".
+	// Base 60, +10 for no armour and 60 points come to 130, and the score stops
+	// at 95.
 	TEST(ThiefSkillsTest, NoScoreRisesAboveNinetyFive)
 	{
 		EXPECT_EQ(
@@ -419,9 +412,8 @@ namespace CppRL
 			95);
 	}
 
-	// "the character must spend points raising his skill percentage to at least
-	// 1% before he can use the skill" - so a negative total reads as a skill
-	// not yet had.
+	// A total below 1 is a skill the thief does not have, so a negative one
+	// reads as 0.
 	TEST(ThiefSkillsTest, AdjustmentsBelowZeroLeaveNoSkillAtAll)
 	{
 		// An elf, Dexterity 9, in chain: base 10, elf -5, Dexterity -10, chain
@@ -446,9 +438,8 @@ namespace CppRL
 			5);
 	}
 
-	// "all thieves at 1st level receive 60 discretionary percentage points...
-	// Each time the thief rises a level in experience, the player receives
-	// another 30."
+	// The points and the limit on one skill, at 1st level and at the levels
+	// after it.
 	TEST(ThiefSkillsTest, TheGrantIsSixtyAtFirstLevelAndThirtyAfterwards)
 	{
 		EXPECT_EQ(thief_skill_grant_at_level(1).points, 60);
@@ -491,7 +482,7 @@ namespace CppRL
 		EXPECT_EQ(allocation.score(ThiefSkill::OPEN_LOCKS), before + 1);
 	}
 
-	// "No more than 30 points can be assigned to any single skill."
+	// Thirty points fill a skill at 1st level, and the thirty-first is refused.
 	TEST(ThiefSkillsTest, AtFirstLevelNoSkillTakesMoreThanThirtyOfTheSixty)
 	{
 		ThiefSkillAllocation allocation =
@@ -513,8 +504,8 @@ namespace CppRL
 		EXPECT_TRUE(allocation.can_assign(ThiefSkill::MOVE_SILENTLY));
 	}
 
-	// "No more than 15 points per level can be assigned to a single skill" -
-	// and the limit is on this grant, not on what the skill already carries.
+	// Fifteen points fill a skill at a later level, and the limit is on this
+	// grant, not on what the skill already carries.
 	TEST(ThiefSkillsTest, ALaterGrantPutsNoMoreThanFifteenOnASkillAlreadyBought)
 	{
 		constexpr std::array<int, THIEF_SKILL_COUNT>
@@ -543,7 +534,7 @@ namespace CppRL
 	}
 
 	// A point that cannot raise the score is a point thrown away, so the screen
-	// refuses it: 95 is the ceiling "including all adjustments".
+	// refuses it once every adjustment is in and the score stands at 95.
 	TEST(ThiefSkillsTest, NoPointIsTakenOnceTheScoreStandsAtNinetyFive)
 	{
 		constexpr std::array<int, THIEF_SKILL_COUNT>

@@ -3,9 +3,9 @@
 // and the points it spent, read off Player rather than off the tables.
 //
 // The tables themselves are ThiefSkillsTest's. What is checked here is that the
-// character feeds them the right three things - Table 27's column for its race,
-// Table 28's row for the Dexterity it is carrying now, Table 29's column for what
-// is in its body slot - and that the points survive a save.
+// character feeds them the right three things - its race, the Dexterity it is
+// carrying now, and what is in its body slot - and that the points survive a
+// save.
 //
 // Run it:
 //
@@ -91,21 +91,21 @@ namespace CppRL
 	};
 
 	// Base 10, dwarf +10, Dexterity 17 +10, leather 0, nothing spent.
-	TEST_F(ThiefSkillCharacterTest, ADwarfRogueInLeatherReadsTheBookNumber)
+	TEST_F(ThiefSkillCharacterTest, ADwarfRogueInLeatherAddsRaceAndDexterity)
 	{
 		wear("leather_armor");
 
 		EXPECT_EQ(player->thief_armor(), ThiefArmor::LEATHER);
 		EXPECT_EQ(player->thief_skill(ThiefSkill::OPEN_LOCKS), 30);
 
-		// Table 27's other dwarf entries reach the same way: +15 on traps, -10
-		// on walls.
+		// A dwarf's other adjustments reach the same way: +15 on traps, -10 on
+		// walls.
 		EXPECT_EQ(player->thief_skill(ThiefSkill::FIND_REMOVE_TRAPS), 5 + 15);
 		EXPECT_EQ(player->thief_skill(ThiefSkill::CLIMB_WALLS), 60 - 10);
 	}
 
-	// Table 29's "No Armor" column is a bonus, so an empty body slot is not the
-	// same as leather.
+	// Wearing nothing is a bonus, so an empty body slot is not the same as
+	// leather.
 	TEST_F(ThiefSkillCharacterTest, AnEmptyBodySlotIsTheNoArmorColumn)
 	{
 		EXPECT_EQ(player->thief_armor(), ThiefArmor::NONE);
@@ -117,7 +117,7 @@ namespace CppRL
 		EXPECT_EQ(player->thief_skill(ThiefSkill::MOVE_SILENTLY), 15);
 	}
 
-	// Chain mail is the last column Table 29 prints.
+	// Chain mail is the heaviest armour that leaves a thief any skill.
 	TEST_F(ThiefSkillCharacterTest, ChainMailIsTheLastColumnAndItCosts)
 	{
 		wear("chain_mail");
@@ -127,8 +127,7 @@ namespace CppRL
 		EXPECT_EQ(player->thief_skill(ThiefSkill::MOVE_SILENTLY), 15 - 15);
 	}
 
-	// Nothing heavier has a column, and the book does not let a thief wear it:
-	// the character has no skill rather than a guessed one.
+	// In anything heavier the character has no skill rather than a guessed one.
 	TEST_F(ThiefSkillCharacterTest, ArmorOffTheTableLeavesNoSkillAtAll)
 	{
 		wear("plate_mail");
@@ -174,7 +173,7 @@ namespace CppRL
 			atFirstLevel + 30);
 	}
 
-	// Gauntlets of dexterity carry a thief past the table's last printed row.
+	// Gauntlets of dexterity carry a thief past the table's last row.
 	TEST_F(ThiefSkillCharacterTest, ADexterityPastTheTableStillAnswers)
 	{
 		wear("leather_armor");

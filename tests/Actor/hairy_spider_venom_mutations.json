@@ -23,7 +23,7 @@
       "file": "data/content/monsters.json",
       "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
       "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4\"\n      },\n      \"save_bonus\": 2\n    },\n",
-      "catches": "1d4 rounds where the book prints 1d4+1"
+      "catches": "1d4 rounds where the poison lasts 1d4+1"
     },
     {
       "file": "src/MonsterStrike.cpp",
@@ -47,7 +47,7 @@
       "file": "data/content/monsters.json",
       "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 1,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
       "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 0,\n      \"onset_rounds\": 1,\n      \"penalty\": {\n        \"amount\": 2,\n        \"rounds\": \"1d4+1\"\n      },\n      \"save_bonus\": 2\n    },\n",
-      "catches": "the one point the book prints for both armour class and attack rolls"
+      "catches": "the one point the poison takes off both armour class and attack rolls"
     },
     {
       "file": "src/BuffSystem.cpp",

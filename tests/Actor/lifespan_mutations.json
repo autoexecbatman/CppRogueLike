@@ -23,7 +23,7 @@
       "file": "src/Lifespan.cpp",
       "original": "\tconst int natural = lifespan.natural_age();",
       "mutated": "\tconst int natural = lifespan.physical_age();",
-      "catches": "magical years giving the Intelligence and Wisdom the book reserves for time"
+      "catches": "magical years giving the Intelligence and Wisdom only lived years bring"
     },
     {
       "file": "src/Lifespan.cpp",
@@ -35,7 +35,7 @@
       "file": "src/Lifespan.cpp",
       "original": "\tDiceExpr{ 3, 20, 0 },\n\t\t\t\t62,\n\t\t\t\t83,\n\t\t\t\t125,\n\t\t\t};",
       "mutated": "\tDiceExpr{ 3, 20, 0 },\n\t\t\t\t63,\n\t\t\t\t83,\n\t\t\t\t125,\n\t\t\t};",
-      "catches": "the half-elf's middle age as the fraction rounded up instead of the printed 62"
+      "catches": "the half-elf's middle age as the fraction rounded up instead of 62"
     },
     {
       "file": "src/Lifespan.cpp",

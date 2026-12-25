@@ -1,15 +1,12 @@
 // file: AbilityAllocationTest.cpp
-// Method VI, the Player's Handbook's allocation method (PDF page 24).
+// What the ability allocation lets a player do.
 //
-// The book's whole rule: "Each ability starts with a score of 8. Then roll seven
-// dice. These dice can be added to your character's abilities as you wish. All the
-// points on a die must be added to the same ability score. For example, if a 6 is
-// rolled on one die, all 6 points must be assigned to one ability. You can add as
-// many dice as you want to any ability, but no ability score can exceed 18 points.
-// If you cannot make an 18 by exact count on the dice, you cannot have an 18 score."
+// Every ability starts at 8. Seven dice are rolled, and each goes whole onto
+// one ability, any number of them onto the same one. No score may pass 18, and
+// only dice that add up to it exactly reach it.
 //
-// Every expected number below is worked from that paragraph and from Table 13's
-// class minimums (PDF page 53), never from what the code returns.
+// Every expected number below is worked from those rules and from the least
+// score each class needs, never from what the code returns.
 //
 // Run it:
 //
@@ -46,7 +43,7 @@ namespace CppRL
 		}
 	} // namespace
 
-	// "Each ability starts with a score of 8."
+	// All six start alike, before a die is spent.
 	TEST(AbilityAllocationTest, EveryAbilityStartsAtEight)
 	{
 		const AbilityAllocation allocation =
@@ -60,8 +57,7 @@ namespace CppRL
 		EXPECT_EQ(allocation.pool().size(), 7u);
 	}
 
-	// "All the points on a die must be added to the same ability score": a 6
-	// raises one ability by 6, and the die leaves the pool whole.
+	// A 6 raises one ability by 6, and the die leaves the pool whole.
 	TEST(AbilityAllocationTest, AWholeDieLandsOnOneAbility)
 	{
 		AbilityAllocation allocation =
@@ -76,7 +72,7 @@ namespace CppRL
 		EXPECT_EQ(allocation.pool().front(), 3);
 	}
 
-	// "You can add as many dice as you want to any ability."
+	// One ability may take any number of dice.
 	TEST(AbilityAllocationTest, SeveralDiceMayLandOnOneAbility)
 	{
 		AbilityAllocation allocation =
@@ -90,9 +86,8 @@ namespace CppRL
 		EXPECT_TRUE(allocation.pool().empty());
 	}
 
-	// "No ability score can exceed 18 points." A 6 onto a 14 would make 20, so
-	// that die cannot go there at all - the book gives no way to spend part of
-	// one.
+	// A 6 onto a 14 would make 20, so that die cannot go there at all, and no
+	// part of a die can be spent.
 	TEST(AbilityAllocationTest, ADieThatWouldPassEighteenCannotBeSpentThere)
 	{
 		AbilityAllocation allocation =
@@ -108,9 +103,8 @@ namespace CppRL
 			<< "the 6 still fits elsewhere";
 	}
 
-	// "If you cannot make an 18 by exact count on the dice, you cannot have an
-	// 18 score." A pool of 3s reaches 17 and stops: no combination sums to the
-	// 10 an 18 needs.
+	// A pool of 3s reaches 17 and stops: no combination sums to the 10 an 18
+	// needs.
 	TEST(AbilityAllocationTest, AnEighteenNeedsAnExactCount)
 	{
 		AbilityAllocation allocation =
@@ -125,8 +119,7 @@ namespace CppRL
 		EXPECT_EQ(allocation.allocated(Ability::INTELLIGENCE), 17);
 	}
 
-	// A die exactly filling the gap is allowed, which is what "by exact count"
-	// permits.
+	// A die that fills the gap exactly is allowed.
 	TEST(AbilityAllocationTest, ADieThatFillsTheGapExactlyMakesEighteen)
 	{
 		AbilityAllocation allocation =
@@ -166,11 +159,9 @@ namespace CppRL
 		EXPECT_FALSE(allocation.has_placed(Ability::STRENGTH));
 	}
 
-	// Table 13: a fighter cannot be played under Strength 9, so an untouched
-	// allocation is one point short and a single die settles it.
-	TEST(
-		AbilityAllocationTest,
-		AFighterIsShortUntilItsStrengthMeetsTableThirteen)
+	// A fighter cannot be played under Strength 9, so an untouched allocation
+	// is one point short and a single die settles it.
+	TEST(AbilityAllocationTest, AFighterIsShortUntilItsStrengthReachesNine)
 	{
 		AbilityAllocation allocation =
 			with_pool({ 1, 4 }, CreatureClass::FIGHTER);
@@ -205,8 +196,7 @@ namespace CppRL
 		EXPECT_FALSE(class_ability_minimum(CreatureClass::MONSTER).has_value());
 	}
 
-	// A monster has no row in Table 13, so an allocation for one is never
-	// short.
+	// A monster has no least score, so an allocation for one is never short.
 	TEST(AbilityAllocationTest, AClassWithNoRowIsNeverShort)
 	{
 		const AbilityAllocation allocation =
@@ -216,9 +206,9 @@ namespace CppRL
 	}
 
 	// The race is paid after the character is built, so a halfling fighter
-	// reads one Strength lower than it allocated and Table 13 judges the lower
-	// number. Allocating to 9 leaves it short; 10 is what a halfling fighter
-	// has to reach.
+	// reads one Strength lower than it allocated, and the class's least score
+	// is asked of the lower number. Allocating to 9 leaves it short; 10 is what
+	// a halfling fighter has to reach.
 	TEST(AbilityAllocationTest, ARaceIsShownAndJudgedButNotAllocated)
 	{
 		AbilityAllocation halflingFighter{

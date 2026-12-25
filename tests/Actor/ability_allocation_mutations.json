@@ -29,13 +29,13 @@
       "file": "src/AbilityAllocation.h",
       "original": "inline constexpr int ABILITY_MAXIMUM = 18;",
       "mutated": "inline constexpr int ABILITY_MAXIMUM = 19;",
-      "catches": "a score allowed past the 18 the book caps it at"
+      "catches": "a score allowed past its cap of 18"
     },
     {
       "file": "src/AbilityAllocation.cpp",
       "original": "\treturn allocated(ability) + unplaced.at(dieIndex) <= ABILITY_MAXIMUM;",
       "mutated": "\treturn allocated(ability) + unplaced.at(dieIndex) < ABILITY_MAXIMUM;",
-      "catches": "a die that fills the gap to exactly 18 refused, which is the count the book allows"
+      "catches": "a die that fills the gap to exactly 18 refused, where it is allowed"
     },
     {
       "file": "src/AbilityAllocation.cpp",
@@ -59,7 +59,7 @@
       "file": "src/AbilityAllocation.cpp",
       "original": "\t\tif (!required.has_value() ||\n\t\t\tscore(required->ability) >= required->score)",
       "mutated": "\t\tif (!required.has_value() ||allocated(required->ability) >= required->score)",
-      "catches": "Table 13 judged before the race is paid, so a halfling fighter passes at 8"
+      "catches": "the class's least score asked before the race is paid, so a halfling fighter passes at 8"
     },
     {
       "file": "src/AbilityAllocation.cpp",

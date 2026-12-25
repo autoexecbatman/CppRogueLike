@@ -2,10 +2,10 @@
 // What one key does on the thief skill screen, checked without opening the screen.
 //
 // after_thief_skill_key is the screen's key handling lifted out of
-// MenuThiefSkills::menu, which also draws and so needs a window. The numbers come from
-// the book: a 1st-level thief has 60 points with at most 30 on one skill, a later
-// level 30 with at most 15, and no skill rises past 95 (Player's Handbook, Tables 26
-// to 29, through ThiefSkillAllocation). The drawing stays covered by screenshots.
+// MenuThiefSkills::menu, which also draws and so needs a window. A 1st-level
+// thief has 60 points with at most 30 on one skill, a later level 30 with at
+// most 15, and no skill rises past 95. The drawing stays covered by
+// screenshots.
 //
 // Run it:
 //
@@ -25,15 +25,15 @@ namespace CppRL
 
 	namespace
 	{
-		// Table 27 for a human is a row of zeroes, and Dexterity 13 sits in
-		// Table 28's flat row, so neither moves a score here.
+		// A human has no racial adjustment and Dexterity 13 adjusts nothing, so
+		// neither moves a score here.
 		constexpr std::array<int, THIEF_SKILL_COUNT> NO_RACIAL_ADJUSTMENT{};
 		constexpr int UNADJUSTED_DEXTERITY = 13;
 		constexpr std::array<int, THIEF_SKILL_COUNT> NOTHING_SPENT_YET{};
 
 		// A thief at the given level with the screen opened on Pick Pockets.
-		// Leather is Table 29's column of zeroes, the armour the base scores
-		// already assume.
+		// Leather adjusts nothing: it is the armour the base scores already
+		// assume.
 		ThiefSkillScreenState screen_at_level(
 			int level,
 			std::array<int, THIEF_SKILL_COUNT> alreadySpent)

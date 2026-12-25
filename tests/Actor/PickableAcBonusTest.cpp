@@ -33,20 +33,19 @@ namespace CppRL
 
 	TEST(PickableAcBonus, Shield_ReturnsMinusOne)
 	{
-		// AD&D 2e: shield grants +1 AC improvement, encoded as -1 (lower AC =
-		// better)
+		// A shield betters armour class by 1, held as -1 because lower is
+		// better.
 		const ItemBehavior behavior = Shield{};
 		EXPECT_EQ(get_item_ac_bonus(behavior), -1);
 	}
 
-	// A helm of brilliance "is armor of +2 value" (Dungeon Master's Guide, PDF
-	// page 968 of the 2e archive), and its worth is the item's own effectBonus
-	// rather than a number the code keeps beside it.
+	// An empowered helm of brilliance betters armour class by its own
+	// effectBonus rather than by a number the code keeps beside it.
 	TEST(PickableAcBonus, MagicalHelm_Brilliance_IsWorthItsOwnBonus)
 	{
-		const ItemBehavior asTheBookRatesIt =
+		const ItemBehavior plusTwoHelm =
 			MagicalHelm{ MagicalEffect::BRILLIANCE, 2, HelmCommand::EMPOWERED };
-		EXPECT_EQ(get_item_ac_bonus(asTheBookRatesIt), -2);
+		EXPECT_EQ(get_item_ac_bonus(plusTwoHelm), -2);
 	}
 
 	TEST(
@@ -72,8 +71,7 @@ namespace CppRL
 
 		const int shippedBonus =
 			items.at("helm_of_brilliance").at("effectBonus").get<int>();
-		EXPECT_EQ(shippedBonus, 2)
-			<< "the shipped helm is no longer the book's +2 helm";
+		EXPECT_EQ(shippedBonus, 2) << "the shipped helm is no longer a +2 helm";
 
 		const ItemBehavior behavior = MagicalHelm{
 			MagicalEffect::BRILLIANCE,
@@ -83,8 +81,7 @@ namespace CppRL
 		EXPECT_EQ(get_item_ac_bonus(behavior), -2);
 	}
 
-	// Until its command word is spoken the helm is "nothing more than an
-	// ordinary piece of armor".
+	// A dormant helm betters nothing.
 	TEST(PickableAcBonus, MagicalHelm_Brilliance_IsWorthNothingDormant)
 	{
 		const ItemBehavior unspoken =
@@ -105,7 +102,7 @@ namespace CppRL
 		EXPECT_EQ(get_item_ac_bonus(behavior), 0);
 	}
 
-	// DMG page 908: a ring of protection's plus is its armour class bonus.
+	// A ring of protection's plus is its armour class bonus.
 	TEST(PickableAcBonus, MagicalRing_Protection_ReturnsNegativePlus)
 	{
 		const ItemBehavior behavior =

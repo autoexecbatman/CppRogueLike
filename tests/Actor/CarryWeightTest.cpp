@@ -128,10 +128,8 @@ namespace CppRL
 			<< "a refused item must not be kept";
 	}
 
-	// The book totals "the pounds of gear carried by the creature or character"
-	// and draws no line between the pack and the body (Player's Handbook, PDF
-	// page 160). Worn plate is still plate: putting it on cannot be a way to
-	// carry it for nothing.
+	// What a creature wears weighs on it like what it packs. Worn plate is
+	// still plate: putting it on cannot be a way to carry it for nothing.
 	TEST_F(CarryWeightTest, WhatIsWornCountsAgainstTheLimit)
 	{
 		carrier.set_body_plan(mock.body_plans.get("humanoid"));
@@ -173,12 +171,10 @@ namespace CppRL
 			<< "the worn half of the load did not count";
 	}
 
-	// "To calculate encumbrance, simply total the pounds of gear carried by the
-	// creature or character. Add five pounds for clothing, if any is worn."
-	// (Player's Handbook, PDF page 160.) The game has no clothing item, so the
-	// allowance is the load a character starts from rather than something in a
-	// slot.
-	TEST_F(CarryWeightTest, ACharacterCarriesTheBooksFivePoundsOfClothing)
+	// A character's clothes weigh five pounds. The game has no clothing item,
+	// so the allowance is the load a character starts from rather than
+	// something in a slot.
+	TEST_F(CarryWeightTest, ACharacterCarriesFivePoundsOfClothing)
 	{
 		carrier.set_creature_class(CreatureClass::ROGUE);
 
@@ -192,8 +188,8 @@ namespace CppRL
 		EXPECT_EQ(InventoryOperations::get_total_weight(carrier), 15);
 	}
 
-	// Table 47 is Character Encumbrance, and nothing here dresses a creature. A
-	// monster carries what it carries.
+	// The clothing allowance is a character's. A monster's load is what it
+	// carries.
 	TEST_F(CarryWeightTest, AMonsterWearsNoClothing)
 	{
 		carrier.set_creature_class(CreatureClass::MONSTER);
@@ -228,10 +224,8 @@ namespace CppRL
 				*ctx.dataManager));
 	}
 
-	// A thousand coins weigh one pound - the owner's ruling, 2026-10-03. The
-	// archive prints no coins-per-pound figure anywhere, so this is a stated
-	// exception and not a rule read off a table. A monster carries it here so
-	// the clothing allowance is not in the sum.
+	// A thousand coins weigh one pound. A monster carries them here so the
+	// clothing allowance is not in the sum.
 	TEST_F(CarryWeightTest, AThousandCoinsWeighOnePound)
 	{
 		carrier.set_creature_class(CreatureClass::MONSTER);

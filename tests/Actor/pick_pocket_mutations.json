@@ -23,7 +23,7 @@
       "file": "src/PickPocket.cpp",
       "original": "\t\t\troll >= pick_pocket_notice_roll(victim.get_creature_level());",
       "mutated": "\t\t\troll > pick_pocket_notice_roll(victim.get_creature_level());",
-      "catches": "the notice roll itself goes unnoticed, so the book's 97 for a level 1 victim is safe"
+      "catches": "the notice roll itself goes unnoticed, so a 97 against a level 1 victim is safe"
     },
     {
       "file": "src/PickPocket.cpp",

@@ -36,7 +36,7 @@ namespace CppRL
 		// format and not about luck.
 		const std::vector<int> ROLLED_POOL{ 4, 4, 2, 1, 6, 3, 5 };
 
-		// Table 2's halfling: -1 Strength, +1 Dexterity, and nothing else. The
+		// A halfling has -1 Strength, +1 Dexterity, and nothing else. It is the
 		// only race here that touches Strength, which is what makes it the
 		// useful one to print.
 		constexpr std::array<int, ABILITY_COUNT> HALFLING{ -1, 1, 0, 0, 0, 0 };
@@ -118,7 +118,7 @@ namespace CppRL
 			"  Strength      14 -1 = 13");
 	}
 
-	// A positive modifier carries its sign, so the two halves of Table 2 read
+	// A positive modifier carries its sign, so a bonus and a penalty read
 	// alike.
 	TEST(AbilityAllocationTextTest, APositiveModifierCarriesItsSign)
 	{
@@ -184,9 +184,9 @@ namespace CppRL
 		EXPECT_EQ(dice_pool_line(allocation), "Dice: none left");
 	}
 
-	// The status line names Table 13's row, and names it on the score the race
-	// will leave rather than on the dice: a halfling fighter at the starting 8
-	// reads 7.
+	// The status line names the score the class still needs, asked of what the
+	// race will leave rather than of the dice: a halfling fighter at the
+	// starting 8 reads 7.
 	TEST(
 		AbilityAllocationTextTest,
 		TheStatusLineNamesTheUnmetMinimumThenReportsReady)

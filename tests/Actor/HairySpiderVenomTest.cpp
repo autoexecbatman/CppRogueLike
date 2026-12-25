@@ -112,8 +112,7 @@ namespace CppRL
 		}
 
 		// The roll this player needs against the venom: its own target, less
-		// the Constitution adjustment, less the +2 the hairy spider's entry
-		// grants.
+		// the Constitution adjustment, less the +2 a weak poison gives.
 		int venom_save_target()
 		{
 			const int constitutionBonus =
@@ -210,8 +209,7 @@ namespace CppRL
 			ctx.buffSystem->has_buff(*player, BuffType::HAIRY_SPIDER_VENOM));
 	}
 
-	// "weak poison": it takes no hit points at all, where the invented venom
-	// took 1d3.
+	// The venom takes no hit points at all.
 	TEST_F(HairySpiderVenomTest, TheVenomTakesNoHitPoints)
 	{
 		script({ HIT_ROLL, 1, venom_save_target() - 1, 2 });

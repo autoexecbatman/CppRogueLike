@@ -35,7 +35,7 @@
       "file": "src/Player.cpp",
       "original": "\tGameBalance::Leveling::HitPoints::STARTING_CUSHION +\n\t\t\tctx.dice->roll(1, get_hit_die());",
       "mutated": "\tctx.dice->roll(1, get_hit_die());",
-      "catches": "the cushion lost, the book's 1st level alone"
+      "catches": "the cushion lost, leaving the class die alone"
     },
     {
       "file": "src/GameBalance.h",

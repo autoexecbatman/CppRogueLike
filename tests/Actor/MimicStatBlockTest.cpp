@@ -1,15 +1,13 @@
 // file: MimicStatBlockTest.cpp
-// The mimic is the Monstrous Manual's killer mimic, the entry's second column (PDF page
-// 1700 of the local archive): Hit Dice 9-10, THAC0 11, damage 3-12 (smash), "Morale:
-// Champion" (15-16, and the top of the band is taken, as the dragon's Fanatic is 18),
-// and XP 2,000 at 9 HD or 3,000 at 10. Each expectation below is that block's, read from
-// the page. The owner set its first depth at 6, beside the monsters with the same THAC0
-// and XP.
+// The mimic: 9 or 10 Hit Dice, THAC0 11, a smash for 3-12, morale 16, and 2,000
+// experience at 9 Hit Dice or 3,000 at 10. It first appears at depth 6, beside
+// the monsters of the same THAC0 and experience.
 //
-// It is built from monsters.json like every other monster, and its Ai puts on its first
-// disguise once it is whole. The scripted rolls are taken in the order the data path
-// draws them: one 3d6 for each of the six scores (Constitution read from Table 8,
-// large), the number of hit dice, then each hit die.
+// It is built from monsters.json like every other monster, and its Ai puts on
+// its first disguise once it is whole. The scripted rolls are taken in the
+// order the data path draws them: one 3d6 for each of the six scores
+// (Constitution read on the large column), the number of hit dice, then each
+// hit die.
 //
 // Run it:
 //
@@ -39,8 +37,7 @@ namespace CppRL
 
 	namespace
 	{
-		// A large creature rolling 15 on Table 8 has Constitution 18, worth 4 a
-		// die.
+		// A large creature rolling 15 has Constitution 18, worth 4 a die.
 		constexpr int CONSTITUTION_BONUS_PER_DIE = 4;
 		constexpr int HIT_DIE_ROLLED = 1;
 
@@ -111,7 +108,7 @@ namespace CppRL
 		EXPECT_EQ(mimic->get_xp(), 3000);
 	}
 
-	TEST_F(MimicStatBlockTest, ItHitsAndSmashesAsTheBookGives)
+	TEST_F(MimicStatBlockTest, ItHitsAtElevenAndSmashesForThreeToTwelve)
 	{
 		script_a_mimic_of(9);
 		const auto mimic = build_a_mimic();
@@ -122,8 +119,8 @@ namespace CppRL
 		EXPECT_EQ(mimic->attacker->get_damage_info().displayRoll, "3d4");
 	}
 
-	// "Morale: Champion" is 15-16.
-	TEST_F(MimicStatBlockTest, ItsMoraleIsChampion)
+	// A mimic holds on a 2d10 of 16 or less.
+	TEST_F(MimicStatBlockTest, ItsMoraleIsSixteen)
 	{
 		EXPECT_EQ(mock.monsterRegistry.get_params("mimic").morale, 16);
 	}

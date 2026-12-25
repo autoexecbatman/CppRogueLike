@@ -1,8 +1,6 @@
 // file: KillCreditTest.cpp
-// Who is paid for a death. The DMG's Group Awards (Chapter 8, PDF page 678):
-// "All characters earn experience for victory over their foes", and only for
-// "those orcs they directly faced". So a death the player dealt pays its
-// experience and one kill; a death a monster or a hazard dealt pays nothing.
+// Who is paid for a death. A death the player dealt pays its experience and one
+// kill; a death a monster or a hazard dealt pays nothing.
 //
 // Every test checks both consumers of the one fact, the experience and the kill
 // count, before and after. The open row: the player at column 2, the rest on
@@ -262,8 +260,8 @@ namespace CppRL
 		EXPECT_EQ(player->get_kill_count(), 1);
 	}
 
-	// "All characters earn experience for victory over their foes": an undead
-	// the player's priest destroys by turning is that victory.
+	// An undead the player's priest destroys by turning is a kill like any
+	// other, and pays like one.
 	TEST_F(KillCreditTest, AnUndeadThePlayerTurnsToDustIsAVictoryOverAFoe)
 	{
 		player->set_creature_class(CreatureClass::CLERIC);

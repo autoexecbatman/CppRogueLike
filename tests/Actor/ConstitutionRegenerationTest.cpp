@@ -1,12 +1,10 @@
 // file: ConstitutionRegenerationTest.cpp
-// Table 3's regeneration column against the book (Player's Handbook, PDF page 33):
-// "The character heals 1 point of damage after the passage of the listed number of
-// turns. However, fire and acid damage ... cannot be regenerated in this manner.
-// These injuries must heal normally or be dealt with by magical means."
+// What a high Constitution heals by itself: 1 hit point each time its number of
+// turns goes by. Damage from fire and acid is never healed this way.
 //
-// The listed turns: 6 at Constitution 20, then 5, 4, 3, 2, and 1 at 25; nothing
-// below 20. "Ten combat rounds equal one turn" (PDF page 24), and a game turn is a
-// round, so Constitution 20 heals a point every 60 rounds and 25 every 10.
+// The number is 6 at Constitution 20, then 5, 4, 3, 2, and 1 at 25; nothing
+// below 20. A turn is ten rounds, so Constitution 20 heals a point every 60
+// rounds and 25 every 10.
 //
 // Run it:
 //
@@ -89,7 +87,7 @@ namespace CppRL
 			int turnsBetweenPoints{ 0 };
 		};
 
-		constexpr std::array<RegenerationRow, 6> TABLE_THREE{ {
+		constexpr std::array<RegenerationRow, 6> REGENERATION_ROWS{ {
 			{ 20, 6 },
 			{ 21, 5 },
 			{ 22, 4 },
@@ -98,7 +96,7 @@ namespace CppRL
 			{ 25, 1 },
 		} };
 
-		for (const RegenerationRow& row : TABLE_THREE)
+		for (const RegenerationRow& row : REGENERATION_ROWS)
 		{
 			const int roundsBetweenPoints = row.turnsBetweenPoints * 10;
 
@@ -122,7 +120,7 @@ namespace CppRL
 		}
 	}
 
-	// Below 20 the column is "Nil".
+	// Below 20 nothing heals by itself.
 	TEST_F(ConstitutionRegenerationTest, NineteenRegeneratesNothing)
 	{
 		auto character = make_creature(CreatureClass::FIGHTER, 19, 200, 100);
@@ -130,15 +128,7 @@ namespace CppRL
 		EXPECT_EQ(regenerate_through(*character, ROUNDS_WATCHED), 0);
 	}
 
-	// A monster mends at the same rate anyone else does. This used to assert
-	// the opposite, reasoning that a monster takes no Constitution hit points -
-	// which is true of Table 3's Hit Point Adjustment column and says nothing
-	// about its Regeneration column. The DMG's Ability Scores for Monsters
-	// settles it: a creature with ability scores "gains all the bonuses and
-	// penalties associated with its actual ability score as listed in the
-	// Player's Handbook", and Constitution's "modifiers apply to creatures in
-	// the same way they do for characters". This game rolls six scores for
-	// every monster.
+	// A monster mends at the rate anyone of its Constitution does.
 	TEST_F(ConstitutionRegenerationTest, AMonsterMendsLikeAnyoneElse)
 	{
 		auto monster = make_creature(CreatureClass::MONSTER, 25, 200, 100);

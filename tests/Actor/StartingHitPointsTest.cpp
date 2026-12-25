@@ -1,8 +1,7 @@
 // file: StartingHitPointsTest.cpp
-// A new character's hit points before Constitution: the owner's cushion of 20 plus
-// one roll of the class's own hit die - "20 + class HD roll", an exception to the
-// book recorded 2026-09-19. The dice are the Player's Handbook's: a warrior's d10,
-// a priest's d8, a rogue's d6, a wizard's d4.
+// A new character's hit points before Constitution: 20 plus one roll of the
+// class's own hit die, which is a warrior's d10, a priest's d8, a rogue's d6 or
+// a wizard's d4.
 //
 // Real dice, seeded: across two hundred characters of a class every result lies in
 // 21 through 20 plus the die, and both ends turn up - so a wrong die, a maximum in
@@ -95,14 +94,14 @@ namespace CppRL
 			int die{ 0 };
 		};
 
-		constexpr std::array<ClassDie, 4> FROM_THE_CLASS_TABLES{ {
+		constexpr std::array<ClassDie, 4> CLASS_DICE{ {
 			{ CreatureClass::FIGHTER, 10 },
 			{ CreatureClass::CLERIC, 8 },
 			{ CreatureClass::ROGUE, 6 },
 			{ CreatureClass::WIZARD, 4 },
 		} };
 
-		for (const ClassDie& expected : FROM_THE_CLASS_TABLES)
+		for (const ClassDie& expected : CLASS_DICE)
 		{
 			int lowest = CUSHION + expected.die + 1;
 			int highest = 0;

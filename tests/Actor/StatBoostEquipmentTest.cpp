@@ -1,13 +1,11 @@
 // Checks what wearing and removing ability-raising equipment does to an ability score.
 //
-// What it is for. Gauntlets, girdles and amulets that raise an ability either add to it -
-// gauntlets of swimming and climbing, +2 Strength - or set it, as a girdle of giant
-// strength does: "The Strength gained is not cumulative with normal or magical Strength
-// bonuses" (Dungeon Master's Guide, PDF page 966 of the 2e archive). While worn the score
-// is the higher of the creature's own and the highest set value, plus every addition, the
-// rule buffs already follow - except that under a girdle of giant strength only the
-// penalties count. Taking an item off must return the score to exactly what it was, in
-// whatever order items and buffs come and go.
+// What it is for. An item that raises an ability either adds to it, or sets it,
+// as a girdle of giant strength sets Strength. While worn the score is the
+// higher of the creature's own and the highest set value, plus every addition,
+// the rule buffs already follow - except that under a girdle of giant strength
+// only the penalties count. Taking an item off must return the score to exactly
+// what it was, in whatever order items and buffs come and go.
 //
 // Items are put on the way the inventory screen does - use_item on the item - and taken
 // off the way the equipment screen does, unequip_item on the slot.
@@ -235,7 +233,7 @@ namespace CppRL
 			<< "the gauntlets' +2 was added to the girdle's 19";
 	}
 
-	// The book removes bonuses only, so a penalty still lowers the girdle's 19.
+	// The girdle refuses bonuses only, so a penalty still lowers its 19.
 	TEST_F(StatBoostEquipmentTest, APenaltyStillLowersAGirdlesStrength)
 	{
 		put_on("girdle_of_hill_giant_strength");
@@ -268,8 +266,8 @@ namespace CppRL
 		EXPECT_EQ(player->get_dexterity(), 11);
 	}
 
-	// A girdle of dwarvenkind adds Constitution (DMG, PDF page 966) and sets no
-	// Strength, so Strength bonuses still count while it is worn.
+	// A girdle of dwarvenkind adds Constitution and sets no Strength, so
+	// Strength bonuses still count while it is worn.
 	TEST_F(StatBoostEquipmentTest, AGirdleThatSetsNoStrengthLeavesTheBonuses)
 	{
 		put_on_adding_gauntlets(2);
@@ -282,8 +280,7 @@ namespace CppRL
 		EXPECT_EQ(player->get_strength(), BASE_STRENGTH + 2);
 	}
 
-	// Gauntlets of ogre power give "18/00 Strength" (DMG, PDF page 964): +3 to
-	// hit, +6 damage.
+	// Gauntlets of ogre power set Strength to 18/00: +3 to hit, +6 damage.
 	TEST_F(StatBoostEquipmentTest, OgreGauntletsGiveEighteenHundred)
 	{
 		put_on("gauntlets_of_ogre_power");

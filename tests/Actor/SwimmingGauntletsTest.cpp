@@ -1,19 +1,12 @@
 // file: SwimmingGauntletsTest.cpp
-// What the gauntlets of swimming and climbing do, against the book that describes them.
+// What the gauntlets of swimming and climbing do.
 //
-// Dungeon Master Guide, PDF pages 964-965: "The wearer can swim as fast as a triton
-// (movement of 15) underwater, and as fast as a merman (movement 18) on the surface.
-// These gauntlets do not empower the wearer to breathe in water... He can climb
-// vertical or nearly vertical surfaces, upward or downward, with a 95% chance of
-// success." Nothing in the entry touches Strength.
+// They carry their wearer across water. Water is a tile a creature crosses if
+// it can swim, and that is the game's whole form of swimming. The game has no
+// climbing, so that half of the name does nothing.
 //
-// The defect this pins: items.json gave them strBonus 2, which reached the attack roll,
-// the damage, the carrying capacity and the open-doors chance - a real mechanical
-// effect the book never granted them.
-//
-// What they grant instead is the game's whole form of swimming: water is a tile a
-// creature crosses if it can swim, so the gauntlets carry their wearer across it. The
-// climbing half has nothing to attach to, since the game has no climbing.
+// They grant no Strength, which would reach the attack roll, the damage, the
+// carrying capacity and the forcing of doors.
 //
 // Run it:
 //
@@ -64,7 +57,7 @@ namespace CppRL
 		};
 	};
 
-	// The book's entry grants no Strength, so neither does the item.
+	// Swimming is all they grant.
 	TEST_F(SwimmingGauntletsTest, TheyGrantNoStrength)
 	{
 		const auto gauntlets = the_gauntlets();
@@ -72,8 +65,7 @@ namespace CppRL
 		const Gauntlets* worn = std::get_if<Gauntlets>(&*gauntlets->behavior);
 		ASSERT_NE(worn, nullptr);
 
-		EXPECT_EQ(worn->strBonus, 0)
-			<< "the book's entry says nothing about Strength";
+		EXPECT_EQ(worn->strBonus, 0) << "the gauntlets grant Strength";
 		EXPECT_EQ(worn->dexBonus, 0);
 		EXPECT_EQ(worn->conBonus, 0);
 	}

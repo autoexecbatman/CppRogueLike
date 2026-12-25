@@ -93,8 +93,8 @@ namespace CppRL
 	};
 
 	// The ordering Player::on_new_game_start states: the kit goes on, then the
-	// screen is asked. Asked first, it answers Table 29's "No Armor" column for
-	// a character that is about to be standing in leather.
+	// screen is asked. Asked first, it answers for no armour at all, on a
+	// character that is about to be standing in leather.
 	TEST_F(
 		ThiefSkillAllocationTest,
 		TheAllocationReadsTheArmourOnTheBodyWhenItIsAsked)
@@ -106,15 +106,14 @@ namespace CppRL
 
 		wear("leather_armor");
 
-		// The same character, now in leather, which Table 29 gives no bonus at
-		// all.
+		// The same character, now in leather, which adjusts no thief skill.
 		const ThiefSkillAllocation afterDressing =
 			thief_skill_allocation_for(*player, 1);
 		EXPECT_EQ(afterDressing.score(ThiefSkill::MOVE_SILENTLY), 15);
 	}
 
-	// Chain mail is the last column Table 29 prints, and it is the heaviest
-	// penalty a character can hand the screen.
+	// Chain mail is the heaviest armour that leaves a thief any skill, and its
+	// penalty reaches the screen whole.
 	TEST_F(
 		ThiefSkillAllocationTest,
 		TheArmourPenaltyReachesTheAllocationAtFullWeight)
@@ -130,9 +129,9 @@ namespace CppRL
 		EXPECT_EQ(allocation.score(ThiefSkill::MOVE_SILENTLY), 0);
 	}
 
-	// Armour heavier than Table 29 prints leaves the character with no skill at
-	// all, and the screen must not inherit that as a silent zero: the
-	// allocation is built unarmoured rather than stranding the points.
+	// Armour heavier than chain mail leaves the character with no skill at all,
+	// and the screen must not inherit that as a silent zero: the allocation is
+	// built unarmoured rather than stranding the points.
 	TEST_F(
 		ThiefSkillAllocationTest,
 		ArmourOffTheTableIsJudgedUnarmouredRatherThanStranded)
@@ -148,7 +147,7 @@ namespace CppRL
 	}
 
 	// What a level hands a thief: sixty points at first level, thirty at every
-	// one after it (Player's Handbook, PDF page 84).
+	// one after it.
 	TEST_F(ThiefSkillAllocationTest, TheGrantIsSixtyAtFirstLevelAndThirtyAfter)
 	{
 		EXPECT_EQ(

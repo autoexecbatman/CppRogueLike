@@ -59,7 +59,7 @@
       "file": "src/MonsterStrike.cpp",
       "original": "\t\t\t\ttarget.take_damage_and_check_death(\n\t\t\t\t\ttarget.get_hp(),",
       "mutated": "\t\t\t\ttarget.take_damage_and_check_death(\n\t\t\t\t\t1,",
-      "catches": "a Type F poison that wounds instead of killing"
+      "catches": "a deadly poison that wounds instead of killing"
     },
     {
       "file": "data/content/monsters.json",

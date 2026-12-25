@@ -17,7 +17,7 @@
       "file": "src/Creature.cpp",
       "original": "\t\tif (roundsElapsed % ROUNDS_PER_TURN == 0)\n\t\t{\n\t\t\t[[maybe_unused]] const int healed = healthPool->heal(1);",
       "mutated": "\t\tif (roundsElapsed % 1 == 0)\n\t\t{\n\t\t\t[[maybe_unused]] const int healed = healthPool->heal(1);",
-      "catches": "a point every round where the book gives one a turn"
+      "catches": "a point every round where the ring gives one a turn"
     },
     {
       "file": "src/Creature.cpp",

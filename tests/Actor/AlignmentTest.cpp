@@ -76,20 +76,17 @@ namespace CppRL
 		EXPECT_FALSE(creature.is_evil());
 	}
 
-	// Every monster the Monstrous Manual names, with the alignment its entry
-	// gives. The values are read from the book by hand rather than from the
-	// file, so a record edited to the wrong alignment fails here instead of
-	// being confirmed by itself. A multi-creature stat block lists its variants
-	// in column order, so the first value belongs to the creature the entry is
-	// named for.
-	TEST(AlignmentDataTest, EveryMonsterCarriesTheAlignmentItsEntryGives)
+	// The alignment of every monster below is typed in by hand rather than read
+	// from the file, so a record edited to the wrong one fails here instead of
+	// being confirmed by itself.
+	TEST(AlignmentDataTest, EveryMonsterCarriesItsAlignment)
 	{
 		MonsterRegistry monsters{};
 		monsters.load(Paths::MONSTERS);
 
 		const std::vector<
 			std::tuple<std::string, Alignment::Ethics, Alignment::Morality>>
-			fromTheBook{
+			expectedAlignments{
 				{
 					"bat",
 					Alignment::Ethics::NEUTRAL,
@@ -238,7 +235,7 @@ namespace CppRL
 				},
 			};
 
-		for (const auto& [key, ethics, morality] : fromTheBook)
+		for (const auto& [key, ethics, morality] : expectedAlignments)
 		{
 			const MonsterParams& params = monsters.get_params(key);
 			EXPECT_EQ(params.ethics, ethics)
@@ -248,10 +245,9 @@ namespace CppRL
 		}
 	}
 
-	// The monsters the book does not name, each matched to the closest entry it
-	// does. The rule is the owner's, 2026-09-23: invented content takes the
-	// nearest book answer rather than waiting for a decision.
-	TEST(AlignmentDataTest, InventedMonstersTakeTheirClosestEntrysAlignment)
+	// A monster of the game's own is aligned like the monster it most
+	// resembles.
+	TEST(AlignmentDataTest, InventedMonstersAreAlignedLikeTheirNearestKin)
 	{
 		MonsterRegistry monsters{};
 		monsters.load(Paths::MONSTERS);
@@ -264,8 +260,7 @@ namespace CppRL
 			monsters.get_params("fire_wolf").morality,
 			Alignment::Morality::EVIL);
 
-		// A wolf that breathes cold is the winter wolf, the last column of the
-		// wolf entry.
+		// A wolf that breathes cold is the winter wolf, which is neutral evil.
 		EXPECT_EQ(
 			monsters.get_params("ice_wolf").ethics,
 			Alignment::Ethics::NEUTRAL);
@@ -273,8 +268,7 @@ namespace CppRL
 			monsters.get_params("ice_wolf").morality,
 			Alignment::Morality::EVIL);
 
-		// The lich entry says "any evil", so the axis the book leaves open is
-		// decided here and the one it fixes is not.
+		// The lich is evil.
 		EXPECT_EQ(
 			monsters.get_params("lich").morality,
 			Alignment::Morality::EVIL);
@@ -328,10 +322,10 @@ namespace CppRL
 			<< "the commonest dungeon monsters are not evil, so the ward does nothing";
 	}
 
-	// The spiders and the mimic carry their Monstrous Manual entry's alignment
-	// in their records, and are built with it. The shopkeeper has no entry and
-	// its record is true neutral, which is the answer a merchant wants.
-	TEST(AlignmentCodeBuiltTest, TheSpidersAndTheMimicCarryTheirEntrysAlignment)
+	// The spiders and the mimic are built with the alignment their records
+	// hold, and the shopkeeper's record is true neutral, which is the answer a
+	// merchant wants.
+	TEST(AlignmentCodeBuiltTest, TheSpidersAndTheMimicCarryTheirOwnAlignment)
 	{
 		MockGameContext mock{};
 		mock.dice.set_test_mode(false);
@@ -359,7 +353,7 @@ namespace CppRL
 		const auto killer = build("mimic");
 		EXPECT_EQ(killer->get_ethics(), Alignment::Ethics::NEUTRAL);
 		EXPECT_EQ(killer->get_morality(), Alignment::Morality::EVIL)
-			<< "the killer mimic is neutral (evil)";
+			<< "the mimic is neutral evil";
 
 		const MonsterParams& shopkeeper =
 			mock.monsterRegistry.get_params("shopkeeper");
@@ -368,9 +362,8 @@ namespace CppRL
 			<< "the shopkeeper is true neutral";
 	}
 
-	// A record that names no alignment is an unfinished record, refused rather
-	// than handed a default, now that every one of them carries the book's
-	// answer.
+	// A record that names no alignment is unfinished, and is refused rather
+	// than handed a default.
 	TEST(AlignmentDataTest, ARecordWithNoAlignmentIsRefused)
 	{
 		std::ifstream file(Paths::resolve(Paths::MONSTERS));
@@ -391,9 +384,7 @@ namespace CppRL
 		std::filesystem::remove(damaged);
 	}
 
-	// The peaceful-attack shift is a house rule, so the test states the rule
-	// rather than citing the Player's Handbook, which gives no drift formula at
-	// all.
+	// A peaceful attack shifts the attacker's ethics one step toward chaotic.
 	TEST(AlignmentShiftTest, ShiftMovesOneStepTowardChaotic)
 	{
 		EXPECT_EQ(

@@ -1,14 +1,15 @@
 // file: LifespanTest.cpp
-// A character's age and what it does to ability scores, by the Player's Handbook.
+// A character's age and what it does to ability scores.
 //
-// - Table 11 (PDF page 51): starting age as base plus a die roll, and the maximum age.
-// - Table 12 (PDF page 51): the middle, old and venerable thresholds, typed here from the
-//   printed table, and the changes each brings: "-1 Str/Con; +1 Int/Wis", "-2 Str/Dex,
-//   -1 Con; +1 Wis", "-1 Str/Dex/Con; +1 Int/Wis". "All aging adjustments are cumulative."
-// - PDF page 49, exceptional Strength: middle age costs "half of his exceptional Strength
-//   rating" instead of the point, old age "all his exceptional Strength and 1 point more".
-// - PDF page 50, magical ageing: the physical losses, without the Intelligence and Wisdom
-//   gains, which "are a function of the passage of game time".
+// - Starting age is a base plus a die roll, and so is the maximum age.
+// - Middle, old and venerable age begin at a year that depends on the race.
+//   Middle age costs 1 Strength and 1 Constitution and adds 1 Intelligence and
+//   1 Wisdom. Old age costs 2 Strength, 2 Dexterity and 1 Constitution and adds
+//   1 Wisdom. Venerable age costs 1 of each physical score and adds 1
+//   Intelligence and 1 Wisdom. Each comes on top of the ones before it.
+// - A percentile of exceptional Strength is halved by middle age, which then
+//   takes no point. Old age takes what is left of it and 1 point more.
+// - Magical ageing brings the physical losses and none of the gains.
 //
 // Run it:
 //
@@ -51,7 +52,7 @@ namespace CppRL
 			}
 		}
 
-		struct PrintedRow
+		struct AgeThresholds
 		{
 			PlayerRaceState race{ PlayerRaceState::NONE };
 			int middleAge{ 0 };
@@ -59,8 +60,8 @@ namespace CppRL
 			int venerableAge{ 0 };
 		};
 
-		// Table 12 as printed.
-		constexpr std::array<PrintedRow, 6> TABLE_12 = { {
+		// The year each race's three ages begin.
+		constexpr std::array<AgeThresholds, 6> AGE_THRESHOLDS = { {
 			{ PlayerRaceState::DWARF, 125, 167, 250 },
 			{ PlayerRaceState::ELF, 175, 233, 350 },
 			{ PlayerRaceState::GNOME, 100, 133, 200 },
@@ -78,19 +79,19 @@ namespace CppRL
 		EXPECT_EQ(lifespan.physical_age(), 25);
 	}
 
-	TEST(LifespanTest, TheThresholdsAreTable12AsPrinted)
+	TEST(LifespanTest, EveryRaceAgesAtItsOwnThresholds)
 	{
-		for (const PrintedRow& printed : TABLE_12)
+		for (const AgeThresholds& expected : AGE_THRESHOLDS)
 		{
-			const auto row = lifespan_table(printed.race);
+			const auto row = lifespan_table(expected.race);
 			ASSERT_TRUE(row.has_value())
-				<< "no row for race " << static_cast<int>(printed.race);
-			EXPECT_EQ(row->middleAge, printed.middleAge)
-				<< "race " << static_cast<int>(printed.race);
-			EXPECT_EQ(row->oldAge, printed.oldAge)
-				<< "race " << static_cast<int>(printed.race);
-			EXPECT_EQ(row->venerableAge, printed.venerableAge)
-				<< "race " << static_cast<int>(printed.race);
+				<< "no row for race " << static_cast<int>(expected.race);
+			EXPECT_EQ(row->middleAge, expected.middleAge)
+				<< "race " << static_cast<int>(expected.race);
+			EXPECT_EQ(row->oldAge, expected.oldAge)
+				<< "race " << static_cast<int>(expected.race);
+			EXPECT_EQ(row->venerableAge, expected.venerableAge)
+				<< "race " << static_cast<int>(expected.race);
 		}
 	}
 

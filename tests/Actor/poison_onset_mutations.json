@@ -119,13 +119,13 @@
       "file": "data/content/monsters.json",
       "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 15,\n      \"onset_rounds\": 15,\n      \"penalty\": null,\n      \"save_bonus\": 1\n    },\n",
       "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 15,\n      \"onset_rounds\": 1,\n      \"penalty\": null,\n      \"save_bonus\": 1\n    },\n",
-      "catches": "Type A landing at once, where the book gives it fifteen minutes"
+      "catches": "the delayed poison landing at once, where it waits fifteen rounds"
     },
     {
       "file": "data/content/monsters.json",
       "original": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 15,\n      \"onset_rounds\": 15,\n      \"penalty\": null,\n      \"save_bonus\": 1\n    },\n",
       "mutated": "    \"poison\": {\n      \"deadly\": false,\n      \"hit_points_lost\": 1,\n      \"onset_rounds\": 15,\n      \"penalty\": null,\n      \"save_bonus\": 1\n    },\n",
-      "catches": "Type A costing a point where the table prints fifteen"
+      "catches": "the delayed poison costing a point, where it costs fifteen"
     },
     {
       "file": "src/BuffSystem.cpp",

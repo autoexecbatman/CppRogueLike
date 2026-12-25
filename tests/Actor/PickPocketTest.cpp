@@ -1,17 +1,14 @@
 // file: PickPocketTest.cpp
-// Filching from a creature beside the thief, by the Player's Handbook's Pick
-// Pockets (PDF page 86).
+// Filching from a creature beside the thief.
 //
-// The book's rule: a failed attempt "means the thief did not get an item, but
-// it does not mean that his attempt was detected... subtract three times the
-// victim's level from 100. If the thief's pick pockets roll was equal to or
-// greater than this number, the attempt is detected... the attempt may succeed
-// and be noticed at the same time."
+// Whether the try works and whether it is noticed are two questions with one
+// roll. The victim notices a roll of 100 less three times its level, or more,
+// so a thief can come away with something and still be caught.
 //
 // The thief is a human rogue of Dexterity 13 wearing nothing: Pick Pockets base
-// 15 and Table 29's +5 unarmoured, so his score is 20 plus what he bought.
-// Every d100 is scripted. A roll left unscripted is a real one, so a case that
-// expects no roll queues a certain success and checks nothing moved.
+// 15 and +5 for no armour, so his score is 20 plus what he bought. Every d100
+// is scripted. A roll left unscripted is a real one, so a case that expects no
+// roll queues a certain success and checks nothing moved.
 //
 // Run it:
 //
@@ -77,8 +74,8 @@ namespace CppRL
 			thief->armorClass = std::make_unique<ArmorClass>(10);
 			thief->set_creature_class(CreatureClass::ROGUE);
 			thief->lifespan->race = PlayerRaceState::HUMAN;
-			// Dexterity 13 is the middle of Table 28's flat row, so nothing
-			// is folded into the score but the base, the armour and the points.
+			// Dexterity 13 adjusts no thief skill, so nothing is folded into
+			// the score but the base, the armour and the points.
 			thief->set_dexterity(13);
 			// A test creature's Strength starts at zero, which carries nothing.
 			thief->set_strength(16);
@@ -152,8 +149,8 @@ namespace CppRL
 			Vector2D{ 5, 5 }) };
 	};
 
-	// 100 less three times the level, and the book's own two examples: a
-	// 0th-level victim notices only on 00, a 13th-level one on 61 or more.
+	// 100 less three times the level: a 0th-level victim notices only on 00,
+	// and a 13th-level one on 61 or more.
 	TEST_F(PickPocketTest, TheNoticeRollIsAHundredLessThreeTimesTheLevel)
 	{
 		EXPECT_EQ(pick_pocket_notice_roll(0), 100);
@@ -256,8 +253,8 @@ namespace CppRL
 		EXPECT_FALSE(thief_holds("dagger"));
 	}
 
-	// Base 15, Dexterity 9 -15 and padded armour -20 leave nothing, which the
-	// book treats as a skill not yet bought up to use.
+	// Base 15, Dexterity 9 -15 and padded armour -20 leave nothing, and a skill
+	// at nothing cannot be tried.
 	TEST_F(PickPocketTest, ARogueWhoseScoreIsNothingCannotTry)
 	{
 		thief->set_dexterity(9);

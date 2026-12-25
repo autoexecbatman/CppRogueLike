@@ -1,12 +1,9 @@
 // file: RingOfProtectionTest.cpp A worn ring of protection betters armour
 // class by its plus, and of two worn together only the stronger counts.
 //
-// What it is for. The DMG (PDF page 908): "A ring +1 betters AC by 1 (say,
-// from 10 to 9)", and its table gives each ring's level of protection, +1 to
-// +6, so a ring's plus is its armour class bonus. "Multiple rings of
-// protection operating on the same person ... do not combine protection. Only
-// one such ring - the strongest - functions, so a pair of protection rings +2
-// provides only +2 protection."
+// What it is for. A ring's plus is its armour class bonus, so a +1 ring takes a
+// bare 10 to 9. Two rings of protection never add up: the stronger one counts,
+// and two +2 rings give 2.
 //
 // Run it:
 //
@@ -38,15 +35,15 @@ namespace CppRL
 
 	namespace
 	{
-		// PHB Table 46: no armour.
+		// Armour class with no armour.
 		constexpr int BARE_ARMOR_CLASS = 10;
-		// DMG page 908: a ring +1 betters AC by 1, a ring +2 by 2.
+		// A +1 ring betters it by 1, a +2 ring by 2.
 		constexpr int PLUS_ONE_ARMOR_CLASS = 9;
 		constexpr int PLUS_TWO_ARMOR_CLASS = 8;
 		// A creature built in a test has no Strength, and the pack is
 		// weight-gated by it.
 		constexpr int CARRIER_STRENGTH = 18;
-		// Dexterity with no armour class adjustment (PHB Table 2).
+		// A Dexterity with no armour class adjustment.
 		constexpr int NEUTRAL_DEXTERITY = 10;
 	} // namespace
 

@@ -35,7 +35,7 @@
       "file": "src/Player.cpp",
       "original": "\tconst auto is_watching = watching_at(currentTime);",
       "mutated": "\tconst auto is_watching = [&ctx](const std::unique_ptr<Creature>& creature)\n\t{\n\t\treturn !creature->is_dead() && creature->is_visible(ctx);\n\t};",
-      "catches": "the old question - whether the thief can see it - back in place of the book's"
+      "catches": "asking whether the thief can see it in place of whether it has the thief in mind"
     },
     {
       "file": "src/Player.cpp",
@@ -59,7 +59,7 @@
       "file": "src/Player.cpp",
       "original": "\t\t\tctx.buffSystem->add_buff_until_broken(\n\t\t\t\t*this,\n\t\t\t\tBuffType::HIDDEN_IN_SHADOWS);\n\t\t}\n\t\tctx.messageSystem->message(\n\t\t\tColorPairId::CYAN_BLACK,\n\t\t\t\"You melt into the shadows...\",\n\t\t\tMessageCompletion::FINISHED);\n\t\treturn HideAttempt::ATTEMPTED;",
       "mutated": "\t\t\tctx.buffSystem->add_buff_until_broken(\n\t\t\t\t*this,\n\t\t\t\tBuffType::HIDDEN_IN_SHADOWS);\tctx.messageSystem->message(ColorPairId::CYAN_BLACK, \"You melt into the shadows...\", MessageCompletion::FINISHED);\n\t\t\treturn HideAttempt::ATTEMPTED;\n\t\t}\n\t\tctx.messageSystem->message(ColorPairId::RED_BLACK, \"You fail to hide.\", MessageCompletion::FINISHED);\n\t\treturn HideAttempt::WATCHED;",
-      "catches": "the roll's result told to the player, which the book keeps secret"
+      "catches": "the roll's result told to the player, which has to stay secret"
     },
     {
       "file": "src/Player.cpp",

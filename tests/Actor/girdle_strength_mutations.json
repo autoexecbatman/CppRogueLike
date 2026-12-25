@@ -29,13 +29,13 @@
       "file": "src/Creature.cpp",
       "original": "\t\tconst bool takesBonuses =\n\t\t\ttype != BuffType::STRENGTH || !wearsGiantStrength;",
       "mutated": "\t\tconst bool takesBonuses =\n\t\t\ttype != BuffType::STRENGTH || highestSet == 0;",
-      "catches": "any set Strength refusing bonuses, where the book says it of the girdle alone"
+      "catches": "any set Strength refusing bonuses, where only the girdle's does"
     },
     {
       "file": "src/Creature.cpp",
       "original": "\treturn effectiveBase + (takesBonuses ? bonuses : 0) + penalties;",
       "mutated": "\treturn effectiveBase + (takesBonuses ? bonuses + penalties : 0);",
-      "catches": "the girdle lifting penalties too, which the book never says"
+      "catches": "the girdle lifting penalties too, which should still count"
     },
     {
       "file": "src/Creature.cpp",
