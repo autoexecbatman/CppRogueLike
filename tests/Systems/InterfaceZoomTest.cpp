@@ -43,6 +43,7 @@
 #include "src/NotificationMenu.h"
 #include "src/Player.h"
 #include "src/Renderer.h"
+#include "src/TileRef.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/MockGameContext.h"
@@ -136,6 +137,9 @@ namespace CppRL
 
 			DrawnInterface()
 			{
+				load_menu_art(hidden.renderer);
+				// The pack's equipment page draws its slots.
+				load_sheet(hidden.renderer, TileSheet::SHEET_SLOTS);
 				ctx = mock.to_game_context();
 				ctx.renderer = &hidden.renderer;
 

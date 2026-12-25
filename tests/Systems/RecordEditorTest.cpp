@@ -38,6 +38,7 @@
 #include "src/RecordEditor.h"
 #include "src/SpellEditor.h"
 #include "src/SpellRegistry.h"
+#include "src/TileRef.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/MockGameContext.h"
@@ -266,12 +267,13 @@ namespace CppRL
 
 		// Esc in the tile picker returns to the fields with the record
 		// unchanged, and the editor stays open. Runs in a HiddenRenderer child:
-		// the picker reads the renderer's sheets, and an Esc that leaves opens
-		// the main menu.
+		// the picker opens on the renderer's first sheet, and an Esc that
+		// leaves opens the main menu.
 		template <typename Model>
 		[[noreturn]] void escape_in_the_picker_returns()
 		{
 			HiddenRenderer hidden{};
+			load_sheet(hidden.renderer, TileSheet::SHEET_FLOOR);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;

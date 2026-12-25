@@ -250,7 +250,14 @@ namespace CppRL
 
 		std::array<SpriteSheet, static_cast<std::size_t>(TileSheet::COUNT)>
 			sheets{};
+		// Set by the first call to load a sheet.
 		bool sheetsLoaded{ false };
+		// The sheet a size is read from. Refuses, by assertion, a sheet nobody
+		// loaded, whose size would read as 0.
+		//
+		// Example:
+		//   loaded_sheet(TileSheet::SHEET_FRAME).tilesPerRow;   // -> 3
+		[[nodiscard]] const SpriteSheet& loaded_sheet(TileSheet sheet) const;
 
 		Font textFont{};
 		Font titleFont{};
@@ -287,7 +294,26 @@ namespace CppRL
 		void init();
 		void shutdown();
 
-		void load_art(std::string_view basePath);
+		// Loads every picture the game draws: the sheets of tiles and the
+		// player's figures. Refuses, by assertion, a folder without the
+		// fighter's pictures.
+		//
+		// Example:
+		//   renderer.load_art(Paths::ASSETS_DIR);
+		//   renderer.sheet_is_loaded(TileSheet::SHEET_WALL);   // -> true
+		void load_art(std::string_view artFolder);
+
+		// Loads one sheet of tiles and nothing else. Refuses, by assertion, a
+		// sheet that has no file of its own.
+		//
+		// Example:
+		//   const std::string_view folder = Paths::ASSETS_DIR;
+		//   renderer.load_tile_sheet(folder, TileSheet::SHEET_FRAME);
+		//   renderer.get_loaded_sheet_count();   // -> 1
+		//   renderer.load_tile_sheet(folder, TileSheet::SHEET_GUI1);
+		//   // aborts: GUI1 is the second frame of GUI0
+		void load_tile_sheet(std::string_view artFolder, TileSheet sheet);
+
 		// Loads the face text is drawn in and the face titles are drawn in,
 		// both at one size.
 		//
@@ -521,9 +547,17 @@ namespace CppRL
 			return camera.y + shakeOffset.y;
 		}
 
+		// A loaded sheet's size in cells. Both refuse, by assertion, a sheet
+		// nobody loaded.
+		//
+		// Example:
+		//   renderer.get_sheet_cols(TileSheet::SHEET_FRAME);   // -> 3
+		//   Renderer{}.get_sheet_cols(TileSheet::SHEET_FRAME);
+		//   // aborts: "the sheet was never loaded"
 		[[nodiscard]] int get_sheet_cols(TileSheet sheet) const;
 		[[nodiscard]] int get_sheet_rows(TileSheet sheet) const;
-		// Source pixel size of one cell in this sheet, 16 or 64.
+		// Source pixel size of one cell in this sheet, 16 or 64. It refuses
+		// what the two above refuse.
 		// Editors use it to draw tiles at an integer scale.
 		[[nodiscard]] int get_sheet_cell_size(TileSheet sheet) const;
 		[[nodiscard]] bool sheet_is_loaded(TileSheet sheet) const;

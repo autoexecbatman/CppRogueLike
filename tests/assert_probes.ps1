@@ -243,6 +243,21 @@ $probes = @(
         anchor = 'assert(frameOpen && "end_frame: no frame is open");'
     },
     @{
+        test   = "AssertProbeDeathTest.AskingTheSizeOfASheetNobodyLoadedAborts"
+        file   = "src/Renderer.cpp"
+        anchor = 'assert(sheet_is_loaded(sheet) && "Renderer::loaded_sheet: the sheet was never loaded");'
+    },
+    @{
+        test   = "AssertProbeDeathTest.DrawingAFrameBeforeItsArtIsLoadedAborts"
+        file   = "src/Renderer.cpp"
+        anchor = 'assert(sheetsLoaded && "Renderer::draw_frame called before sheets are loaded");'
+    },
+    @{
+        test   = "AssertProbeDeathTest.LoadingASheetWithNoFileOfItsOwnAborts"
+        file   = "src/Renderer.cpp"
+        anchor = 'assert(source != sheet_sources::ALL.end() && "Renderer::load_tile_sheet: the sheet has no file of its own");'
+    },
+    @{
         test   = "AssertProbeDeathTest.ARoundWithNoPlayerAborts"
         file   = "src/GameLoopCoordinator.cpp"
         anchor = 'assert(ctx.player() && "GameLoopCoordinator::update: called without a player");'

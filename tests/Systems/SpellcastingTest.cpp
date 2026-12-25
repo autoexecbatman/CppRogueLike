@@ -517,6 +517,7 @@ namespace CppRL
 		[[noreturn]] void casting_from_the_menu_spends_one_copy()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;

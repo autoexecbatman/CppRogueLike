@@ -80,6 +80,7 @@ namespace CppRL
 
 			explicit OpenInventory(const char* itemKey)
 			{
+				load_menu_art(hidden.renderer);
 				ctx = mock.to_game_context();
 				ctx.renderer = &hidden.renderer;
 

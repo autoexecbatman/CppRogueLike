@@ -82,6 +82,7 @@
 #include "src/SpellRegistry.h"
 #include "src/SpellSystem.h"
 #include "src/TargetingSystem.h"
+#include "src/TileConfig.h"
 #include "src/TileRef.h"
 #include "src/TileType.h"
 #include "src/TurnUndead.h"
@@ -858,6 +859,37 @@ namespace CppRL
 	{
 		Renderer renderer{};
 		EXPECT_DEATH(renderer.end_frame(), "end_frame: no frame is open");
+	}
+
+	// A sheet nobody loaded has no size to give, and an answer of 0 would read
+	// as an empty sheet. The assertion comes before any raylib call, so no
+	// window is needed.
+	TEST_F(AssertProbeDeathTest, AskingTheSizeOfASheetNobodyLoadedAborts)
+	{
+		const Renderer renderer{};
+		EXPECT_DEATH(
+			static_cast<void>(renderer.get_sheet_rows(TileSheet::SHEET_FRAME)),
+			"Renderer::loaded_sheet: the sheet was never loaded");
+	}
+
+	// A frame drawn before its art is loaded is a caller that forgot to load
+	// it.
+	TEST_F(AssertProbeDeathTest, DrawingAFrameBeforeItsArtIsLoadedAborts)
+	{
+		const Renderer renderer{};
+		const TileConfig tileConfig{};
+		EXPECT_DEATH(
+			renderer.draw_frame(Vector2D{ 0, 0 }, 200, 200, tileConfig),
+			"Renderer::draw_frame called before sheets are loaded");
+	}
+
+	// GUI1 is the second frame of GUI0 and has no file of its own.
+	TEST_F(AssertProbeDeathTest, LoadingASheetWithNoFileOfItsOwnAborts)
+	{
+		Renderer renderer{};
+		EXPECT_DEATH(
+			renderer.load_tile_sheet("assets", TileSheet::SHEET_GUI1),
+			"Renderer::load_tile_sheet: the sheet has no file of its own");
 	}
 
 	// Play begins once there is a hero, so a round with none means that every

@@ -2,8 +2,8 @@
 
 // file: HiddenRenderer.h
 //
-// A renderer for the tests that ask for one: a hidden raylib window, the game font,
-// the tile sheets and a viewport, built by a test and gone when it ends. The
+// A renderer for the tests that ask for one: a hidden raylib window, the
+// game's fonts and a viewport, built by a test and gone when it ends. The
 // plain MockGameContext keeps ctx.renderer null, by the owner's ruling of 2026-10-17;
 // there is no process-wide window and nothing here is global.
 //
@@ -19,7 +19,8 @@
 //
 //   [[noreturn]] void sell_through_the_menu()               // runs in the child
 //   {
-//       HiddenRenderer hidden{};                            // the window, font and tiles
+//       HiddenRenderer hidden{}; // the window and the fonts
+//       load_menu_art(hidden.renderer); // the menu draws its frame
 //       MockGameContext mock{};
 //       GameContext ctx = mock.to_game_context();
 //       ctx.renderer = &hidden.renderer;                    // only this test has one
@@ -49,6 +50,11 @@
 // the death; without the first, a missing driver reads as a probe matching the
 // wrong message.
 //
+// The window comes with no art, because all of it takes seconds to load in
+// Debug. A test that draws a menu calls load_menu_art, and load_sheet adds any
+// other sheet it draws from. In Debug, drawing from a sheet nobody loaded
+// aborts and names the function that drew.
+//
 // The renderer draws without Renderer::init, which opens a full-screen window
 // of its own. Text comes out in the game's own colours, since those are a table
 // and need no window.
@@ -65,6 +71,7 @@
 
 #include "src/Paths.h"
 #include "src/Renderer.h"
+#include "src/TileRef.h"
 #include "tests/mocks/FailedParts.h"
 
 namespace CppRL
@@ -203,7 +210,6 @@ namespace CppRL
 				Paths::resolve(Paths::TEXT_FONT).string(),
 				Paths::resolve(Paths::TITLE_FONT).string(),
 				UI_FONT_SIZE);
-			renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
 
 			// A face that did not load measures as raylib's default font, so a
 			// measure equal to the default's means the game's is not in use.
@@ -229,6 +235,30 @@ namespace CppRL
 		HiddenRenderer(HiddenRenderer&&) = delete;
 		HiddenRenderer& operator=(HiddenRenderer&&) = delete;
 	};
+
+	// Loads one sheet of tiles into a renderer, the hidden window's or a Game's
+	// own.
+	//
+	// Example, in a child:
+	//   HiddenRenderer hidden{};
+	//   load_sheet(hidden.renderer, TileSheet::SHEET_SLOTS);
+	//   hidden.renderer.get_loaded_sheet_count();   // -> 1
+	inline void load_sheet(Renderer& renderer, TileSheet sheet)
+	{
+		renderer.load_tile_sheet(
+			Paths::resolve(Paths::ASSETS_DIR).string(),
+			sheet);
+	}
+
+	// Loads what every menu draws: the sheet its frame comes from.
+	//
+	// Example, in a child:
+	//   HiddenRenderer hidden{};
+	//   load_menu_art(hidden.renderer);   // a menu can be drawn now
+	inline void load_menu_art(Renderer& renderer)
+	{
+		load_sheet(renderer, TileSheet::SHEET_FRAME);
+	}
 
 	// A child body that opens a renderer, closes it, and passes: whether one
 	// can be built here.

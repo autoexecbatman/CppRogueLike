@@ -309,6 +309,7 @@ namespace CppRL
 		[[noreturn]] void a_hasted_cast_costs_a_full_round()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;

@@ -3,7 +3,7 @@
 #include <array>
 #include <cassert>
 #include <cmath>
-#include <format>
+#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -259,6 +259,15 @@ namespace CppRL
 			return static_cast<std::size_t>(sheet);
 		}
 
+		// Where a picture lies, from the art folder and its place in it.
+		//
+		// Example:
+		//   art_file("assets", "GUI/Frame.png");   // -> assets/GUI/Frame.png
+		std::string art_file(std::string_view artFolder, std::string_view name)
+		{
+			return (std::filesystem::path{ artFolder } / name).generic_string();
+		}
+
 		// One face at one size, drawn at that size and no other, so its pixels
 		// are never resampled.
 		Font load_face(std::string_view path, int size)
@@ -459,31 +468,27 @@ namespace CppRL
 		sheet.loaded = (sheet.frame0.id > 0);
 	}
 
+	const SpriteSheet& Renderer::loaded_sheet(TileSheet sheet) const
+	{
+		assert(
+			sheet_is_loaded(sheet) &&
+			"Renderer::loaded_sheet: the sheet was never loaded");
+		return sheets.at(sheet_idx(sheet));
+	}
+
 	int Renderer::get_sheet_cols(TileSheet sheet) const
 	{
-		if (sheet_idx(sheet) >= sheets.size())
-		{
-			return 0;
-		}
-		return sheets[sheet_idx(sheet)].tilesPerRow;
+		return loaded_sheet(sheet).tilesPerRow;
 	}
 
 	int Renderer::get_sheet_cell_size(TileSheet sheet) const
 	{
-		if (sheet_idx(sheet) >= sheets.size())
-		{
-			return SPRITE_SIZE;
-		}
-		return sheets[sheet_idx(sheet)].cellSize;
+		return loaded_sheet(sheet).cellSize;
 	}
 
 	int Renderer::get_sheet_rows(TileSheet sheet) const
 	{
-		if (sheet_idx(sheet) >= sheets.size())
-		{
-			return 0;
-		}
-		return sheets[sheet_idx(sheet)].tilesPerCol;
+		return loaded_sheet(sheet).tilesPerCol;
 	}
 
 	bool Renderer::sheet_is_loaded(TileSheet sheet) const
@@ -517,51 +522,27 @@ namespace CppRL
 		return count;
 	}
 
-	void Renderer::load_art(std::string_view basePath)
+	void Renderer::load_art(std::string_view artFolder)
 	{
-		std::string base(basePath);
-		if (!base.empty() && base.back() != '/')
-		{
-			base += '/';
-		}
-
 		for (const SheetSource& source : sheet_sources::ALL)
 		{
-			if (source.frames == SheetFrames::ANIMATED)
-			{
-				const std::string frame0Path =
-					std::format("{}{}0.png", base, source.path);
-				const std::string frame1Path =
-					std::format("{}{}1.png", base, source.path);
-				load_sheet(
-					source.id,
-					source.name,
-					frame0Path,
-					frame1Path,
-					source.cellSize);
-			}
-			else
-			{
-				const std::string path =
-					std::format("{}{}.png", base, source.path);
-				load_sheet_static(
-					source.id,
-					source.name,
-					path,
-					source.cellSize);
-			}
+			load_tile_sheet(artFolder, source.id);
 		}
 
-		adventurer = load_keyed_texture(base + "Characters/Adventurer.png");
+		adventurer = load_keyed_texture(
+			art_file(artFolder, "Characters/Adventurer.png"));
 		// The fighter's sheets are smooth art, so they mipmap and filter.
 		for (std::size_t index = 0; index < fighterSheets.size(); ++index)
 		{
 			const auto sheet =
 				static_cast<FighterSheet>(index % FIGHTER_SHEET_COUNT);
-			const std::string path = base + "Characters/" +
+			const std::string path = art_file(artFolder, "Characters/") +
 				fighter_sheet_file(sheet, index >= FIGHTER_SHEET_COUNT);
 			Texture2D& texture = fighterSheets.at(index);
 			texture = LoadTexture(path.c_str());
+			assert(
+				texture.id &&
+				"Renderer::load_art: a picture of the fighter did not load");
 			if (texture.id)
 			{
 				GenTextureMipmaps(&texture);
@@ -569,6 +550,34 @@ namespace CppRL
 			}
 		}
 		motion = {};
+	}
+
+	void Renderer::load_tile_sheet(std::string_view artFolder, TileSheet sheet)
+	{
+		const auto source =
+			std::ranges::find(sheet_sources::ALL, sheet, &SheetSource::id);
+		assert(
+			source != sheet_sources::ALL.end() &&
+			"Renderer::load_tile_sheet: the sheet has no file of its own");
+
+		const std::string file = art_file(artFolder, source->path);
+		if (source->frames == SheetFrames::ANIMATED)
+		{
+			load_sheet(
+				source->id,
+				source->name,
+				file + "0.png",
+				file + "1.png",
+				source->cellSize);
+		}
+		else
+		{
+			load_sheet_static(
+				source->id,
+				source->name,
+				file + ".png",
+				source->cellSize);
+		}
 		sheetsLoaded = true;
 	}
 
@@ -895,7 +904,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile: called before load_art loaded the sheets");
+			"Renderer::draw_tile: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;
@@ -953,7 +962,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_offset: called before load_art loaded the sheets");
+			"Renderer::draw_tile_offset: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1004,7 +1013,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_static: called before load_art loaded the sheets");
+			"Renderer::draw_tile_static: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1052,7 +1061,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen: called before load_art loaded the sheets");
+			"Renderer::draw_tile_screen: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1101,7 +1110,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_color: called before load_art loaded the sheets");
+			"Renderer::draw_tile_screen_color: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1145,7 +1154,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_color_sized: called before load_art loaded the sheets");
+			"Renderer::draw_tile_screen_color_sized: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;
@@ -1190,7 +1199,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_color_rect: called before load_art loaded the sheets");
+			"Renderer::draw_tile_screen_color_rect: called before any sheet was loaded");
 		if (!tile.is_valid() || width <= 0 || height <= 0)
 		{
 			return;
@@ -1232,7 +1241,7 @@ namespace CppRL
 	{
 		assert(
 			sheetsLoaded &&
-			"Renderer::draw_tile_screen_sized: called before load_art loaded the sheets");
+			"Renderer::draw_tile_screen_sized: called before any sheet was loaded");
 		if (!tile.is_valid())
 		{
 			return;

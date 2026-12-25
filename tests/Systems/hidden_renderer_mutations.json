@@ -10,7 +10,7 @@
         "-Configuration",
         "Debug",
         "-Filter",
-        "--gtest_filter=HeadlessRendererTest.*:SellMenuTest.*:RunEndTest.*:FrameBoundaryTest.*:InventoryCloseAfterUseTest.*:LoadRefusalMenuTest.*:SpellcastingMenuTest.*:PotionOfSpeedMenuTest.*:HelmCommandWordMenuTest.*:HelmRechargeMenuTest.*"
+        "--gtest_filter=HeadlessRendererTest.*:SellMenuTest.*:RunEndTest.*:FrameBoundaryTest.*:InventoryCloseAfterUseTest.*:LoadRefusalMenuTest.*:SpellcastingMenuTest.*:PotionOfSpeedMenuTest.*:HelmCommandWordMenuTest.*:HelmRechargeMenuTest.*:RoomPickerSheetsTest.*:AssertProbeDeathTest.AskingTheSizeOfASheetNobodyLoadedAborts:AssertProbeDeathTest.DrawingAFrameBeforeItsArtIsLoadedAborts:AssertProbeDeathTest.LoadingASheetWithNoFileOfItsOwnAborts"
     ],
     "mutations": [
         {
@@ -90,6 +90,60 @@
             "original": "\tif (!GTEST_FLAG_GET(internal_run_death_test).empty() && runResult != 0)",
             "mutated": "\tif (runResult != 0)",
             "catches": "the child-only line written by a failing plain run as well as by a child"
+        },
+        {
+            "file": "tests/mocks/HiddenRenderer.h",
+            "original": "\t\t\t\tUI_FONT_SIZE);\n",
+            "mutated": "\t\t\t\tUI_FONT_SIZE);\n\t\t\trenderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());\n",
+            "catches": "a hidden window that loads every picture before a test asks for one"
+        },
+        {
+            "file": "tests/mocks/HiddenRenderer.h",
+            "original": "\t\tload_sheet(renderer, TileSheet::SHEET_FRAME);\n",
+            "mutated": "\t\tload_sheet(renderer, TileSheet::SHEET_BARS);\n",
+            "catches": "a menu's art loaded without the sheet its frame is drawn from"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "\t\t\tload_tile_sheet(artFolder, source.id);\n",
+            "mutated": "\t\t\tload_tile_sheet(artFolder, TileSheet::SHEET_FLOOR);\n",
+            "catches": "the game loading one sheet again and again, and no other"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "\t\t\tsheet_is_loaded(sheet) &&\n\t\t\t\"Renderer::loaded_sheet:",
+            "mutated": "\t\t\ttrue &&\n\t\t\t\"Renderer::loaded_sheet:",
+            "catches": "the size of a sheet nobody loaded answered as 0"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "\t\treturn loaded_sheet(sheet).tilesPerCol;\n",
+            "mutated": "\t\treturn loaded_sheet(sheet).tilesPerRow;\n",
+            "catches": "a sheet's cells down given as its cells across"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "\t\t\tsource != sheet_sources::ALL.end() &&\n",
+            "mutated": "\t\t\ttrue &&\n",
+            "catches": "a sheet with no file of its own read from past the end of the list"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "\t\t\tsheetsLoaded &&\n\t\t\t\"Renderer::draw_frame called",
+            "mutated": "\t\t\ttrue &&\n\t\t\t\"Renderer::draw_frame called",
+            "catches": "a frame drawn before its art is loaded, with no word about it"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "art_file(artFolder, \"Characters/Adventurer.png\")",
+            "mutated": "art_file(artFolder, \"Adventurer.png\")",
+            "catches": "the player drawn as a plain tile, because the figure is looked for in the wrong folder"
+        },
+        {
+            "file": "src/Renderer.cpp",
+            "original": "art_file(artFolder, \"Characters/\") +",
+            "mutated": "art_file(artFolder, \"Objects/\") +",
+            "catches": "the fighter drawn in plain layers, because its pictures are looked for in the wrong folder"
         }
     ]
 }

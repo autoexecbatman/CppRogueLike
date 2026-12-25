@@ -18,6 +18,7 @@
 #include <format>
 #include <string>
 
+#include "src/Paths.h"
 #include "src/RoomEditor.h"
 #include "src/TileRef.h"
 #include "tests/mocks/HiddenRenderer.h"
@@ -31,6 +32,8 @@ namespace CppRL
 		[[noreturn]] void look_up_every_picker_sheet()
 		{
 			HiddenRenderer hidden{};
+			hidden.renderer.load_art(
+				Paths::resolve(Paths::ASSETS_DIR).string());
 			// An empty list would pass the loop without checking anything.
 			exit_unless(
 				!room_picker_sheets().empty(),

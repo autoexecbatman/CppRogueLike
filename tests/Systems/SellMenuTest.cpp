@@ -52,6 +52,7 @@ namespace CppRL
 		[[noreturn]] void sell_the_only_item_with_enter()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;
@@ -112,6 +113,7 @@ namespace CppRL
 		[[noreturn]] void the_cursor_wraps_from_the_last_row_to_the_first()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;

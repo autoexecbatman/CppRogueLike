@@ -68,6 +68,7 @@ namespace CppRL
 		load_game_on_a_refused_save_reports_it_and_returns_to_the_menu()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			Game game{ TEST_DICE_SEED };
 			GameContext ctx = game.context();
 			ctx.renderer = &hidden.renderer;

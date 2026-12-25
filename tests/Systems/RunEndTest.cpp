@@ -140,7 +140,7 @@ namespace CppRL
 			game.player->set_creature_class(CreatureClass::FIGHTER);
 		}
 
-		// Loads the game's own renderer the way the hidden one is loaded, and
+		// Gives the game's own renderer the fonts and a menu's art, and loads
 		// the tile names a screen draws by, for a test that lets an end screen
 		// draw on the next tick.
 		void load_the_games_renderer(Game& game)
@@ -150,7 +150,7 @@ namespace CppRL
 				Paths::resolve(Paths::TEXT_FONT).string(),
 				Paths::resolve(Paths::TITLE_FONT).string(),
 				UI_FONT_SIZE);
-			game.renderer.load_art(Paths::resolve(Paths::ASSETS_DIR).string());
+			load_menu_art(game.renderer);
 		}
 
 		// Closing the window writes the save once, and nothing is left for

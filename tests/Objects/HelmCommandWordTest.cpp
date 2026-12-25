@@ -315,6 +315,7 @@ namespace CppRL
 		[[noreturn]] void speaking_from_the_cast_menu_spends_a_turn()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;

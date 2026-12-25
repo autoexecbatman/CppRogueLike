@@ -1,8 +1,8 @@
 // file: HeadlessRendererTest.cpp
-// Whether the renderer can come up inside the test process: a hidden raylib window, the
-// game's font and the tile sheets, and the font measuring text. Menus size
-// their boxes with measure_text, so no menu can be built in a test until
-// this holds.
+// Whether the renderer can come up inside the test process: a hidden raylib
+// window, the game's fonts measuring text, and the sheets a test asks for.
+// Menus size their boxes with measure_text, so no menu can be built in a test
+// until this holds.
 //
 // It is the measurement for issues/0141, and it runs in a child process. Without an
 // OpenGL driver - the CI runner has none - raylib's InitWindow does not fail cleanly: it
@@ -33,6 +33,10 @@
 #include <iterator>
 #include <string>
 
+#include "src/Paths.h"
+#include "src/Player.h"
+#include "src/TileRef.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/TempTestPath.h"
 
@@ -54,6 +58,90 @@ namespace CppRL
 			<< "the game font did not load in a hidden window; the measure is raylib's default font";
 		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED)
 			<< "the probe ended abnormally; its log is in the child's output above";
+	}
+
+	namespace
+	{
+		// A window before a test has asked for any art.
+		[[noreturn]] void count_the_sheets_of_a_new_window()
+		{
+			HiddenRenderer hidden{};
+			exit_unless(
+				hidden.renderer.get_loaded_sheet_count() == 0,
+				"a hidden window came with art nobody asked for");
+			finish_the_child();
+		}
+
+		// The bars' picture alone, which is two cells across and three down.
+		[[noreturn]] void load_the_bars_and_nothing_else()
+		{
+			HiddenRenderer hidden{};
+			load_sheet(hidden.renderer, TileSheet::SHEET_BARS);
+			exit_unless(
+				hidden.renderer.sheet_is_loaded(TileSheet::SHEET_BARS),
+				"the bars' sheet was asked for and is not loaded");
+			exit_unless(
+				hidden.renderer.get_loaded_sheet_count() == 1,
+				"asking for one sheet did not load one");
+			exit_unless(
+				hidden.renderer.get_sheet_cols(TileSheet::SHEET_BARS) == 2,
+				"the bars' sheet is not two cells across");
+			exit_unless(
+				hidden.renderer.get_sheet_rows(TileSheet::SHEET_BARS) == 3,
+				"the bars' sheet is not three cells down");
+			finish_the_child();
+		}
+
+		// A rogue on the map once the game's art is loaded. Without the
+		// figure's own picture draw_adventurer answers false, and the map
+		// shows a plain tile in its place.
+		[[noreturn]] void draw_a_rogue_with_all_the_art()
+		{
+			HiddenRenderer hidden{};
+			hidden.renderer.load_art(
+				Paths::resolve(Paths::ASSETS_DIR).string());
+			Player rogue{ Vector2D{ 1, 1 } };
+			rogue.actorData.tile = TileRef{ TileSheet::SHEET_PLAYER0, 1, 0 };
+			exit_unless(
+				hidden.renderer.draw_adventurer(rogue),
+				"the player's own figure was not loaded");
+			finish_the_child();
+		}
+	} // namespace
+
+	// Loading all the art takes seconds, so a test pays only for the sheets it
+	// names.
+	TEST(HeadlessRendererTest, AHiddenWindowComesWithNoArt)
+	{
+		const int childExitCode =
+			exit_code_in_child(&count_the_sheets_of_a_new_window);
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
+	}
+
+	TEST(HeadlessRendererTest, AskingForOneSheetLoadsThatSheetAlone)
+	{
+		const int childExitCode =
+			exit_code_in_child(&load_the_bars_and_nothing_else);
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
+	}
+
+	TEST(HeadlessRendererTest, TheGamesArtHoldsThePlayersFigure)
+	{
+		const int childExitCode =
+			exit_code_in_child(&draw_a_rogue_with_all_the_art);
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
 	}
 
 	namespace

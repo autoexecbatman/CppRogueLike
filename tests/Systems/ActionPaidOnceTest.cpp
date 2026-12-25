@@ -52,6 +52,7 @@
 #include "src/PlayerController.h"
 #include "src/Renderer.h"
 #include "src/ShopKeeper.h"
+#include "src/TileRef.h"
 #include "src/TileType.h"
 #include "src/Trap.h"
 #include "src/TurnSchedule.h"
@@ -208,7 +209,13 @@ namespace CppRL
 			HiddenRenderer hidden{};
 			ClockWorld world{};
 
-			WindowedWorld() { world.ctx.renderer = &hidden.renderer; }
+			WindowedWorld()
+			{
+				load_menu_art(hidden.renderer);
+				// The pack's equipment page draws its slots.
+				load_sheet(hidden.renderer, TileSheet::SHEET_SLOTS);
+				world.ctx.renderer = &hidden.renderer;
+			}
 
 			// Puts the pointer on the middle of a tile.
 			void point_at(Vector2D tile)

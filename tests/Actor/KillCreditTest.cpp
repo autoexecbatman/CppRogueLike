@@ -375,6 +375,10 @@ namespace CppRL
 
 			AimedKill()
 			{
+				// The aiming cursor's menu draws the map under it: floor and
+				// walls from the first sheet, wall lights from the second.
+				load_sheet(hidden.renderer, TileSheet::SHEET_DUNGEON);
+				load_sheet(hidden.renderer, TileSheet::SHEET_DECOR0);
 				ctx = mock.to_game_context();
 				ctx.renderer = &hidden.renderer;
 

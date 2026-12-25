@@ -195,8 +195,7 @@ namespace CppRL
 					Paths::resolve(Paths::TEXT_FONT).string(),
 					Paths::resolve(Paths::TITLE_FONT).string(),
 					UI_FONT_SIZE);
-				game.renderer.load_art(
-					Paths::resolve(Paths::ASSETS_DIR).string());
+				load_menu_art(game.renderer);
 			}
 
 			// The title screen alone on the stack, as the program starts.

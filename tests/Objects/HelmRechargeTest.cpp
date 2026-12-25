@@ -243,6 +243,7 @@ namespace CppRL
 		[[noreturn]] void teleporting_from_the_cast_menu_spends_the_helm()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;
@@ -278,6 +279,7 @@ namespace CppRL
 		[[noreturn]] void the_menu_offers_the_helm_again_a_day_after_its_use()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;
@@ -308,6 +310,7 @@ namespace CppRL
 		[[noreturn]] void the_ring_is_offered_again_after_its_cast()
 		{
 			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;
