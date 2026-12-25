@@ -140,13 +140,12 @@ namespace CppRL
 
 		// The backpack pane's first content row is the category heading; the
 		// scroll is below it.
-		int scroll_row_y(const OpenInventory& open)
-		{
-			return panel_text_row_y(
-				0,
-				open.hidden.renderer.get_tile_size(),
-				FIRST_CONTENT_ROW + 1);
-		}
+		constexpr int SCROLL_ROW_Y = panel_text_row_y(0, FIRST_CONTENT_ROW + 1);
+
+		// Across the window: a point in the row menu, and one on each side.
+		constexpr int IN_THE_ROW_MENU_X = 448;
+		constexpr int LEFT_OF_THE_ROW_MENU_X = 320;
+		constexpr int RIGHT_OF_THE_ROW_MENU_X = 640;
 
 		// Enter on the scroll of teleportation: the scroll is read, the turn is
 		// spent, and the inventory is off the menu stack.
@@ -198,7 +197,7 @@ namespace CppRL
 			OpenInventory open{ "scroll_teleport" };
 			const int timeBefore = open.ctx.gameState->get_time();
 
-			SetMousePosition(HIDDEN_WINDOW_WIDTH / 2, scroll_row_y(open) + 1);
+			SetMousePosition(HIDDEN_WINDOW_WIDTH / 2, SCROLL_ROW_Y + 1);
 
 			open.press(GameKey::MOUSE_RIGHT);
 			exit_unless(
@@ -219,11 +218,59 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// The row menu opens level with the row that was right-clicked, so the
+		// top pixel of its first entry is a border below that row. A click
+		// there reads the scroll.
+		[[noreturn]] void clicking_use_in_the_row_menu_closes_the_inventory()
+		{
+			OpenInventory open{ "scroll_teleport" };
+			SetMousePosition(HIDDEN_WINDOW_WIDTH / 2, SCROLL_ROW_Y + 1);
+			open.press(GameKey::MOUSE_RIGHT);
+
+			SetMousePosition(IN_THE_ROW_MENU_X, SCROLL_ROW_Y + UI_PANEL_BORDER);
+			open.press(GameKey::MOUSE_LEFT);
+
+			exit_unless(
+				open.mock.player->inventoryData.items.empty(),
+				"the click did not land on the row menu's first entry");
+			exit_unless(
+				open.mock.menus.empty(),
+				"the inventory is still open after the teleport");
+			finish_the_child();
+		}
+
+		// A click beside the row menu, level with its first entry, closes the
+		// menu and uses nothing.
+		[[noreturn]] void clicking_beside_the_row_menu_uses_nothing()
+		{
+			OpenInventory open{ "scroll_teleport" };
+			for (
+				const int besideX :
+				{ LEFT_OF_THE_ROW_MENU_X, RIGHT_OF_THE_ROW_MENU_X })
+			{
+				SetMousePosition(IN_THE_ROW_MENU_X, SCROLL_ROW_Y + 1);
+				open.press(GameKey::MOUSE_RIGHT);
+				exit_unless(
+					open.mock.menus.size() == 2,
+					"the right-click opened no row menu");
+
+				SetMousePosition(besideX, SCROLL_ROW_Y + UI_PANEL_BORDER);
+				open.press(GameKey::MOUSE_LEFT);
+				exit_unless(
+					open.mock.player->inventoryData.items.size() == 1,
+					"a click beside the row menu read the scroll");
+				exit_unless(
+					open.mock.menus.size() == 1,
+					"the click beside the row menu did not close it alone");
+			}
+			finish_the_child();
+		}
+
 		// A left click on the scroll's row reads it, and the inventory closes.
 		[[noreturn]] void clicking_the_teleport_scroll_closes_the_inventory()
 		{
 			OpenInventory open{ "scroll_teleport" };
-			SetMousePosition(HIDDEN_WINDOW_WIDTH / 2, scroll_row_y(open) + 1);
+			SetMousePosition(HIDDEN_WINDOW_WIDTH / 2, SCROLL_ROW_Y + 1);
 
 			open.press(GameKey::MOUSE_LEFT);
 
@@ -435,6 +482,32 @@ namespace CppRL
 	{
 		const int childExitCode = exit_code_in_child(
 			&using_the_teleport_scroll_from_the_row_menu_closes_the_inventory);
+
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED)
+			<< "the child's check that failed is in its output above";
+	}
+
+	TEST(InventoryCloseAfterUseTest, ClickingUseInTheRowMenuClosesTheInventory)
+	{
+		const int childExitCode = exit_code_in_child(
+			&clicking_use_in_the_row_menu_closes_the_inventory);
+
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED)
+			<< "the child's check that failed is in its output above";
+	}
+
+	TEST(InventoryCloseAfterUseTest, ClickingBesideTheRowMenuUsesNothing)
+	{
+		const int childExitCode =
+			exit_code_in_child(&clicking_beside_the_row_menu_uses_nothing);
 
 		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
 		{

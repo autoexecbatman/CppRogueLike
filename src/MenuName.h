@@ -23,7 +23,7 @@ namespace CppRL
 		//
 		// Example, at the 1280x896 viewport where the box settles at 16 tiles:
 		//
-		//   interior_width();   // -> 896, from (16 - 2) tiles at 64 pixels
+		//   interior_width();   // -> 896, in a box 1024 pixels wide
 		//
 		// Typing fifty W characters fills the field and stops, leaving the
 		// cursor visible inside the border.

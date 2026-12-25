@@ -57,66 +57,31 @@ namespace CppRL
 	inline constexpr Color GUI_BAR_AMBER{ 158, 104, 38, 255 };
 	inline constexpr Color GUI_BAR_RED{ 176, 58, 44, 255 };
 
-	// A frame edge paints a rule across part of its tile and leaves the rest
+	// The border a panel keeps on every side, and the side of one cell of the
+	// frame's art, in pixels at every zoom of the map.
+	inline constexpr int UI_PANEL_BORDER = 64;
+
+	// A frame edge paints a rule across part of its cell and leaves the rest
 	// transparent, so a panel's interior begins where the rule ends and not
-	// where the tile does. Measured off assets/GUI/Frame.png at its native
+	// where the cell does. Measured off assets/GUI/Frame.png at its native
 	// cell: the top edge paints rows 1 to 28, the bottom edge rows 33 to 60,
 	// the left edge columns 1 to 29, and the divider columns 17 to 46.
-	inline constexpr int GUI_FRAME_NATIVE_CELL = 64;
 	inline constexpr int GUI_FRAME_TOP_RULE_DEPTH = 29;
 	inline constexpr int GUI_FRAME_BOTTOM_RULE_DEPTH = 31;
-	inline constexpr int GUI_FRAME_RULE_WIDTH_DEPTH = 30;
-
-	// Pixels a frame edge paints into its own tile. The remainder of the tile
-	// is transparent and a panel's text may sit on it.
-	//
-	// Example:
-	//
-	//   gui_frame_top_rule(64);      // -> 29
-	//   gui_frame_bottom_rule(64);   // -> 31
-	//   gui_frame_top_rule(16);      // -> 7, the art scales with the tile
-	[[nodiscard]] inline constexpr int gui_frame_top_rule(int tileSize)
-	{
-		return tileSize * GUI_FRAME_TOP_RULE_DEPTH / GUI_FRAME_NATIVE_CELL;
-	}
-
-	[[nodiscard]] inline constexpr int gui_frame_bottom_rule(int tileSize)
-	{
-		return tileSize * GUI_FRAME_BOTTOM_RULE_DEPTH / GUI_FRAME_NATIVE_CELL;
-	}
-
-	// Pixels a vertical rule paints across. The left edge paints its tile's
-	// first 30 columns, the right edge its last 30, and a divider paints 30
-	// from the point it is aimed at, so one number answers for all three.
-	// Anything that has to clear a rule clears this and not the tile.
-	//
-	// Example:
-	//
-	//   gui_frame_rule_width(64);   // -> 30
-	//   gui_frame_rule_width(32);   // -> 15
-	[[nodiscard]] inline constexpr int gui_frame_rule_width(int tileSize)
-	{
-		return tileSize * GUI_FRAME_RULE_WIDTH_DEPTH / GUI_FRAME_NATIVE_CELL;
-	}
+	// Across a vertical rule. The left edge paints its cell's first columns,
+	// the right edge its last, and a divider from the point it is aimed at.
+	inline constexpr int GUI_FRAME_RULE_WIDTH = 30;
 
 	// Top of one text row inside a panel whose frame begins at panelTopY. Row 0
-	// sits directly below the frame's top edge, which is one tile tall.
+	// sits directly below the border.
 	//
-	// Every full-screen panel uses this rather than multiplying a row index by
-	// the tile size. A tile grows with the zoom and a row of text does not, so
-	// a row index on the tile grid walks off the bottom of the screen at a
-	// large tile and bunches up at a small one.
+	// Example:
 	//
-	// Example, at a 64-pixel tile:
-	//
-	//   panel_text_row_y(0, 64, 0);    // -> 64,  first row under the top edge
-	//   panel_text_row_y(0, 64, 10);   // -> 384, still on a 896-pixel screen
-	[[nodiscard]] inline constexpr int panel_text_row_y(
-		int panelTopY,
-		int tileSize,
-		int row)
+	//   panel_text_row_y(0, 0);    // -> 64,  first row under the border
+	//   panel_text_row_y(0, 10);   // -> 384
+	[[nodiscard]] inline constexpr int panel_text_row_y(int panelTopY, int row)
 	{
-		return panelTopY + tileSize + row * UI_TEXT_ROW_PITCH;
+		return panelTopY + UI_PANEL_BORDER + row * UI_TEXT_ROW_PITCH;
 	}
 
 	// The row a screen y falls in: the inverse of panel_text_row_y, and what
@@ -127,23 +92,17 @@ namespace CppRL
 	// entry". Division is floored for that reason - truncation rounds toward
 	// zero and would report row 0 for a pixel sitting above row 0.
 	//
-	// Use this rather than dividing the pointer's y by the tile size. Rows are
-	// a pitch apart and a tile is not, so a hit test on the tile grid drifts
-	// further from the row under the pointer the further down the panel it
-	// goes, by a factor that changes with every zoom.
+	// Example, a panel at the top of the screen:
 	//
-	// Example, at a 64-pixel tile and a panel at the top of the screen:
-	//
-	//   panel_text_row_y(0, 64, 3);        // -> 160, the top of row 3
-	//   panel_text_row_at_y(0, 64, 160);   // -> 3
-	//   panel_text_row_at_y(0, 64, 191);   // -> 3,  still inside row 3
-	//   panel_text_row_at_y(0, 64, 63);    // -> -1, on the frame, not in a row
+	//   panel_text_row_y(0, 3);        // -> 160, the top of row 3
+	//   panel_text_row_at_y(0, 160);   // -> 3
+	//   panel_text_row_at_y(0, 191);   // -> 3,  still inside row 3
+	//   panel_text_row_at_y(0, 63);    // -> -1, on the frame, not in a row
 	[[nodiscard]] inline constexpr int panel_text_row_at_y(
 		int panelTopY,
-		int tileSize,
 		int screenY)
 	{
-		const int offsetFromFirstRow = screenY - panelTopY - tileSize;
+		const int offsetFromFirstRow = screenY - panelTopY - UI_PANEL_BORDER;
 		if (offsetFromFirstRow < 0)
 		{
 			return (offsetFromFirstRow - (UI_TEXT_ROW_PITCH - 1)) /
@@ -152,54 +111,42 @@ namespace CppRL
 		return offsetFromFirstRow / UI_TEXT_ROW_PITCH;
 	}
 
-	// How many text rows fit between a panel's top and bottom frame edges.
+	// How many text rows fit between a panel's top and bottom borders.
 	// Callers that can overflow ask this rather than assuming their content
 	// fits.
 	//
 	// Example:
 	//
-	//   panel_text_rows_that_fit(896, 64, 14);  // -> 24
+	//   panel_text_rows_that_fit(896, 14);  // -> 24
 	[[nodiscard]] inline constexpr int panel_text_rows_that_fit(
-		int panelHeightPixels,
-		int tileSize,
+		int panelHeight,
 		int fontSize)
 	{
-		const int usablePixels = panelHeightPixels - 2 * tileSize - fontSize;
+		const int usablePixels = panelHeight - 2 * UI_PANEL_BORDER - fontSize;
 		return usablePixels < 0 ? 0 : usablePixels / UI_TEXT_ROW_PITCH + 1;
 	}
 
-	// Tiles tall enough to frame a given number of text rows: a border tile top
-	// and bottom, with the rows between them. A menu asks this instead of
-	// counting one tile per line, which made an eleven-line help screen
-	// fourteen tiles - the whole height of the window.
+	// How tall a panel holding this many text rows is, borders included.
 	//
 	// Example:
 	//
-	//   panel_tiles_for_text_rows(11, 64, 14);   // -> 8
-	[[nodiscard]] inline constexpr int panel_tiles_for_text_rows(
+	//   panel_height_for_rows(11, 33);   // -> 481
+	[[nodiscard]] inline constexpr int panel_height_for_rows(
 		int rows,
-		int tileSize,
 		int fontSize)
 	{
-		const int neededPixels =
-			2 * tileSize + (rows - 1) * UI_TEXT_ROW_PITCH + fontSize;
-		return (neededPixels + tileSize - 1) / tileSize;
+		return 2 * UI_PANEL_BORDER + (rows - 1) * UI_TEXT_ROW_PITCH + fontSize;
 	}
 
-	// Tiles wide enough to hold a measured run of text between two border
-	// tiles. The argument is pixels from measure_text, never a character count:
-	// a count of characters used as a count of tiles made a 33-character line
-	// 37 tiles wide, which is 2368 pixels on a 1280-pixel screen.
+	// How wide a panel holding text of this measured width is, borders
+	// included.
 	//
 	// Example:
 	//
-	//   panel_tiles_for_text_width(487, 64);     // -> 10
-	[[nodiscard]] inline constexpr int panel_tiles_for_text_width(
-		int textWidthPixels,
-		int tileSize)
+	//   panel_width_for_text(487);     // -> 615
+	[[nodiscard]] inline constexpr int panel_width_for_text(int textWidth)
 	{
-		const int neededPixels = 2 * tileSize + textWidthPixels;
-		return (neededPixels + tileSize - 1) / tileSize;
+		return 2 * UI_PANEL_BORDER + textWidth;
 	}
 
 	// Map-tile rows reserved at the bottom for the HUD.
@@ -214,18 +161,18 @@ namespace CppRL
 	// Example:
 	//
 	//   gui_reserve_rows(64, 33);   // -> 5, the size the game ships at
-	//   gui_reserve_rows(16, 16);   // -> 16
-	//   gui_reserve_rows(96, 16);   // -> 4
+	//   gui_reserve_rows(16, 33);   // -> 20
+	//   gui_reserve_rows(96, 33);   // -> 4
 	[[nodiscard]] inline constexpr int gui_reserve_rows(
 		int tileSize,
 		int fontSize)
 	{
 		// The frame's two rules, then the rows between them; the last row needs
 		// only the font's height. The rules are reserved as drawn, since a
-		// whole tile at each end wastes two rows at 64px.
-		const int neededPixels = gui_frame_top_rule(tileSize) +
-			GUI_TEXT_TOP_INSET + (GUI_TEXT_ROWS - 1) * UI_TEXT_ROW_PITCH +
-			fontSize + gui_frame_bottom_rule(tileSize);
+		// whole cell at each end wastes two rows at 64px.
+		const int neededPixels = GUI_FRAME_TOP_RULE_DEPTH + GUI_TEXT_TOP_INSET +
+			(GUI_TEXT_ROWS - 1) * UI_TEXT_ROW_PITCH + fontSize +
+			GUI_FRAME_BOTTOM_RULE_DEPTH;
 		return (neededPixels + tileSize - 1) / tileSize;
 	}
 
@@ -466,24 +413,13 @@ namespace CppRL
 			std::string_view title,
 			ColorPairId colorPair) const;
 
-		// Draw a tiled frame with dark background fill.
-		// screenPos = top-left in pixels; wTiles/hTiles = dimensions in tiles.
+		// Draws a panel: the dark fill and the wooden frame round it. The
+		// corners are set against the edges and the runs between them are
+		// tiled, so the frame closes on any rectangle.
 		void draw_frame(
 			Vector2D screenPos,
-			int wTiles,
-			int hTiles,
-			const TileConfig& tileConfig) const;
-
-		// The same frame fitted to a pixel rectangle rather than a whole number
-		// of tiles. The four border tiles are set against the edges and the
-		// runs between them are tiled, so the frame closes on any rectangle.
-		// Whole tiles rarely fill the screen - at a 96-pixel tile they stop 32
-		// pixels short of 1280x896 - and a frame counted in tiles then leaves
-		// an unpainted strip along two edges.
-		void draw_frame_pixels(
-			Vector2D screenPos,
-			int widthPixels,
-			int heightPixels,
+			int width,
+			int height,
 			const TileConfig& tileConfig) const;
 
 		void set_camera_center(

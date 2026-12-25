@@ -1263,14 +1263,13 @@ namespace CppRL
 			return;
 		}
 
-		int tileSize = ctx.renderer->get_tile_size();
-		// The screen column is the drawn position divided down, as the tile
-		// renderer does; the camera is not tile-aligned, so dividing it
-		// separately is off by one.
-		int anchor_col =
-			(world_tile.x * tileSize - ctx.renderer->get_camera_x()) / tileSize;
-		int anchor_row =
-			(world_tile.y * tileSize - ctx.renderer->get_camera_y()) / tileSize;
+		// The menu opens over the clicked tile, at the corner the tile is drawn
+		// from.
+		const int tileSize = ctx.renderer->get_tile_size();
+		const Vector2D anchor{
+			world_tile.x * tileSize - ctx.renderer->get_camera_x(),
+			world_tile.y * tileSize - ctx.renderer->get_camera_y(),
+		};
 
 		std::vector<ContextAction> actions;
 
@@ -1422,8 +1421,7 @@ namespace CppRL
 		ctx.menus->push_back(
 			std::make_unique<ContextMenu>(
 				std::move(labels),
-				anchor_col,
-				anchor_row,
+				anchor,
 				std::move(on_select),
 				ctx));
 	}

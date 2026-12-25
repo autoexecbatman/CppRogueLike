@@ -28,6 +28,7 @@
 #include "Colors.h"
 #include "Creature.h"
 #include "GameContext.h"
+#include "Gui.h"
 #include "InputSystem.h"
 #include "InventoryOperations.h"
 #include "Item.h"
@@ -105,7 +106,7 @@ namespace CppRL
 		{
 			menu_highlight_on();
 		}
-		menu_print(1, static_cast<int>(state) + 1, menu_get_string(state));
+		menu_print(static_cast<int>(state) + 1, menu_get_string(state));
 		if (currentState == state)
 		{
 			menu_highlight_off();
@@ -155,13 +156,14 @@ namespace CppRL
 		// Every way into the trade menu requires a shop, so there is always one
 		// to sell to.
 		assert(shopkeeper.shop && "MenuSell opened on a creature with no shop");
-		menuHeight = static_cast<size_t>(
-			ctx.renderer->get_viewport_rows() -
-			ctx.renderer->get_gui_reserve_rows());
-		menuWidth = static_cast<size_t>(ctx.renderer->get_viewport_cols());
-
 		populate_items(player.inventoryData.items);
-		menu_new(menuWidth, menuHeight, menuStartX, menuStartY, ctx);
+		// The whole window above the bottom panel, which shows the purse.
+		menu_new(
+			ctx.renderer->get_screen_width(),
+			hud_top(*ctx.renderer),
+			0,
+			0,
+			ctx);
 
 		if (InventoryOperations::is_inventory_empty(player.inventoryData))
 		{

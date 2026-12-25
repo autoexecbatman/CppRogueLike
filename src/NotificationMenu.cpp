@@ -35,11 +35,8 @@ namespace CppRL
 		assert(
 			ctx.renderer &&
 			"NotificationMenu: renderer required before construction");
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int fontSize = ctx.renderer->get_font_size();
-
-		// Sized from measured text, never from a character count used as a tile
-		// count.
+		// Sized from what the text measures, never from how many characters it
+		// has.
 		int widestText = ctx.renderer->measure_title(this->title);
 		for (const auto& line : this->lines)
 		{
@@ -49,18 +46,10 @@ namespace CppRL
 
 		// One row per line, then the prompt row.
 		const int rowCount = static_cast<int>(this->lines.size()) + 1;
-		menuWidth = static_cast<size_t>(
-			panel_tiles_for_text_width(widestText, tileSize));
-		menuHeight = static_cast<size_t>(
-			panel_tiles_for_text_rows(rowCount, tileSize, fontSize));
-
-		int vcols = ctx.renderer->get_viewport_cols();
-		int vrows = ctx.renderer->get_viewport_rows();
-		int startX = (vcols - static_cast<int>(menuWidth)) / 2;
-		int startY = (vrows - static_cast<int>(menuHeight)) / 2;
-		menuStartX = static_cast<size_t>(startX < 0 ? 0 : startX);
-		menuStartY = static_cast<size_t>(startY < 0 ? 0 : startY);
-		menu_new(menuWidth, menuHeight, menuStartX, menuStartY, ctx);
+		menu_new_centred(
+			panel_width_for_text(widestText),
+			panel_height_for_rows(rowCount, ctx.renderer->get_font_size()),
+			ctx);
 	}
 
 	void NotificationMenu::draw()
@@ -71,7 +60,7 @@ namespace CppRL
 		int row{ 0 };
 		for (const auto& line : lines)
 		{
-			menu_print(1, row, line);
+			menu_print(row, line);
 			++row;
 		}
 

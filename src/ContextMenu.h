@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "BaseMenu.h"
+#include "Vector2D.h"
 
 namespace CppRL
 {
@@ -21,10 +22,10 @@ namespace CppRL
 		void on_key(GameContext& ctx) override;
 
 	public:
+		// Opens with its top left corner at the anchor, a pixel of the screen.
 		ContextMenu(
 			std::vector<std::string> options,
-			int anchor_col,
-			int anchor_row,
+			Vector2D anchor,
 			std::function<void(int, GameContext&)> callback,
 			GameContext& ctx);
 

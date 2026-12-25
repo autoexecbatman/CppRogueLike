@@ -58,6 +58,11 @@ namespace CppRL
 			"The title is the widest line"
 		};
 
+		// Where the titled menu below stands, in pixels.
+		constexpr int PANEL_LEFT{ 130 };
+		constexpr int PANEL_WIDTH{ 768 };
+		constexpr int PANEL_HEIGHT{ 256 };
+
 		// The rows a letter stands in, counted down from the top of its line.
 		struct InkRows
 		{
@@ -173,7 +178,7 @@ namespace CppRL
 		public:
 			explicit TitledMenu(GameContext& ctx)
 			{
-				menu_new(12, 4, 2, 1, ctx);
+				menu_new(PANEL_WIDTH, PANEL_HEIGHT, PANEL_LEFT, 64, ctx);
 			}
 
 			void menu([[maybe_unused]] GameContext& ctx) override
@@ -191,8 +196,7 @@ namespace CppRL
 
 			[[nodiscard]] int inner_width() const
 			{
-				return (static_cast<int>(this->menuWidth) - 2) *
-					this->renderer->get_tile_size();
+				return this->menuWidth - 2 * UI_PANEL_BORDER;
 			}
 		};
 
@@ -252,9 +256,7 @@ namespace CppRL
 			EXPECT_GE(ink.width(), titleWidth - LETTER_SIDE_BEARING)
 				<< "the menu's title is narrower than the title face draws it";
 
-			// The panel starts two tiles in and is twelve wide.
-			const int panelMiddle =
-				(2 + 12 / 2) * hidden.renderer.get_tile_size();
+			const int panelMiddle = PANEL_LEFT + PANEL_WIDTH / 2;
 			EXPECT_NEAR(
 				(ink.first + ink.last) / 2,
 				panelMiddle,
@@ -265,8 +267,7 @@ namespace CppRL
 
 		// Builds a notice and a list at every length of the title, and a
 		// right-click menu, and checks the title fits between the borders of
-		// each. A box grows by whole tiles, so one that is measured wrongly is
-		// too narrow at some lengths only.
+		// each.
 		[[noreturn]] void a_box_holds_its_own_title()
 		{
 			HiddenRenderer hidden{};
@@ -301,8 +302,7 @@ namespace CppRL
 
 			const Measured<ContextMenu> rightClick{
 				{ "Use", "Drop" },
-				1,
-				1,
+				Vector2D{ 64, 64 },
 				[](int, GameContext&) {},
 				ctx,
 			};

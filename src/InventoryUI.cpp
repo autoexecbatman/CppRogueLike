@@ -91,22 +91,27 @@ namespace CppRL
 		// filled row uses, dimmed to about half its brightness.
 		constexpr Color EMPTY_SLOT_TINT{ 120, 120, 145, 255 };
 
-		// Tile column the right-click menu opens at. Far enough in that it sits
-		// over the rows it is about rather than off the left edge of the panel.
-		constexpr int CONTEXT_MENU_ANCHOR_COL = 6;
+		// How far in the right-click menu opens, over the names of the rows it
+		// is about.
+		constexpr int CONTEXT_MENU_LEFT = 384;
+
+		// Where a list's text begins, inside its panel's border.
+		constexpr int LIST_TEXT_X = 3 * UI_PANEL_BORDER;
+
+		// How far from the window's right edge the scroll arrows stand.
+		constexpr int SCROLL_ARROW_INSET = 4 * UI_PANEL_BORDER;
 
 		// Where one text row sits, and where a glyph sits inside it. Drawing
 		// and mouse hit-testing both go through these, so a click always lands
 		// on the row the player can see.
-		int row_top_y(int tileSize, int row)
+		int row_top_y(int row)
 		{
-			return panel_text_row_y(0, tileSize, row);
+			return panel_text_row_y(0, row);
 		}
 
-		int row_text_y(int tileSize, int fontSize, int row)
+		int row_text_y(int fontSize, int row)
 		{
-			return row_top_y(tileSize, row) +
-				(UI_TEXT_ROW_PITCH - fontSize) / 2;
+			return row_top_y(row) + (UI_TEXT_ROW_PITCH - fontSize) / 2;
 		}
 	} // namespace
 
@@ -127,22 +132,20 @@ namespace CppRL
 
 		std::array<TabBox, 3> tab_boxes(const Renderer& renderer)
 		{
-			const int tileSize = renderer.get_tile_size();
-
 			std::array<TabBox, 3> boxes{ {
 				{ InventoryScreen::EQUIPMENT, "Equipment", 0, 0 },
 				{ InventoryScreen::BACKPACK, "Backpack", 0, 0 },
 				{ InventoryScreen::USABLES, "Usables", 0, 0 },
 			} };
 
-			// Two tiles in, then one tile of gap between tabs; widths are
-			// measured, never counted in characters.
-			int pixelX = 2 * tileSize;
+			// A border's width inside the border, and one between two tabs;
+			// widths are measured, never counted in characters.
+			int pixelX = 2 * UI_PANEL_BORDER;
 			for (TabBox& box : boxes)
 			{
 				box.width = renderer.measure_title(box.text);
 				box.pixelX = pixelX;
-				pixelX += box.width + tileSize;
+				pixelX += box.width + UI_PANEL_BORDER;
 			}
 			return boxes;
 		}
@@ -152,8 +155,7 @@ namespace CppRL
 			int pixelY,
 			const Renderer& renderer)
 		{
-			const int tileSize = renderer.get_tile_size();
-			if (panel_text_row_at_y(0, tileSize, pixelY) != TAB_ROW)
+			if (panel_text_row_at_y(0, pixelY) != TAB_ROW)
 			{
 				return std::nullopt;
 			}
@@ -243,9 +245,9 @@ namespace CppRL
 
 		// The row a screen y falls in, for a panel filling the screen. Negative
 		// above the first row, which the callers test for rather than clamping.
-		int row_at_y(int tileSize, int screenY)
+		int row_at_y(int screenY)
 		{
-			return panel_text_row_at_y(0, tileSize, screenY);
+			return panel_text_row_at_y(0, screenY);
 		}
 
 		// First row of the detail bar, measured back from the bottom of the
@@ -255,7 +257,6 @@ namespace CppRL
 		{
 			const int rowsThatFit = panel_text_rows_that_fit(
 				renderer.get_screen_height(),
-				renderer.get_tile_size(),
 				renderer.get_font_size());
 			return rowsThatFit - DETAIL_BAR_ROWS;
 		}
@@ -266,16 +267,6 @@ namespace CppRL
 		}
 
 	} // namespace
-
-	int InventoryUI::screen_cols(GameContext& ctx) const
-	{
-		return ctx.renderer ? ctx.renderer->get_viewport_cols() : 60;
-	}
-
-	int InventoryUI::screen_rows(GameContext& ctx) const
-	{
-		return ctx.renderer ? ctx.renderer->get_viewport_rows() : 34;
-	}
 
 	void InventoryUI::draw_frame(GameContext& ctx)
 	{
@@ -289,17 +280,12 @@ namespace CppRL
 			ctx.renderer &&
 			"InventoryUI::draw_frame called without a renderer");
 
-		int tileSize = ctx.renderer->get_tile_size();
-		int vcols = screen_cols(ctx);
 		int screenW = ctx.renderer->get_screen_width();
 		int screenH = ctx.renderer->get_screen_height();
-		int fontOff = (tileSize - ctx.renderer->get_font_size()) / 2;
+		int fontOff = (UI_PANEL_BORDER - ctx.renderer->get_font_size()) / 2;
 
-		ctx.renderer->draw_frame_pixels(
-			Vector2D{ 0, 0 },
-			screenW,
-			screenH,
-			*ctx.tileConfig);
+		ctx.renderer
+			->draw_frame(Vector2D{ 0, 0 }, screenW, screenH, *ctx.tileConfig);
 
 		std::string_view title = "INVENTORY";
 		int titleW = ctx.renderer->measure_title(title);
@@ -309,7 +295,7 @@ namespace CppRL
 			title,
 			ColorPairId::YELLOW_BLACK);
 
-		CloseButtonArea closeBtn = CloseButtonArea(*ctx.renderer, vcols);
+		const CloseButtonArea closeBtn{ *ctx.renderer };
 		ctx.renderer->draw_text(
 			Vector2D{ closeBtn.get_x(), closeBtn.get_y() },
 			"[X]",
@@ -362,7 +348,7 @@ namespace CppRL
 				encumbrance_band_name(*band)) :
 			std::format("Weight: {}/{}", currentWeight, maxWeight);
 		ctx.renderer->draw_text(
-			Vector2D{ tileSize, fontOff },
+			Vector2D{ UI_PANEL_BORDER, fontOff },
 			weightInfo,
 			band.has_value() ? colour_for(*band) : ColorPairId::WHITE_BLACK);
 	}
@@ -374,15 +360,14 @@ namespace CppRL
 			ctx.renderer &&
 			"InventoryUI::draw_highlight_row called without a renderer");
 
-		int tileSize = ctx.renderer->get_tile_size();
-		int barX = tileSize;
-		int barW = ctx.renderer->get_screen_width() - 2 * tileSize;
+		int barX = UI_PANEL_BORDER;
+		int barW = ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER;
 
 		ColorPair pair =
 			ctx.renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
 		DrawRectangle(
 			barX,
-			row_top_y(tileSize, row),
+			row_top_y(row),
 			barW,
 			UI_TEXT_ROW_PITCH,
 			pair.background);
@@ -675,9 +660,8 @@ namespace CppRL
 			ctx.dataManager &&
 			"InventoryUI::render_tab_bar: called without a dataManager");
 
-		int tileSize = ctx.renderer->get_tile_size();
 		int fontSize = ctx.renderer->get_font_size();
-		int fontOff = (tileSize - fontSize) / 2;
+		int fontOff = (UI_PANEL_BORDER - fontSize) / 2;
 
 		// Draw overloaded warning if inventory exceeds max weight
 		if (InventoryOperations::is_overloaded(playerRef, *ctx.dataManager))
@@ -686,14 +670,14 @@ namespace CppRL
 			// that is what the warning says.
 			std::string_view warning = "OVERLOADED! You can pick nothing up.";
 			int warningW = ctx.renderer->measure_text(warning);
-			int warningX = (screen_cols(ctx) * tileSize - warningW) / 2;
+			int warningX = (ctx.renderer->get_screen_width() - warningW) / 2;
 			ctx.renderer->draw_text(
 				Vector2D{ warningX, fontOff },
 				warning,
 				ColorPairId::RED_BLACK);
 		}
 
-		int tabY = row_top_y(tileSize, TAB_ROW);
+		int tabY = row_top_y(TAB_ROW);
 		for (
 			const InventoryActions::TabBox& tab :
 			InventoryActions::tab_boxes(*ctx.renderer))
@@ -712,7 +696,7 @@ namespace CppRL
 			}
 
 			ctx.renderer->draw_title(
-				Vector2D{ tab.pixelX, row_text_y(tileSize, fontSize, TAB_ROW) },
+				Vector2D{ tab.pixelX, row_text_y(fontSize, TAB_ROW) },
 				tab.text,
 				row_color(isOpen, ColorPairId::WHITE_BLACK));
 		}
@@ -722,7 +706,6 @@ namespace CppRL
 		const Player& player,
 		GameContext& ctx)
 	{
-		int tileSize = ctx.renderer->get_tile_size();
 		int fontSize = ctx.renderer->get_font_size();
 
 		for (int slotIndex = 0; slotIndex < SLOT_COUNT; ++slotIndex)
@@ -748,7 +731,7 @@ namespace CppRL
 				ctx.renderer->draw_tile_screen_color_sized(
 					Vector2D{
 						ROW_TEXT_X,
-						row_top_y(tileSize, row) + ROW_ICON_INSET,
+						row_top_y(row) + ROW_ICON_INSET,
 					},
 					ROW_ICON_SIZE,
 					equipped->get_display_tile(),
@@ -781,7 +764,7 @@ namespace CppRL
 				ctx.renderer->draw_tile_screen_color_sized(
 					Vector2D{
 						ROW_TEXT_X,
-						row_top_y(tileSize, row) + ROW_ICON_INSET,
+						row_top_y(row) + ROW_ICON_INSET,
 					},
 					ROW_ICON_SIZE,
 					ctx.tileConfig->get(slot_symbol_key(slotInfo.slot)),
@@ -796,7 +779,7 @@ namespace CppRL
 			ctx.renderer->draw_text(
 				Vector2D{
 					ROW_TEXT_X + ROW_ICON_SIZE + ROW_ICON_GAP,
-					row_text_y(tileSize, fontSize, row),
+					row_text_y(fontSize, row),
 				},
 				line,
 				row_color(isCursorRow, slotColor));
@@ -809,8 +792,8 @@ namespace CppRL
 				std::format("FILTER: {}", SLOT_TABLE[equipmentCursor].label);
 			ctx.renderer->draw_text(
 				Vector2D{
-					3 * tileSize,
-					row_text_y(tileSize, fontSize, filterY),
+					LIST_TEXT_X,
+					row_text_y(fontSize, filterY),
 				},
 				filterText,
 				ColorPairId::YELLOW_BLACK);
@@ -819,7 +802,6 @@ namespace CppRL
 
 	void InventoryUI::render_item_list_screen(GameContext& ctx)
 	{
-		int tileSize = ctx.renderer->get_tile_size();
 		int fontSize = ctx.renderer->get_font_size();
 		int startY = FIRST_CONTENT_ROW;
 		int contentHeight = list_content_rows(*ctx.renderer);
@@ -837,8 +819,8 @@ namespace CppRL
 			}
 			ctx.renderer->draw_text(
 				Vector2D{
-					3 * tileSize,
-					row_text_y(tileSize, fontSize, startY + 1),
+					LIST_TEXT_X,
+					row_text_y(fontSize, startY + 1),
 				},
 				msg,
 				ColorPairId::WHITE_BLACK);
@@ -866,8 +848,8 @@ namespace CppRL
 			{
 				ctx.renderer->draw_text(
 					Vector2D{
-						3 * tileSize,
-						row_text_y(tileSize, fontSize, row),
+						LIST_TEXT_X,
+						row_text_y(fontSize, row),
 					},
 					entry.headerText,
 					row_color(isCursorRow, ColorPairId::YELLOW_BLACK));
@@ -898,8 +880,8 @@ namespace CppRL
 
 				ctx.renderer->draw_text(
 					Vector2D{
-						3 * tileSize,
-						row_text_y(tileSize, fontSize, row),
+						LIST_TEXT_X,
+						row_text_y(fontSize, row),
 					},
 					line,
 					row_color(isCursorRow, entry.item->actorData.color));
@@ -909,11 +891,11 @@ namespace CppRL
 		}
 
 		int totalEntries = static_cast<int>(listEntries.size());
-		int arrowX = screen_cols(ctx) * tileSize - 4 * tileSize;
+		int arrowX = ctx.renderer->get_screen_width() - SCROLL_ARROW_INSET;
 		if (scrollOffset > 0)
 		{
 			ctx.renderer->draw_text(
-				Vector2D{ arrowX, row_text_y(tileSize, fontSize, startY) },
+				Vector2D{ arrowX, row_text_y(fontSize, startY) },
 				"^^^",
 				ColorPairId::CYAN_BLACK);
 		}
@@ -922,7 +904,7 @@ namespace CppRL
 			ctx.renderer->draw_text(
 				Vector2D{
 					arrowX,
-					row_text_y(tileSize, fontSize, startY + contentHeight - 1),
+					row_text_y(fontSize, startY + contentHeight - 1),
 				},
 				"vvv",
 				ColorPairId::CYAN_BLACK);
@@ -931,7 +913,6 @@ namespace CppRL
 
 	void InventoryUI::render_detail_bar(const Player& player, GameContext& ctx)
 	{
-		int tileSize = ctx.renderer->get_tile_size();
 		int fontSize = ctx.renderer->get_font_size();
 		int detailY = detail_bar_top_row(*ctx.renderer);
 
@@ -969,7 +950,7 @@ namespace CppRL
 			}
 
 			ctx.renderer->draw_text(
-				Vector2D{ tileSize, row_text_y(tileSize, fontSize, detailY) },
+				Vector2D{ UI_PANEL_BORDER, row_text_y(fontSize, detailY) },
 				nameLine,
 				selectedItem->actorData.color);
 
@@ -992,8 +973,8 @@ namespace CppRL
 			{
 				ctx.renderer->draw_text(
 					Vector2D{
-						tileSize,
-						row_text_y(tileSize, fontSize, detailY + 1),
+						UI_PANEL_BORDER,
+						row_text_y(fontSize, detailY + 1),
 					},
 					line2,
 					ColorPairId::WHITE_BLACK);
@@ -1004,15 +985,15 @@ namespace CppRL
 			"[Enter] Unequip/Browse  [d] Drop  [Left/Right] Switch  [ESC] Close" :
 			"[Enter] Use/Equip  [d] Drop  [a-z] Quick Use  [Left/Right] Switch  [ESC] Close";
 
-		// The keybind line is the widest thing on the screen, so it starts one
-		// tile in and is cut to what the panel actually holds rather than
+		// The keybind line is the widest thing on the screen, so it starts at
+		// the border and is cut to what the panel actually holds rather than
 		// running under the frame.
 		const int keybindWidth = ctx.renderer->get_screen_width() -
-			2 * tileSize - PANEL_EDGE_CLEARANCE;
+			2 * UI_PANEL_BORDER - PANEL_EDGE_CLEARANCE;
 		ctx.renderer->draw_text(
 			Vector2D{
-				tileSize,
-				row_text_y(tileSize, fontSize, detailY + DETAIL_BAR_ROWS - 1),
+				UI_PANEL_BORDER,
+				row_text_y(fontSize, detailY + DETAIL_BAR_ROWS - 1),
 			},
 			ctx.renderer->fit_text_to_width(keybinds, keybindWidth),
 			ColorPairId::CYAN_BLACK);
@@ -1246,9 +1227,8 @@ namespace CppRL
 		// pointer
 		if (ctx.renderer)
 		{
-			int tileSize = ctx.renderer->get_tile_size();
 			::Vector2 rawMouse = GetMousePosition();
-			int mouseRow = row_at_y(tileSize, static_cast<int>(rawMouse.y));
+			int mouseRow = row_at_y(static_cast<int>(rawMouse.y));
 
 			if (activeScreen == InventoryScreen::EQUIPMENT)
 			{
@@ -1344,10 +1324,8 @@ namespace CppRL
 				ctx.renderer &&
 				"InventoryUI::handle_input MOUSE_RIGHT called without a renderer");
 
-			const int tileSize = ctx.renderer->get_tile_size();
 			const ::Vector2 rawMouse = GetMousePosition();
-			const int mouseRow =
-				row_at_y(tileSize, static_cast<int>(rawMouse.y));
+			const int mouseRow = row_at_y(static_cast<int>(rawMouse.y));
 			const int detailY = detail_bar_top_row(*ctx.renderer);
 
 			// Outside the rows is not a miss worth answering: a right-click
@@ -1368,14 +1346,12 @@ namespace CppRL
 				ctx.renderer &&
 				"InventoryUI::handle_input MOUSE_LEFT called without a renderer");
 
-			int tileSize = ctx.renderer->get_tile_size();
 			::Vector2 rawMouse = GetMousePosition();
 			int mousePixelX = static_cast<int>(rawMouse.x);
 			int mousePixelY = static_cast<int>(rawMouse.y);
-			int mouseRow = row_at_y(tileSize, mousePixelY);
+			int mouseRow = row_at_y(mousePixelY);
 
-			// Click outside the panel = close. The panel is the screen, so this
-			// is a pixel test rather than a tile one.
+			// Click outside the panel = close. The panel is the screen.
 			if (mousePixelX < 0 ||
 				mousePixelX >= ctx.renderer->get_screen_width() ||
 				mousePixelY < 0 ||
@@ -1389,8 +1365,9 @@ namespace CppRL
 			}
 
 			// Close button [X]
-			if (CloseButtonArea(*ctx.renderer, screen_cols(ctx))
-					.contains(mousePixelX, mousePixelY))
+			if (CloseButtonArea{ *ctx.renderer }.contains(
+					mousePixelX,
+					mousePixelY))
 			{
 				ctx.messageSystem->message(
 					ColorPairId::WHITE_BLACK,
@@ -1722,8 +1699,7 @@ namespace CppRL
 		ctx.menus->push_back(
 			std::make_unique<ContextMenu>(
 				std::move(labels),
-				CONTEXT_MENU_ANCHOR_COL,
-				mouseRow,
+				Vector2D{ CONTEXT_MENU_LEFT, row_top_y(mouseRow) },
 				std::move(on_select),
 				ctx));
 	}

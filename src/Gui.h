@@ -27,6 +27,13 @@ namespace CppRL
 		int logLeft{ 0 }; // Where every message starts
 	};
 
+	// Top edge of the HUD, in pixels of the screen. The shops' panels end here.
+	// The HUD is a whole number of map tiles tall, so the zoom moves this edge.
+	//
+	// Example, in a window 900 pixels tall:
+	//   hud_top(renderer);   // -> 580 at a tile of 64, 516 at one of 96
+	[[nodiscard]] int hud_top(const Renderer& renderer);
+
 	// The HUD's columns, each as wide as the widest line it has to hold in the
 	// loaded text face. The screen's width changes none of them.
 	//

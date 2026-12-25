@@ -16,12 +16,12 @@
     {
       "file": "src/Renderer.h",
       "original": "\treturn offsetFromFirstRow / UI_TEXT_ROW_PITCH;\n",
-      "mutated": "\treturn offsetFromFirstRow / tileSize;\n",
-      "catches": "the hit test back on the tile grid, which is the defect this replaced - the row drifts further from the pointer the further down the panel it goes"
+      "mutated": "\treturn offsetFromFirstRow / UI_PANEL_BORDER;\n",
+      "catches": "the hit test on a grid of its own, a border's width a row - the row drifts further from the pointer the further down the panel it goes"
     },
     {
       "file": "src/Renderer.h",
-      "original": "\tconst int offsetFromFirstRow = screenY - panelTopY - tileSize;\n",
+      "original": "\tconst int offsetFromFirstRow = screenY - panelTopY - UI_PANEL_BORDER;\n",
       "mutated": "\tconst int offsetFromFirstRow = screenY - panelTopY;\n",
       "catches": "the frame's top edge counted as a text row, so every row reports one too high"
     },
@@ -33,9 +33,9 @@
     },
     {
       "file": "src/Renderer.h",
-      "original": "\treturn panelTopY + tileSize + row * UI_TEXT_ROW_PITCH;\n",
-      "mutated": "\treturn panelTopY + tileSize + row * tileSize;\n",
-      "catches": "rows laid out on the tile grid, which walks off the bottom of the screen at a large zoom"
+      "original": "\treturn panelTopY + UI_PANEL_BORDER + row * UI_TEXT_ROW_PITCH;\n",
+      "mutated": "\treturn panelTopY + UI_PANEL_BORDER + row * UI_PANEL_BORDER;\n",
+      "catches": "rows laid out a border's width apart, which walks off the bottom of the panel"
     }
   ]
 }

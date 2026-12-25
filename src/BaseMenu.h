@@ -20,10 +20,11 @@ namespace CppRL
 		Renderer* renderer{ nullptr };
 		InputSystem* inputSystem{ nullptr };
 		const TileConfig* tileConfig{ nullptr };
-		size_t menuWidth{ 0 };
-		size_t menuHeight{ 0 };
-		size_t menuStartX{ 0 };
-		size_t menuStartY{ 0 };
+		// The panel's size and top left corner, in pixels of the screen.
+		int menuWidth{ 0 };
+		int menuHeight{ 0 };
+		int menuStartX{ 0 };
+		int menuStartY{ 0 };
 		GameKey lastKey{ GameKey::NONE };
 		int lastChar{ 0 };
 		bool isHighlighted{ false };
@@ -38,10 +39,10 @@ namespace CppRL
 		// the menu is showing, so a pointer below the last one answers nothing
 		// rather than a row that is not drawn.
 		//
-		// Example, a menu four tiles in and eight wide at a 64 pixel tile:
+		// Example, a menu 512 wide whose corner is at (256, 104):
 		//   menu_row_at(300, 200, 5);   // -> 1
 		//   menu_row_at(900, 200, 5);   // -> nothing, right of the panel
-		//   menu_row_at(300, 40, 5);    // -> nothing, on the frame above row 0
+		//   menu_row_at(300, 120, 5);   // -> nothing, on the frame above row 0
 		[[nodiscard]] std::optional<size_t> menu_row_at(
 			int pixelX,
 			int pixelY,
@@ -71,22 +72,28 @@ namespace CppRL
 		BaseMenu(BaseMenu&&) = delete;
 		BaseMenu& operator=(BaseMenu&&) = delete;
 
+		// Takes the menu's place on the screen, in pixels, and the parts of the
+		// context it draws and reads keys with.
 		void menu_new(
-			size_t width,
-			size_t height,
-			size_t startX,
-			size_t startY,
+			int width,
+			int height,
+			int startX,
+			int startY,
 			GameContext& ctx);
-		// Draws text at a tile column and a text row inside the menu. Row 0
-		// sits just below the top border. Rows run on a pixel pitch rather than
-		// the tile grid, so a menu holds the same lines however far the map is
-		// zoomed.
-		void menu_print(int col, int row, const std::string& text);
+		// The same for a menu in the middle of the window. One larger than the
+		// window starts at its corner.
+		//
+		// Example, in a window of 1280 by 900:
+		//   menu_new_centred(400, 300, ctx);
+		//   // -> the corner is at (440, 300)
+		void menu_new_centred(int width, int height, GameContext& ctx);
+		// Draws one text row inside the menu, from its left border. Row 0 sits
+		// just below the top border.
+		void menu_print(int row, const std::string& text);
 		// The same, horizontally centred inside the menu's borders by measured
 		// width.
 		void menu_print_centered(int row, const std::string& text);
-		// The shop screens' column header, on row 0 so it shares the pitch of
-		// the rows beneath it rather than sitting on the tile grid.
+		// The shop screens' column header, on row 0.
 		void menu_print_header();
 
 		void menu_highlight_on() { isHighlighted = true; }

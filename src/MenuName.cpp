@@ -16,11 +16,11 @@ namespace CppRL
 
 	namespace
 	{
-		// The box is at most MENU_MAX_W_TILES wide and always leaves this
-		// margin on each side, so all of it is on the screen.
-		constexpr int MENU_MARGIN_TILES = 2;
-		constexpr int MENU_MAX_W_TILES = 16;
-		constexpr int MENU_H_TILES = 4;
+		// The box is at most MENU_MAX_WIDTH wide and always leaves this margin
+		// on each side, so all of it is on the screen.
+		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
+		constexpr int MENU_MAX_WIDTH = 16 * UI_PANEL_BORDER;
+		constexpr int MENU_HEIGHT = 4 * UI_PANEL_BORDER;
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
 		// Gap between the frame's top edge and the first row of text.
@@ -30,27 +30,20 @@ namespace CppRL
 	MenuName::MenuName(GameContext& ctx)
 	{
 		assert(ctx.renderer && "MenuName requires a renderer to size its box");
-		const int viewportCols = ctx.renderer->get_viewport_cols();
-		const int viewportRows = ctx.renderer->get_viewport_rows();
-
-		const int width =
-			std::min(MENU_MAX_W_TILES, viewportCols - MENU_MARGIN_TILES * 2);
+		const int width = std::min(
+			MENU_MAX_WIDTH,
+			ctx.renderer->get_screen_width() - 2 * MENU_MARGIN);
 		assert(
 			width > 0 &&
 			"MenuName: viewport is too narrow to hold the name box");
 
-		menu_new(
-			width,
-			MENU_H_TILES,
-			(viewportCols - width) / 2,
-			(viewportRows - MENU_H_TILES) / 2,
-			ctx);
+		menu_new_centred(width, MENU_HEIGHT, ctx);
 	}
 
 	// Pixels available for text between the frame's left and right borders.
 	int MenuName::interior_width() const
 	{
-		return (static_cast<int>(menuWidth) - 2) * renderer->get_tile_size();
+		return menuWidth - 2 * UI_PANEL_BORDER;
 	}
 
 	void MenuName::draw_name_screen()
@@ -59,10 +52,8 @@ namespace CppRL
 		menu_draw_title("ENTER NAME", ColorPairId::YELLOW_BLACK);
 
 		assert(renderer && "MenuName::draw_name_screen called before menu_new");
-		const int tileSize = renderer->get_tile_size();
-		const int textX = (static_cast<int>(menuStartX) + 1) * tileSize;
-		const int firstRowY =
-			static_cast<int>(menuStartY) * tileSize + tileSize + TEXT_TOP_INSET;
+		const int textX = menuStartX + UI_PANEL_BORDER;
+		const int firstRowY = menuStartY + UI_PANEL_BORDER + TEXT_TOP_INSET;
 
 		renderer->draw_text(
 			Vector2D{ textX, firstRowY },

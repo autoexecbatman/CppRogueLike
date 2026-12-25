@@ -132,8 +132,7 @@ namespace CppRL
 			game.menus.push_back(
 				std::make_unique<ContextMenu>(
 					std::vector<std::string>{ "Use" },
-					1,
-					1,
+					Vector2D{ 64, 64 },
 					record_choice,
 					ctx));
 

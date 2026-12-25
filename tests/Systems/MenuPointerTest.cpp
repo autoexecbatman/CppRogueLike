@@ -58,28 +58,26 @@ namespace CppRL
 			ctx.renderer = &renderer;
 			ctx.inputSystem = &input;
 
-			// Four tiles in, three down, eight wide and six tall.
 			probe.menu_new(
-				PANEL_TILES_WIDE,
-				PANEL_TILES_TALL,
-				PANEL_COL,
-				PANEL_ROW,
+				PANEL_WIDTH,
+				PANEL_HEIGHT,
+				PANEL_LEFT,
+				PANEL_TOP,
 				ctx);
-			tileSize = renderer.get_tile_size();
 		}
 
 		// The vertical middle of a text row, as the drawing side computes it.
 		int middle_of_row(int row) const
 		{
-			return panel_text_row_y(PANEL_ROW * tileSize, tileSize, row) + 2;
+			return panel_text_row_y(PANEL_TOP, row) + 2;
 		}
 
-		int inside_x() const { return (PANEL_COL * tileSize) + (tileSize / 2); }
+		int inside_x() const { return PANEL_LEFT + 32; }
 
-		static constexpr int PANEL_COL = 4;
-		static constexpr int PANEL_ROW = 3;
-		static constexpr int PANEL_TILES_WIDE = 8;
-		static constexpr int PANEL_TILES_TALL = 6;
+		static constexpr int PANEL_LEFT = 256;
+		static constexpr int PANEL_TOP = 192;
+		static constexpr int PANEL_WIDTH = 512;
+		static constexpr int PANEL_HEIGHT = 384;
 		static constexpr size_t ROWS = 5;
 
 		MockGameContext mock{};
@@ -87,7 +85,6 @@ namespace CppRL
 		Renderer renderer{};
 		InputSystem input{};
 		ProbeMenu probe{};
-		int tileSize{ 0 };
 	};
 
 	TEST_F(MenuPointerTest, APointerOnARowAnswersThatRow)
@@ -106,8 +103,7 @@ namespace CppRL
 
 	TEST_F(MenuPointerTest, APointerAboveTheFirstRowIsOnTheFrame)
 	{
-		EXPECT_FALSE(
-			probe.row_at(inside_x(), PANEL_ROW * tileSize, ROWS).has_value());
+		EXPECT_FALSE(probe.row_at(inside_x(), PANEL_TOP, ROWS).has_value());
 	}
 
 	TEST_F(MenuPointerTest, APointerBelowTheLastRowAnswersNothing)
@@ -122,14 +118,13 @@ namespace CppRL
 		// The defect being lifted out of ListMenu: a row's line runs the whole
 		// window, so a click level with a row but well past the panel's right
 		// edge used to fire it.
-		const int pastTheRightEdge =
-			(PANEL_COL + PANEL_TILES_WIDE + 3) * tileSize;
+		const int pastTheRightEdge = PANEL_LEFT + PANEL_WIDTH + 192;
 
 		EXPECT_FALSE(
 			probe.row_at(pastTheRightEdge, middle_of_row(1), ROWS).has_value())
 			<< "a click " << pastTheRightEdge
 			<< " pixels across hit a menu that ends at "
-			<< (PANEL_COL + PANEL_TILES_WIDE) * tileSize;
+			<< PANEL_LEFT + PANEL_WIDTH;
 	}
 
 	TEST_F(MenuPointerTest, APointerLeftOfThePanelAnswersNothing)

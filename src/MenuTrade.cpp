@@ -41,7 +41,6 @@ namespace CppRL
 
 		entries.push_back({ "Exit", 0, std::nullopt });
 
-		const int tileSize = ctx.renderer->get_tile_size();
 		int widestText = ctx.renderer->measure_title("TRADE");
 		for (const auto& entry : entries)
 		{
@@ -49,14 +48,12 @@ namespace CppRL
 				std::max(widestText, ctx.renderer->measure_text(entry.label));
 		}
 
-		width = panel_tiles_for_text_width(widestText, tileSize);
-		height = panel_tiles_for_text_rows(
-			static_cast<int>(entries.size()),
-			tileSize,
-			ctx.renderer->get_font_size());
-		startY = (ctx.renderer->get_viewport_rows() - height) / 2;
-		startX = (ctx.renderer->get_viewport_cols() - width) / 2;
-		menu_new(width, height, startX, startY, ctx);
+		menu_new_centred(
+			panel_width_for_text(widestText),
+			panel_height_for_rows(
+				static_cast<int>(entries.size()),
+				ctx.renderer->get_font_size()),
+			ctx);
 	}
 
 	void MenuTrade::menu_print_state(size_t state)
@@ -64,12 +61,12 @@ namespace CppRL
 		if (currentState == state)
 		{
 			menu_highlight_on();
-			menu_print(1, static_cast<int>(state), entries[state].label);
+			menu_print(static_cast<int>(state), entries[state].label);
 			menu_highlight_off();
 		}
 		else
 		{
-			menu_print(1, static_cast<int>(state), entries[state].label);
+			menu_print(static_cast<int>(state), entries[state].label);
 		}
 	}
 

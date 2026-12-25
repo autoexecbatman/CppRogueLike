@@ -23,13 +23,6 @@ namespace CppRL
 	class MenuTrade : public BaseMenu
 	{
 	private:
-		// Sized in the constructor from what the entries measure, so the box
-		// holds its own labels rather than a number somebody picked.
-		int height{ 0 };
-		int width{ 0 };
-		int startY{ 0 };
-		int startX{ 0 };
-
 		size_t currentState{ 0 };
 		std::vector<MenuEntry> entries{};
 

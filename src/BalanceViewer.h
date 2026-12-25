@@ -24,12 +24,12 @@ namespace CppRL
 		static void draw_column(
 			std::string_view header,
 			const std::vector<MonsterPercentage>& dist,
-			int startCol,
+			int pixelX,
 			GameContext& ctx);
 		static void draw_item_column(
 			std::string_view header,
 			const std::vector<ItemPercentage>& dist,
-			int startCol,
+			int pixelX,
 			GameContext& ctx);
 
 	public:

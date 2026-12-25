@@ -5,6 +5,7 @@
 #include "Colors.h"
 #include "Creature.h"
 #include "GameContext.h"
+#include "Gui.h"
 #include "InputSystem.h"
 #include "InventoryOperations.h"
 #include "MenuBuy.h"
@@ -71,13 +72,14 @@ namespace CppRL
 	{
 		assert(
 			ctx.renderer && "MenuBuy: renderer required before construction");
-		menuHeight = static_cast<size_t>(
-			ctx.renderer->get_viewport_rows() -
-			ctx.renderer->get_gui_reserve_rows());
-		menuWidth = static_cast<size_t>(ctx.renderer->get_viewport_cols());
-
 		populate_items();
-		menu_new(menuWidth, menuHeight, menuStartX, menuStartY, ctx);
+		// The whole window above the bottom panel, which shows the purse.
+		menu_new(
+			ctx.renderer->get_screen_width(),
+			hud_top(*ctx.renderer),
+			0,
+			0,
+			ctx);
 	}
 
 	void MenuBuy::menu_print_state(size_t state)
@@ -91,7 +93,7 @@ namespace CppRL
 		{
 			menu_highlight_on();
 		}
-		menu_print(1, static_cast<int>(state) + 1, menu_get_string(state));
+		menu_print(static_cast<int>(state) + 1, menu_get_string(state));
 		if (currentState == state)
 		{
 			menu_highlight_off();

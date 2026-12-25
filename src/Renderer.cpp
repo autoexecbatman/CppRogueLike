@@ -1331,128 +1331,53 @@ namespace CppRL
 
 	void Renderer::draw_frame(
 		Vector2D screenPos,
-		int wTiles,
-		int hTiles,
+		int width,
+		int height,
 		const TileConfig& tileConfig) const
 	{
 		assert(
 			sheetsLoaded &&
 			"Renderer::draw_frame called before sheets are loaded");
 
-		DrawRectangle(
-			screenPos.x,
-			screenPos.y,
-			wTiles * tileSize,
-			hTiles * tileSize,
-			UI_PANEL_FILL);
+		DrawRectangle(screenPos.x, screenPos.y, width, height, UI_PANEL_FILL);
 
-		// Top border
-		draw_tile_screen(screenPos, tileConfig.get("GUI_FRAME_TL"));
-		for (int col = 1; col < wTiles - 1; ++col)
+		const auto draw_cell =
+			[&](int pixelX, int pixelY, std::string_view tileName)
 		{
-			draw_tile_screen(
-				Vector2D{ screenPos.x + col * tileSize, screenPos.y },
-				tileConfig.get("GUI_FRAME_T"));
-		}
-		draw_tile_screen(
-			Vector2D{ screenPos.x + (wTiles - 1) * tileSize, screenPos.y },
-			tileConfig.get("GUI_FRAME_TR"));
+			draw_tile_screen_sized(
+				Vector2D{ pixelX, pixelY },
+				tileConfig.get(tileName),
+				UI_PANEL_BORDER);
+		};
 
-		// Left and right borders
-		for (int row = 1; row < hTiles - 1; ++row)
-		{
-			draw_tile_screen(
-				Vector2D{ screenPos.x, screenPos.y + row * tileSize },
-				tileConfig.get("GUI_FRAME_L"));
-			draw_tile_screen(
-				Vector2D{
-					screenPos.x + (wTiles - 1) * tileSize,
-					screenPos.y + row * tileSize,
-				},
-				tileConfig.get("GUI_FRAME_R"));
-		}
+		// The far edges are placed against the rectangle rather than on a
+		// grid, so the frame closes on a rectangle no cell size divides.
+		const int rightX = screenPos.x + width - UI_PANEL_BORDER;
+		const int bottomY = screenPos.y + height - UI_PANEL_BORDER;
 
-		// Bottom border
-		draw_tile_screen(
-			Vector2D{ screenPos.x, screenPos.y + (hTiles - 1) * tileSize },
-			tileConfig.get("GUI_FRAME_BL"));
-		for (int col = 1; col < wTiles - 1; ++col)
-		{
-			draw_tile_screen(
-				Vector2D{
-					screenPos.x + col * tileSize,
-					screenPos.y + (hTiles - 1) * tileSize,
-				},
-				tileConfig.get("GUI_FRAME_B"));
-		}
-		draw_tile_screen(
-			Vector2D{
-				screenPos.x + (wTiles - 1) * tileSize,
-				screenPos.y + (hTiles - 1) * tileSize,
-			},
-			tileConfig.get("GUI_FRAME_BR"));
-	}
-
-	void Renderer::draw_frame_pixels(
-		Vector2D screenPos,
-		int widthPixels,
-		int heightPixels,
-		const TileConfig& tileConfig) const
-	{
-		assert(
-			sheetsLoaded &&
-			"Renderer::draw_frame_pixels called before sheets are loaded");
-
-		DrawRectangle(
-			screenPos.x,
-			screenPos.y,
-			widthPixels,
-			heightPixels,
-			UI_PANEL_FILL);
-
-		// The far edges are placed against the rectangle rather than on the
-		// tile grid, so the frame closes on a rectangle the tile size does not
-		// divide.
-		const int rightX = screenPos.x + widthPixels - tileSize;
-		const int bottomY = screenPos.y + heightPixels - tileSize;
-
-		// The runs first and the corners over them: a run's last tile overlaps
-		// into the corner cell, and a rail drawn over a corner cuts the
-		// ornament off a heavier frame.
+		// The runs first and the corners over them: a run's last cell overlaps
+		// into the corner, and a rail drawn over a corner cuts its ornament
+		// off.
 		for (
-			int pixelX = screenPos.x + tileSize; pixelX < rightX;
-			pixelX += tileSize)
+			int pixelX = screenPos.x + UI_PANEL_BORDER; pixelX < rightX;
+			pixelX += UI_PANEL_BORDER)
 		{
-			draw_tile_screen(
-				Vector2D{ pixelX, screenPos.y },
-				tileConfig.get("GUI_FRAME_T"));
-			draw_tile_screen(
-				Vector2D{ pixelX, bottomY },
-				tileConfig.get("GUI_FRAME_B"));
+			draw_cell(pixelX, screenPos.y, "GUI_FRAME_T");
+			draw_cell(pixelX, bottomY, "GUI_FRAME_B");
 		}
 
 		for (
-			int pixelY = screenPos.y + tileSize; pixelY < bottomY;
-			pixelY += tileSize)
+			int pixelY = screenPos.y + UI_PANEL_BORDER; pixelY < bottomY;
+			pixelY += UI_PANEL_BORDER)
 		{
-			draw_tile_screen(
-				Vector2D{ screenPos.x, pixelY },
-				tileConfig.get("GUI_FRAME_L"));
-			draw_tile_screen(
-				Vector2D{ rightX, pixelY },
-				tileConfig.get("GUI_FRAME_R"));
+			draw_cell(screenPos.x, pixelY, "GUI_FRAME_L");
+			draw_cell(rightX, pixelY, "GUI_FRAME_R");
 		}
 
-		draw_tile_screen(screenPos, tileConfig.get("GUI_FRAME_TL"));
-		draw_tile_screen(
-			Vector2D{ rightX, screenPos.y },
-			tileConfig.get("GUI_FRAME_TR"));
-		draw_tile_screen(
-			Vector2D{ screenPos.x, bottomY },
-			tileConfig.get("GUI_FRAME_BL"));
-		draw_tile_screen(
-			Vector2D{ rightX, bottomY },
-			tileConfig.get("GUI_FRAME_BR"));
+		draw_cell(screenPos.x, screenPos.y, "GUI_FRAME_TL");
+		draw_cell(rightX, screenPos.y, "GUI_FRAME_TR");
+		draw_cell(screenPos.x, bottomY, "GUI_FRAME_BL");
+		draw_cell(rightX, bottomY, "GUI_FRAME_BR");
 	}
 
 	void Renderer::set_camera_center(

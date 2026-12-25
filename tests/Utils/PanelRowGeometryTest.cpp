@@ -3,17 +3,10 @@
 // The two directions of one map: a panel text row to its pixel, and a pixel back
 // to its row.
 //
-// Every full-screen panel and menu lays its text out on UI_TEXT_ROW_PITCH rather
-// than on the tile grid, because a tile grows with the zoom and a row of text does
-// not. panel_text_row_y is the forward direction and has been right for a long
-// time. The inverse is what every mouse hit test needs, and until 2026-10-01 three
-// menus each derived it separately and two of them got it wrong - they divided the
-// pointer's y by the tile size while the rows were drawn a pitch apart, so the row
-// under the pointer and the row the menu selected drifted apart the further down
-// the menu the pointer went.
-//
-// The property below is what makes that impossible to reintroduce: the two
-// functions are inverses, at every zoom, for every row.
+// Every full-screen panel and menu lays its text out on UI_TEXT_ROW_PITCH.
+// panel_text_row_y says where a row is drawn, and panel_text_row_at_y which row
+// a mouse click hit. The two are inverses for every row, so the row under the
+// pointer is the row the menu selects.
 //
 // Run it:
 //
@@ -29,28 +22,19 @@ namespace CppRL
 
 	namespace
 	{
-		// The zooms the renderer actually offers, smallest to largest.
-		constexpr int TILE_SIZES[] = { 16, 32, 48, 64, 96, 128 };
-		constexpr int PANEL_TOPS[] = { 0, 64, 192 };
+		constexpr int PANEL_TOPS[] = { 0, 64, 193 };
 	} // namespace
 
 	// The property: a pixel taken from a row maps back to that row.
 	TEST(PanelRowGeometryTest, ARowsTopPixelMapsBackToThatRow)
 	{
-		for (int tileSize : TILE_SIZES)
+		for (int panelTop : PANEL_TOPS)
 		{
-			for (int panelTop : PANEL_TOPS)
+			for (int row = 0; row < 12; ++row)
 			{
-				for (int row = 0; row < 12; ++row)
-				{
-					const int topPixel =
-						panel_text_row_y(panelTop, tileSize, row);
-					EXPECT_EQ(
-						panel_text_row_at_y(panelTop, tileSize, topPixel),
-						row)
-						<< "tile " << tileSize << ", panel top " << panelTop
-						<< ", row " << row;
-				}
+				const int topPixel = panel_text_row_y(panelTop, row);
+				EXPECT_EQ(panel_text_row_at_y(panelTop, topPixel), row)
+					<< "panel top " << panelTop << ", row " << row;
 			}
 		}
 	}
@@ -59,19 +43,13 @@ namespace CppRL
 	// on.
 	TEST(PanelRowGeometryTest, EveryPixelInsideARowMapsToThatRow)
 	{
-		for (int tileSize : TILE_SIZES)
+		for (int row = 0; row < 12; ++row)
 		{
-			for (int row = 0; row < 12; ++row)
+			const int topPixel = panel_text_row_y(0, row);
+			for (int offset = 0; offset < UI_TEXT_ROW_PITCH; ++offset)
 			{
-				const int topPixel = panel_text_row_y(0, tileSize, row);
-				for (int offset = 0; offset < UI_TEXT_ROW_PITCH; ++offset)
-				{
-					EXPECT_EQ(
-						panel_text_row_at_y(0, tileSize, topPixel + offset),
-						row)
-						<< "tile " << tileSize << ", row " << row << ", "
-						<< offset << " pixels down";
-				}
+				EXPECT_EQ(panel_text_row_at_y(0, topPixel + offset), row)
+					<< "row " << row << ", " << offset << " pixels down";
 			}
 		}
 	}
@@ -81,32 +59,46 @@ namespace CppRL
 	// pixel just above row 0, which is the whole of this test.
 	TEST(PanelRowGeometryTest, APixelAboveTheFirstRowIsNegative)
 	{
-		for (int tileSize : TILE_SIZES)
-		{
-			const int firstRowTop = panel_text_row_y(0, tileSize, 0);
+		const int firstRowTop = panel_text_row_y(0, 0);
 
-			EXPECT_LT(panel_text_row_at_y(0, tileSize, firstRowTop - 1), 0)
-				<< "the pixel one above the first row read as being inside it, at tile "
-				<< tileSize;
-			EXPECT_LT(panel_text_row_at_y(0, tileSize, 0), 0)
-				<< "the top of the panel frame read as a text row, at tile "
-				<< tileSize;
+		EXPECT_LT(panel_text_row_at_y(0, firstRowTop - 1), 0)
+			<< "the pixel one above the first row read as being inside it";
+		EXPECT_LT(panel_text_row_at_y(0, 0), 0)
+			<< "the top of the panel frame read as a text row";
+	}
+
+	// The first row clears the frame's top beam, and the rows after it stand a
+	// pitch apart.
+	TEST(PanelRowGeometryTest, RowsBeginUnderTheBeamAndStandAPitchApart)
+	{
+		EXPECT_GE(panel_text_row_y(0, 0), GUI_FRAME_TOP_RULE_DEPTH);
+		EXPECT_EQ(
+			panel_text_row_y(0, 4) - panel_text_row_y(0, 3),
+			UI_TEXT_ROW_PITCH);
+	}
+
+	// A panel sized for a number of rows holds that many and not one more.
+	TEST(PanelRowGeometryTest, APanelSizedForItsRowsHoldsExactlyThose)
+	{
+		for (int rows = 1; rows <= 12; ++rows)
+		{
+			const int height = panel_height_for_rows(rows, UI_FONT_SIZE);
+			EXPECT_EQ(panel_text_rows_that_fit(height, UI_FONT_SIZE), rows);
+			EXPECT_EQ(
+				panel_text_rows_that_fit(height - 1, UI_FONT_SIZE),
+				rows - 1);
 		}
 	}
 
-	// The rows are a pitch apart and the pitch does not change with the zoom.
-	// This is the claim the broken hit tests contradicted: they treated a row
-	// as one tile tall.
-	TEST(PanelRowGeometryTest, RowsAreAPitchApartRegardlessOfZoom)
+	// Text of the measured width stands between the two side beams.
+	TEST(PanelRowGeometryTest, APanelSizedForItsTextClearsBothSideBeams)
 	{
-		for (int tileSize : TILE_SIZES)
-		{
-			EXPECT_EQ(
-				panel_text_row_y(0, tileSize, 4) -
-					panel_text_row_y(0, tileSize, 3),
-				UI_TEXT_ROW_PITCH)
-				<< "row spacing moved with the tile size, at tile " << tileSize;
-		}
+		constexpr int TEXT_WIDTH{ 487 };
+		const int width = panel_width_for_text(TEXT_WIDTH);
+		const int textRight = UI_PANEL_BORDER + TEXT_WIDTH;
+		EXPECT_GE(UI_PANEL_BORDER, GUI_FRAME_RULE_WIDTH);
+		EXPECT_LE(textRight, width - GUI_FRAME_RULE_WIDTH);
+		EXPECT_EQ(width - textRight, UI_PANEL_BORDER);
 	}
 
 } // namespace CppRL

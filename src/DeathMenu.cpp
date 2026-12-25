@@ -24,30 +24,13 @@ namespace CppRL
 	namespace
 	{
 		constexpr int MAX_LOG_LINES = 8;
-		// The panel is sized to the viewport rather than to a fixed tile count.
-		// At 52 by 28 tiles it was 3328 by 1792 pixels on a 1280 by 896 canvas,
-		// so the centring arithmetic produced a negative origin and every line
-		// but the two centred ones was drawn off the left edge of the screen.
-		constexpr int PANEL_MARGIN_TILES = 2;
-		constexpr int PANEL_MAX_W_TILES = 16;
-		constexpr int PANEL_MAX_H_TILES = 11;
+		// The panel is as large as this and always leaves the margin on every
+		// side, so all of it is on the screen.
+		constexpr int PANEL_MARGIN = 2 * UI_PANEL_BORDER;
+		constexpr int PANEL_MAX_WIDTH = 16 * UI_PANEL_BORDER;
+		constexpr int PANEL_MAX_HEIGHT = 11 * UI_PANEL_BORDER;
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
-
-		// How many tiles wide and tall the panel gets on this viewport.
-		constexpr int panel_width_tiles(int viewportCols)
-		{
-			return std::min(
-				PANEL_MAX_W_TILES,
-				viewportCols - PANEL_MARGIN_TILES * 2);
-		}
-
-		constexpr int panel_height_tiles(int viewportRows)
-		{
-			return std::min(
-				PANEL_MAX_H_TILES,
-				viewportRows - PANEL_MARGIN_TILES * 2);
-		}
 	} // namespace
 
 	DeathMenu::DeathMenu(GameContext& ctx)
@@ -89,11 +72,13 @@ namespace CppRL
 	void DeathMenu::menu(GameContext& ctx)
 	{
 		assert(ctx.renderer && "DeathMenu::menu called without a renderer");
-		menu_new(
-			panel_width_tiles(ctx.renderer->get_viewport_cols()),
-			panel_height_tiles(ctx.renderer->get_viewport_rows()),
-			0,
-			0,
+		menu_new_centred(
+			std::min(
+				PANEL_MAX_WIDTH,
+				ctx.renderer->get_screen_width() - 2 * PANEL_MARGIN),
+			std::min(
+				PANEL_MAX_HEIGHT,
+				ctx.renderer->get_screen_height() - 2 * PANEL_MARGIN),
 			ctx);
 		menu_key_listen();
 		render(ctx);
@@ -107,34 +92,21 @@ namespace CppRL
 		assert(ctx.renderer && "DeathMenu::render called without a renderer");
 
 		Renderer& renderer = *ctx.renderer;
-		const int tileSize = renderer.get_tile_size();
-		const int panelWidthTiles =
-			panel_width_tiles(renderer.get_viewport_cols());
-		const int panelHeightTiles =
-			panel_height_tiles(renderer.get_viewport_rows());
-		const int panelWidth = panelWidthTiles * tileSize;
-		const int panelHeight = panelHeightTiles * tileSize;
-
-		const int startX =
-			(renderer.get_viewport_cols() - panelWidthTiles) / 2 * tileSize;
-		const int startY =
-			(renderer.get_viewport_rows() - panelHeightTiles) / 2 * tileSize;
-
 		renderer.draw_frame(
-			Vector2D{ startX, startY },
-			panelWidthTiles,
-			panelHeightTiles,
+			Vector2D{ menuStartX, menuStartY },
+			menuWidth,
+			menuHeight,
 			*ctx.tileConfig);
 
-		// Text sits inside the frame's tile-wide border on every side.
-		const int textX = startX + tileSize;
-		const int textWidth = panelWidth - tileSize * 2;
-		int textY = startY + tileSize;
+		// Text sits inside the panel's border on every side.
+		const int textX = menuStartX + UI_PANEL_BORDER;
+		const int textWidth = menuWidth - 2 * UI_PANEL_BORDER;
+		int textY = menuStartY + UI_PANEL_BORDER;
 
 		// Title, centred across the panel rather than on the text column.
 		const std::string_view title = "* YOU HAVE DIED *";
 		const int titleX =
-			startX + (panelWidth - renderer.measure_title(title)) / 2;
+			menuStartX + (menuWidth - renderer.measure_title(title)) / 2;
 		renderer.draw_title(
 			Vector2D{ titleX, textY },
 			title,
@@ -176,8 +148,8 @@ namespace CppRL
 		textY += TEXT_ROW_PITCH;
 
 		// The prompt owns the bottom row, so the log stops before reaching it.
-		const int promptY =
-			startY + panelHeight - tileSize - renderer.get_font_size();
+		const int promptY = menuStartY + menuHeight - UI_PANEL_BORDER -
+			renderer.get_font_size();
 		for (const std::string& line : recentMessages)
 		{
 			if (textY + TEXT_ROW_PITCH > promptY)
@@ -193,7 +165,7 @@ namespace CppRL
 
 		const std::string_view prompt = "[ ENTER ] Return to main menu";
 		const int promptX =
-			startX + (panelWidth - renderer.measure_text(prompt)) / 2;
+			menuStartX + (menuWidth - renderer.measure_text(prompt)) / 2;
 		renderer.draw_text(
 			Vector2D{ promptX, promptY },
 			prompt,

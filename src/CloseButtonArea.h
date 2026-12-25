@@ -3,9 +3,8 @@
 namespace CppRL
 {
 
-	// CloseButtonArea -- hit-test region for a close button drawn in a UI
-	// panel. Constructed from a Renderer and viewport column count; answers
-	// whether a given pixel coordinate falls inside the button.
+	// CloseButtonArea -- hit-test region for the close button of a panel that
+	// fills the window. Answers whether a pixel falls inside the button.
 
 	class Renderer;
 
@@ -18,7 +17,7 @@ namespace CppRL
 		int height{};
 
 	public:
-		CloseButtonArea(Renderer& renderer, int vcols);
+		explicit CloseButtonArea(const Renderer& renderer);
 
 		bool contains(int pointX, int pointY) const
 		{

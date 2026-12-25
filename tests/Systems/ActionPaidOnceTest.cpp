@@ -43,6 +43,7 @@
 #include "src/ItemCreator.h"
 #include "src/ItemIdentification.h"
 #include "src/LogMessage.h"
+#include "src/Map.h"
 #include "src/MessageSystem.h"
 #include "src/MonsterCreator.h"
 #include "src/MonsterRegistry.h"
@@ -330,6 +331,32 @@ namespace CppRL
 			WindowedWorld open{};
 			open.world.add_goblin(EAST);
 			EXPECT_EQ(open.cost_of_first_menu_entry(EAST), ONE_BLOW_OF_TWO);
+			finish_the_child();
+		}
+
+		// The menu opens at the clicked tile's corner, so the top pixel of its
+		// first entry is a border below that. The camera stands between two
+		// rows of tiles, as it does in play.
+		void a_clicked_menu_entry_costs_one_attack()
+		{
+			WindowedWorld open{};
+			Renderer& renderer = open.hidden.renderer;
+			renderer.set_camera_center(
+				START.x,
+				START.y,
+				get_map_width(),
+				get_map_height());
+			const int tileTop =
+				EAST.y * renderer.get_tile_size() - renderer.get_camera_y();
+			EXPECT_NE(tileTop % renderer.get_tile_size(), 0);
+			open.world.add_goblin(EAST);
+
+			open.point_at(EAST);
+			EXPECT_EQ(open.world.cost_of(GameKey::MOUSE_RIGHT, 0), 0);
+			SetMousePosition(GetMouseX(), tileTop + UI_PANEL_BORDER);
+			EXPECT_EQ(
+				open.cost_in_menu(GameKey::MOUSE_LEFT, 0),
+				ONE_BLOW_OF_TWO);
 			finish_the_child();
 		}
 
@@ -639,6 +666,11 @@ namespace CppRL
 	TEST(ActionPaidOnceTest, ABlowFromTheMenuCostsOneAttack)
 	{
 		run_in_a_window(&a_blow_from_the_menu_costs_one_attack);
+	}
+
+	TEST(ActionPaidOnceTest, AClickedMenuEntryCostsOneAttack)
+	{
+		run_in_a_window(&a_clicked_menu_entry_costs_one_attack);
 	}
 
 	TEST(ActionPaidOnceTest, AClickedBarrelCostsOneAttack)

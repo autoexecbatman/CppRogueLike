@@ -51,18 +51,21 @@ namespace CppRL
 			return;
 		}
 
-		int tileSize = ctx.renderer->get_tile_size();
-		int fontOff = (tileSize - ctx.renderer->get_font_size()) / 2;
-		int vcols = ctx.renderer->get_viewport_cols();
-		int vrows = ctx.renderer->get_viewport_rows();
+		const int fontOff =
+			(UI_PANEL_BORDER - ctx.renderer->get_font_size()) / 2;
+		const int screenWidth = ctx.renderer->get_screen_width();
+		const int screenHeight = ctx.renderer->get_screen_height();
 
-		ctx.renderer
-			->draw_frame(Vector2D{ 0, 0 }, vcols, vrows, *ctx.tileConfig);
+		ctx.renderer->draw_frame(
+			Vector2D{ 0, 0 },
+			screenWidth,
+			screenHeight,
+			*ctx.tileConfig);
 
 		std::string title =
 			std::format("BALANCE VIEWER  --  Dungeon Level {}", dungeonLevel);
 		int titleW = ctx.renderer->measure_title(title);
-		int titleX = (vcols * tileSize - titleW) / 2;
+		int titleX = (screenWidth - titleW) / 2;
 		ctx.renderer->draw_title(
 			Vector2D{ titleX, fontOff },
 			title,
@@ -70,40 +73,41 @@ namespace CppRL
 
 		std::string_view hint = "[ESC] or [SPACE] to close";
 		int hintW = ctx.renderer->measure_text(hint);
-		int hintX = (vcols * tileSize - hintW) / 2;
+		int hintX = (screenWidth - hintW) / 2;
 		ctx.renderer->draw_text(
-			Vector2D{ hintX, (vrows - 1) * tileSize + fontOff },
+			Vector2D{ hintX, screenHeight - UI_PANEL_BORDER + fontOff },
 			hint,
 			ColorPairId::CYAN_BLACK);
 
 		// Left column: monsters. Right column: items.
-		const int halfCols = vcols / 2;
-		draw_column("MONSTERS", monsterDist, 0, ctx);
-		draw_item_column("ITEMS", itemDist, halfCols, ctx);
+		draw_column("MONSTERS", monsterDist, UI_PANEL_BORDER, ctx);
+		draw_item_column(
+			"ITEMS",
+			itemDist,
+			screenWidth / 2 + UI_PANEL_BORDER,
+			ctx);
 	}
 
 	void BalanceViewer::draw_column(
 		std::string_view header,
 		const std::vector<MonsterPercentage>& dist,
-		int startCol,
+		int pixelX,
 		GameContext& ctx)
 	{
-		int tileSize = ctx.renderer->get_tile_size();
-		int fontOff = (tileSize - ctx.renderer->get_font_size()) / 2;
-		int vrows = ctx.renderer->get_viewport_rows();
-
-		int pixelX = startCol * tileSize + tileSize;
-		int row = 2;
+		const int rowsThatFit = panel_text_rows_that_fit(
+			ctx.renderer->get_screen_height(),
+			ctx.renderer->get_font_size());
+		int row = 0;
 
 		ctx.renderer->draw_text(
-			Vector2D{ pixelX, row * tileSize + fontOff },
+			Vector2D{ pixelX, panel_text_row_y(0, row) },
 			header,
 			ColorPairId::GREEN_BLACK);
 		++row;
 
 		for (const auto& entry : dist)
 		{
-			if (row >= vrows - 1)
+			if (row >= rowsThatFit)
 			{
 				break;
 			}
@@ -111,7 +115,7 @@ namespace CppRL
 			std::string line =
 				std::format("{}  {:.1f}%", entry.name, entry.percentage);
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, row * tileSize + fontOff },
+				Vector2D{ pixelX, panel_text_row_y(0, row) },
 				line,
 				ColorPairId::WHITE_BLACK);
 			++row;
@@ -121,25 +125,23 @@ namespace CppRL
 	void BalanceViewer::draw_item_column(
 		std::string_view header,
 		const std::vector<ItemPercentage>& dist,
-		int startCol,
+		int pixelX,
 		GameContext& ctx)
 	{
-		int tileSize = ctx.renderer->get_tile_size();
-		int fontOff = (tileSize - ctx.renderer->get_font_size()) / 2;
-		int vrows = ctx.renderer->get_viewport_rows();
-
-		int pixelX = startCol * tileSize + tileSize;
-		int row = 2;
+		const int rowsThatFit = panel_text_rows_that_fit(
+			ctx.renderer->get_screen_height(),
+			ctx.renderer->get_font_size());
+		int row = 0;
 
 		ctx.renderer->draw_text(
-			Vector2D{ pixelX, row * tileSize + fontOff },
+			Vector2D{ pixelX, panel_text_row_y(0, row) },
 			header,
 			ColorPairId::GREEN_BLACK);
 		++row;
 
 		for (const auto& entry : dist)
 		{
-			if (row >= vrows - 1)
+			if (row >= rowsThatFit)
 			{
 				break;
 			}
@@ -150,7 +152,7 @@ namespace CppRL
 				entry.percentage,
 				entry.category);
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, row * tileSize + fontOff },
+				Vector2D{ pixelX, panel_text_row_y(0, row) },
 				line,
 				ColorPairId::WHITE_BLACK);
 			++row;

@@ -90,6 +90,18 @@
       "original": "moves_its_user(*selectedItem->behavior) ||\n\t\t\ttargets_creatures(*selectedItem->behavior);\n",
       "mutated": "moves_its_user(*selectedItem->behavior);\n",
       "catches": "the close rule asking only whether the player moved, so sleep leaves the inventory open"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "Vector2D{ CONTEXT_MENU_LEFT, row_top_y(mouseRow) },",
+      "mutated": "Vector2D{ CONTEXT_MENU_LEFT, mouseRow * UI_PANEL_BORDER },",
+      "catches": "the row menu placed as if a text row were as tall as the border, so it opens below the row it is about"
+    },
+    {
+      "file": "src/ContextMenu.cpp",
+      "original": "static_cast<int>(pointer.x),",
+      "mutated": "menuStartX,",
+      "catches": "a click judged by its height alone, so one beside the menu picks the entry it is level with"
     }
   ]
 }

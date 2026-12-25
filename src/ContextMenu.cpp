@@ -15,6 +15,7 @@
 #include "InputSystem.h"
 #include "Renderer.h"
 #include "RenderingManager.h"
+#include "Vector2D.h"
 
 namespace CppRL
 {
@@ -26,8 +27,7 @@ namespace CppRL
 
 	ContextMenu::ContextMenu(
 		std::vector<std::string> options,
-		int anchor_col,
-		int anchor_row,
+		Vector2D anchor,
 		std::function<void(int, GameContext&)> callback,
 		GameContext& ctx) :
 		menuOptions(std::move(options)),
@@ -36,8 +36,6 @@ namespace CppRL
 		assert(
 			ctx.renderer &&
 			"ContextMenu: renderer required before construction");
-		const int tileSize = ctx.renderer->get_tile_size();
-
 		// The title is often wider than one-word options.
 		int widestText = ctx.renderer->measure_title(TITLE);
 		for (const auto& opt : menuOptions)
@@ -45,25 +43,21 @@ namespace CppRL
 			widestText = std::max(widestText, ctx.renderer->measure_text(opt));
 		}
 
-		int width = panel_tiles_for_text_width(widestText, tileSize);
-		int height = panel_tiles_for_text_rows(
+		const int width = panel_width_for_text(widestText);
+		const int height = panel_height_for_rows(
 			static_cast<int>(menuOptions.size()),
-			tileSize,
 			ctx.renderer->get_font_size());
 
-		int viewportCols = ctx.renderer->get_viewport_cols();
-		int viewportRows = ctx.renderer->get_viewport_rows();
-
-		int startX =
-			std::clamp(anchor_col, 0, std::max(0, viewportCols - width));
-		int startY =
-			std::clamp(anchor_row, 0, std::max(0, viewportRows - height));
-
+		// Moved back onto the window when it would hang over an edge.
+		const int furthestX =
+			std::max(0, ctx.renderer->get_screen_width() - width);
+		const int furthestY =
+			std::max(0, ctx.renderer->get_screen_height() - height);
 		menu_new(
-			static_cast<size_t>(width),
-			static_cast<size_t>(height),
-			static_cast<size_t>(startX),
-			static_cast<size_t>(startY),
+			width,
+			height,
+			std::clamp(anchor.x, 0, furthestX),
+			std::clamp(anchor.y, 0, furthestY),
 			ctx);
 	}
 
@@ -82,7 +76,6 @@ namespace CppRL
 				menu_highlight_on();
 			}
 			menu_print(
-				1,
 				optionIndex,
 				menuOptions[static_cast<size_t>(optionIndex)]);
 			if (optionIndex == selectedIndex)
@@ -142,24 +135,16 @@ namespace CppRL
 		// IsMouseButtonPressed() here returns false.
 		if (inputSystem && inputSystem->get_key() == GameKey::MOUSE_LEFT)
 		{
-			int sel = -1;
-			int tileSize = renderer ? renderer->get_tile_size() : 16;
-			// Options are menu_print rows a pitch apart and the title sits on
-			// the frame, so the row under the pointer is the option, with no
-			// offset.
-			::Vector2 rawMouse = GetMousePosition();
-			int relRow = panel_text_row_at_y(
-				static_cast<int>(menuStartY) * tileSize,
-				tileSize,
-				static_cast<int>(rawMouse.y));
-			if (relRow >= 0 && relRow < static_cast<int>(menuOptions.size()))
-			{
-				sel = relRow;
-			}
+			const ::Vector2 pointer = GetMousePosition();
+			const auto clicked = menu_row_at(
+				static_cast<int>(pointer.x),
+				static_cast<int>(pointer.y),
+				menuOptions.size());
 			run = false;
 			if (onSelect)
 			{
-				onSelect(sel, ctx);
+				// A click beside the options closes the menu and chooses none.
+				onSelect(clicked ? static_cast<int>(*clicked) : -1, ctx);
 			}
 			return;
 		}

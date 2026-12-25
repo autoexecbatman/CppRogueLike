@@ -71,18 +71,15 @@ namespace CppRL
 	{
 
 		// Left margin inside the first panel, clear of the frame's left rule.
-		int hud_panel_left_margin(int tileSize)
-		{
-			return gui_frame_rule_width(tileSize) + GUI_TEXT_CLEARANCE;
-		}
+		constexpr int HUD_LEFT_MARGIN =
+			GUI_FRAME_RULE_WIDTH + GUI_TEXT_CLEARANCE;
 
 		// Left edge of the text in the panel that starts at this divider. A
 		// divider's rule paints to the right of the line it is aimed at, so the
 		// text clears the whole of it.
-		int hud_panel_text_left(int dividerX, int tileSize)
+		int hud_panel_text_left(int dividerX)
 		{
-			return dividerX + gui_frame_rule_width(tileSize) +
-				GUI_TEXT_CLEARANCE;
+			return dividerX + GUI_FRAME_RULE_WIDTH + GUI_TEXT_CLEARANCE;
 		}
 
 		// The widest thing either bar can say: a hunger word, or a hero of
@@ -100,32 +97,18 @@ namespace CppRL
 		}
 
 		// Right edge of the last panel, which ends at the frame's own rule
-		// rather than at a divider. That rule sits near the far side of its
-		// tile, so the panel reaches most of a tile further right than the
-		// tile's left edge suggests.
-		int hud_frame_text_right(int panelWidth, int tileSize)
+		// rather than at a divider.
+		int hud_frame_text_right(int panelWidth)
 		{
-			return panelWidth - gui_frame_rule_width(tileSize) -
-				GUI_TEXT_CLEARANCE;
-		}
-
-		// Top edge of the HUD panel. Measured up from the bottom of the screen
-		// rather than down the tile grid: whole tile rows rarely reach the
-		// bottom exactly - at a 96-pixel tile they stop 32 pixels short - and
-		// counting down the grid put the panel's contents that far above the
-		// panel's own floor.
-		int hud_base_y(const Renderer& renderer)
-		{
-			return renderer.get_screen_height() -
-				renderer.get_gui_reserve_rows() * renderer.get_tile_size();
+			return panelWidth - GUI_FRAME_RULE_WIDTH - GUI_TEXT_CLEARANCE;
 		}
 
 		// Top edge of one HUD text row, counting from zero below the frame's
 		// rule. The rule is what the text has to clear; the rest of the edge
-		// tile is transparent.
-		int hud_text_row_y(int baseY, int tileSize, int row)
+		// cell is transparent.
+		int hud_text_row_y(int baseY, int row)
 		{
-			return baseY + gui_frame_top_rule(tileSize) + GUI_TEXT_TOP_INSET +
+			return baseY + GUI_FRAME_TOP_RULE_DEPTH + GUI_TEXT_TOP_INSET +
 				row * UI_TEXT_ROW_PITCH;
 		}
 
@@ -136,7 +119,7 @@ namespace CppRL
 		{
 			const int contentHeight =
 				gui_reserve_rows(tileSize, fontSize) * tileSize -
-				gui_frame_top_rule(tileSize) - gui_frame_bottom_rule(tileSize) -
+				GUI_FRAME_TOP_RULE_DEPTH - GUI_FRAME_BOTTOM_RULE_DEPTH -
 				GUI_TEXT_TOP_INSET - fontSize;
 			return contentHeight / UI_TEXT_ROW_PITCH + 1;
 		}
@@ -234,8 +217,6 @@ namespace CppRL
 			int rightEdge{ 0 };
 			// Top of the HUD in pixels; rows count down from it.
 			int baseY{ 0 };
-			// Pixels per tile, which sets the frame rule the rows clear.
-			int tileSize{ 0 };
 			// Rows the panel holds; text stops at the last rather than spill.
 			int rowCount{ 0 };
 		};
@@ -278,7 +259,7 @@ namespace CppRL
 				renderer.draw_text(
 					Vector2D{
 						cursor.pixelX,
-						hud_text_row_y(panel.baseY, panel.tileSize, cursor.row),
+						hud_text_row_y(panel.baseY, cursor.row),
 					},
 					shown,
 					part.color);
@@ -306,25 +287,31 @@ namespace CppRL
 
 	} // namespace
 
+	int hud_top(const Renderer& renderer)
+	{
+		// Measured up from the bottom of the screen, since whole tile rows
+		// rarely reach it exactly.
+		return renderer.get_screen_height() -
+			renderer.get_gui_reserve_rows() * renderer.get_tile_size();
+	}
+
 	HudColumns hud_columns(const Renderer& renderer)
 	{
-		const int tileSize = renderer.get_tile_size();
 		HudColumns columns{};
 
-		columns.barLeft =
-			hud_panel_left_margin(tileSize) + GUI_ICON_SIZE + GUI_ICON_GAP;
+		columns.barLeft = HUD_LEFT_MARGIN + GUI_ICON_SIZE + GUI_ICON_GAP;
 		columns.barWidth = widest_bar_reading(renderer) +
 			2 * (GUI_BAR_PLATE_WIDTH + GUI_READING_AIR);
 		columns.firstDivider =
 			columns.barLeft + columns.barWidth + GUI_TEXT_CLEARANCE;
 
-		columns.statLeft = hud_panel_text_left(columns.firstDivider, tileSize);
+		columns.statLeft = hud_panel_text_left(columns.firstDivider);
 		columns.statWidth = renderer.measure_text(GOLD_LABEL) + GUI_LABEL_GAP +
 			renderer.measure_text(WIDEST_PURSE);
 		columns.secondDivider =
 			columns.statLeft + columns.statWidth + GUI_TEXT_CLEARANCE;
 
-		columns.logLeft = hud_panel_text_left(columns.secondDivider, tileSize);
+		columns.logLeft = hud_panel_text_left(columns.secondDivider);
 		return columns;
 	}
 
@@ -356,95 +343,45 @@ namespace CppRL
 			ctx.tileConfig && "Gui::gui_render: called without a tileConfig");
 		assert(ctx.renderer && "Gui::gui_render called without a renderer");
 
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int panelWidth = ctx.renderer->get_screen_width();
-		const int reserveRows = ctx.renderer->get_gui_reserve_rows();
-		const int baseY = hud_base_y(*ctx.renderer);
+		const int baseY = hud_top(*ctx.renderer);
 		const int panelHeight = ctx.renderer->get_screen_height() - baseY;
 		const HudColumns columns = hud_columns(*ctx.renderer);
+		const TileConfig& tileConfig = *ctx.tileConfig;
 
-		// Anchored to the screen edge, since whole tiles rarely fill the width
-		// exactly.
-		const int rightEdgeX = panelWidth - tileSize;
-
-		// ---- Background
-		// -------------------------------------------------------
-		// Every frame sprite is clear outside the rule it paints, so without
-		// this the map shows through.
-		DrawRectangle(0, baseY, panelWidth, panelHeight, UI_PANEL_FILL);
-
-		// ---- Top border row (TL + T... + TR)
-		// ----------------------------------
-		const auto& tileConfig = *ctx.tileConfig;
-		ctx.renderer->draw_tile_screen(
+		ctx.renderer->draw_frame(
 			Vector2D{ 0, baseY },
-			tileConfig.get("GUI_FRAME_TL"));
-		for (int col = tileSize; col < rightEdgeX; col += tileSize)
-		{
-			ctx.renderer->draw_tile_screen(
-				Vector2D{ col, baseY },
-				tileConfig.get("GUI_FRAME_T"));
-		}
-		ctx.renderer->draw_tile_screen(
-			Vector2D{ rightEdgeX, baseY },
-			tileConfig.get("GUI_FRAME_TR"));
+			ctx.renderer->get_screen_width(),
+			panelHeight,
+			tileConfig);
 
-		// ---- Left and right outer edges
-		// ---------------------------------------
-		for (int row = 1; row < reserveRows; ++row)
-		{
-			ctx.renderer->draw_tile_screen(
-				Vector2D{ 0, baseY + row * tileSize },
-				tileConfig.get("GUI_FRAME_L"));
-			ctx.renderer->draw_tile_screen(
-				Vector2D{ rightEdgeX, baseY + row * tileSize },
-				tileConfig.get("GUI_FRAME_R"));
-		}
-
-		// ---- Bottom edge
-		// ------------------------------------------------------- Drawn last,
-		// as draw_frame_pixels does, so the corners sit over the ends of the
-		// runs.
-		const int bottomY = baseY + (reserveRows - 1) * tileSize;
-		for (int col = tileSize; col < rightEdgeX; col += tileSize)
-		{
-			ctx.renderer->draw_tile_screen(
-				Vector2D{ col, bottomY },
-				tileConfig.get("GUI_FRAME_B"));
-		}
-		ctx.renderer->draw_tile_screen(
-			Vector2D{ 0, bottomY },
-			tileConfig.get("GUI_FRAME_BL"));
-		ctx.renderer->draw_tile_screen(
-			Vector2D{ rightEdgeX, bottomY },
-			tileConfig.get("GUI_FRAME_BR"));
-
-		// ---- The two internal dividers
-		// ---------------------------------------- Each rail spans the interior
-		// between the two rules, so it covers every text row.
-		const int interiorTop = baseY + gui_frame_top_rule(tileSize);
+		// The two dividers. Each rail spans the interior between the two rules,
+		// so it covers every text row.
+		const int interiorTop = baseY + GUI_FRAME_TOP_RULE_DEPTH;
 		const int interiorBottom =
-			baseY + reserveRows * tileSize - gui_frame_bottom_rule(tileSize);
+			baseY + panelHeight - GUI_FRAME_BOTTOM_RULE_DEPTH;
 		for (
 			const int dividerX :
 			{ columns.firstDivider, columns.secondDivider })
 		{
-			ctx.renderer->draw_tile_screen(
+			ctx.renderer->draw_tile_screen_sized(
 				Vector2D{ dividerX, baseY },
-				tileConfig.get("GUI_FRAME_T"));
+				tileConfig.get("GUI_FRAME_T"),
+				UI_PANEL_BORDER);
 			for (
 				int railY = interiorTop; railY < interiorBottom;
-				railY += tileSize)
+				railY += UI_PANEL_BORDER)
 			{
-				// The last tile is pulled up to sit flush on the bottom rule.
+				// The last cell is pulled up to sit flush on the bottom rule.
 				// The rail art is uniform down its length, so the overlap
 				// leaves no seam.
-				const int tileY = std::min(railY, interiorBottom - tileSize);
+				const int cellY =
+					std::min(railY, interiorBottom - UI_PANEL_BORDER);
 				// GUI_FRAME_V carries trim on both faces; its rail is centred
 				// in the cell, hence the offset.
-				ctx.renderer->draw_tile_screen(
-					Vector2D{ dividerX - DIVIDER_CELL_OFFSET, tileY },
-					tileConfig.get("GUI_FRAME_V"));
+				ctx.renderer->draw_tile_screen_sized(
+					Vector2D{ dividerX - DIVIDER_CELL_OFFSET, cellY },
+					tileConfig.get("GUI_FRAME_V"),
+					UI_PANEL_BORDER);
 			}
 		}
 
@@ -467,8 +404,7 @@ namespace CppRL
 			"Gui::render_hp_bar: called without a tileConfig");
 		assert(ctx.renderer && "Gui::render_hp_bar called without a renderer");
 
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int baseY = hud_base_y(*ctx.renderer);
+		const int baseY = hud_top(*ctx.renderer);
 		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		const int hp = ctx.player()->get_hp();
@@ -483,12 +419,12 @@ namespace CppRL
 			0.0f,
 			1.0f);
 
-		const int rowY = hud_text_row_y(baseY, tileSize, 0);
+		const int rowY = hud_text_row_y(baseY, 0);
 
 		// Heart icon in the first column, sized to the row rather than to a map
 		// tile.
 		ctx.renderer->draw_tile_screen_sized(
-			Vector2D{ hud_panel_left_margin(tileSize), rowY },
+			Vector2D{ HUD_LEFT_MARGIN, rowY },
 			ctx.tileConfig->get("GUI_ICON_HEART"),
 			GUI_ICON_SIZE);
 
@@ -527,8 +463,7 @@ namespace CppRL
 			ctx.renderer &&
 			"Gui::render_hunger_status called without a renderer");
 
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int baseY = hud_base_y(*ctx.renderer);
+		const int baseY = hud_top(*ctx.renderer);
 		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		if (ctx.hungerSystem->get_hunger_max() <= 0)
@@ -544,12 +479,12 @@ namespace CppRL
 		// fill the same way, so a well fed creature shows a full one.
 		const float ratio = ctx.hungerSystem->get_fullness_ratio();
 
-		const int rowY = hud_text_row_y(baseY, tileSize, 1);
+		const int rowY = hud_text_row_y(baseY, 1);
 
 		// Food icon in the first column, on the same pitch as the heart above
 		// it.
 		ctx.renderer->draw_tile_screen_sized(
-			Vector2D{ hud_panel_left_margin(tileSize), rowY },
+			Vector2D{ HUD_LEFT_MARGIN, rowY },
 			ctx.tileConfig->get("GUI_ICON_FOOD"),
 			GUI_ICON_SIZE);
 
@@ -572,8 +507,7 @@ namespace CppRL
 		assert(
 			ctx.renderer && "Gui::gui_print_stats called without a renderer");
 
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int baseY = hud_base_y(*ctx.renderer);
+		const int baseY = hud_top(*ctx.renderer);
 		const HudColumns columns = hud_columns(*ctx.renderer);
 
 		if (ctx.player()->actorData.name.empty())
@@ -591,7 +525,7 @@ namespace CppRL
 		auto draw_stat =
 			[&](int row, std::string_view label, const std::string& value)
 		{
-			const int pixelY = hud_text_row_y(baseY, tileSize, row);
+			const int pixelY = hud_text_row_y(baseY, row);
 			ctx.renderer->draw_text(
 				Vector2D{ columns.statLeft, pixelY },
 				label,
@@ -609,13 +543,13 @@ namespace CppRL
 		// Rows 1 and 2: who this is. Both run the full width and carry no
 		// value.
 		ctx.renderer->draw_text(
-			Vector2D{ columns.statLeft, hud_text_row_y(baseY, tileSize, 0) },
+			Vector2D{ columns.statLeft, hud_text_row_y(baseY, 0) },
 			ctx.renderer->fit_text_to_width(
 				ctx.player()->actorData.name,
 				columns.statWidth),
 			ColorPairId::YELLOW_BLACK);
 		ctx.renderer->draw_text(
-			Vector2D{ columns.statLeft, hud_text_row_y(baseY, tileSize, 1) },
+			Vector2D{ columns.statLeft, hud_text_row_y(baseY, 1) },
 			ctx.renderer->fit_text_to_width(
 				ctx.player_concrete().get_class_display_name(),
 				columns.statWidth),
@@ -653,9 +587,8 @@ namespace CppRL
 	{
 		assert(ctx.renderer && "Gui::gui_print_log called without a renderer");
 
-		const int tileSize = ctx.renderer->get_tile_size();
 		const int panelWidth = ctx.renderer->get_screen_width();
-		const int baseY = hud_base_y(*ctx.renderer);
+		const int baseY = hud_top(*ctx.renderer);
 		const int logX = hud_columns(*ctx.renderer).logLeft;
 
 		const int messagesToShow = std::min(
@@ -664,11 +597,11 @@ namespace CppRL
 
 		const LogPanel panel{
 			.leftEdge = logX,
-			.rightEdge = hud_frame_text_right(panelWidth, tileSize),
+			.rightEdge = hud_frame_text_right(panelWidth),
 			.baseY = baseY,
-			.tileSize = tileSize,
-			.rowCount =
-				hud_text_row_count(tileSize, ctx.renderer->get_font_size()),
+			.rowCount = hud_text_row_count(
+				ctx.renderer->get_tile_size(),
+				ctx.renderer->get_font_size()),
 		};
 
 		// Newest message first, each on rows of its own; rows run out before
@@ -707,8 +640,7 @@ namespace CppRL
 			ctx.renderer &&
 			"Gui::render_player_status called without a renderer");
 
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int baseY = hud_base_y(*ctx.renderer);
+		const int baseY = hud_top(*ctx.renderer);
 
 		assert(
 			ctx.player_concrete().controller &&
@@ -721,8 +653,8 @@ namespace CppRL
 		{
 			ctx.renderer->draw_text(
 				Vector2D{
-					hud_panel_left_margin(tileSize),
-					hud_text_row_y(baseY, tileSize, 2),
+					HUD_LEFT_MARGIN,
+					hud_text_row_y(baseY, 2),
 				},
 				"CONFUSED",
 				ColorPairId::RED_BLACK);

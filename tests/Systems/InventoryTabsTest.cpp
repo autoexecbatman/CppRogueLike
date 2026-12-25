@@ -28,10 +28,7 @@ namespace CppRL
 	{
 	protected:
 		// The vertical middle of the tab row, as the drawing computes its top.
-		int tab_row_y() const
-		{
-			return panel_text_row_y(0, renderer.get_tile_size(), TAB_ROW) + 2;
-		}
+		int tab_row_y() const { return panel_text_row_y(0, TAB_ROW) + 2; }
 
 		int middle_of(const InventoryActions::TabBox& box) const
 		{
@@ -71,9 +68,7 @@ namespace CppRL
 	TEST_F(InventoryTabsTest, APointerOffTheTabRowHitsNoTab)
 	{
 		const auto boxes = InventoryActions::tab_boxes(renderer);
-		const int contentRowY =
-			panel_text_row_y(0, renderer.get_tile_size(), FIRST_CONTENT_ROW) +
-			2;
+		const int contentRowY = panel_text_row_y(0, FIRST_CONTENT_ROW) + 2;
 
 		EXPECT_FALSE(
 			InventoryActions::tab_at(middle_of(boxes[1]), contentRowY, renderer)

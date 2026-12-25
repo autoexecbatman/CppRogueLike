@@ -15,14 +15,14 @@
   "mutations": [
     {
       "file": "src/BaseMenu.cpp",
-      "original": "\t\tif (pixelX < leftEdge || pixelX >= rightEdge)\n\t\t{\n\t\t\treturn std::nullopt;\n\t\t}",
+      "original": "\t\tif (pixelX < menuStartX || pixelX >= rightEdge)\n\t\t{\n\t\t\treturn std::nullopt;\n\t\t}",
       "mutated": "",
       "catches": "the horizontal bound gone, which is the defect lifted out of ListMenu: a click level with a row but far beside the panel fires it"
     },
     {
       "file": "src/BaseMenu.cpp",
-      "original": "\tconst int rightEdge = leftEdge + static_cast<int>(menuWidth) * tileSize;",
-      "mutated": "\tconst int rightEdge = leftEdge;",
+      "original": "\tconst int rightEdge = menuStartX + menuWidth;",
+      "mutated": "\tconst int rightEdge = menuStartX;",
       "catches": "a panel of no width, so no pointer is ever inside it and the menu stops answering clicks"
     },
     {
@@ -33,8 +33,8 @@
     },
     {
       "file": "src/BaseMenu.cpp",
-      "original": "\t\tconst int row = panel_text_row_at_y(\n\t\t\tstatic_cast<int>(menuStartY) * tileSize,\n\t\t\ttileSize,\n\t\t\tpixelY);",
-      "mutated": "\t\tconst int row = panel_text_row_at_y(0,\n\t\t\ttileSize,\n\t\t\tpixelY);",
+      "original": "\t\tconst int row = panel_text_row_at_y(menuStartY, pixelY);",
+      "mutated": "\t\tconst int row = panel_text_row_at_y(0, pixelY);",
       "catches": "the panel's own top forgotten, so every row answers as if the menu began at the top of the screen"
     }
   ]

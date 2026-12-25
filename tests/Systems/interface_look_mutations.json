@@ -45,8 +45,8 @@
     },
     {
       "file": "src/BaseMenu.cpp",
-      "original": "renderer->draw_title(Vector2D{ pixelX, pixelY }, title, colorPair);",
-      "mutated": "renderer->draw_text(Vector2D{ pixelX, pixelY }, title, colorPair);",
+      "original": "renderer->draw_title(\n\t\t\tVector2D{ pixelX, menuStartY + fontOff },",
+      "mutated": "renderer->draw_text(\n\t\t\tVector2D{ pixelX, menuStartY + fontOff },",
       "catches": "a menu writing its title in the face of its text"
     },
     {

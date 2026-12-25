@@ -45,11 +45,7 @@ namespace CppRL
 		assert(
 			ctx.renderer &&
 			"MenuSpellCast: renderer required before construction");
-		const int tileSize = ctx.renderer->get_tile_size();
-
-		// 45 was a character count handed to menu_new, which reads tiles: 2880
-		// pixels on a 1280-pixel screen. Measured off the lines this menu
-		// actually draws.
+		// As wide as the widest line this menu draws.
 		int widestText =
 			ctx.renderer->measure_text("Cast Spell (ESC to cancel):");
 		for (size_t spellIndex = 0; spellIndex < entries.size(); ++spellIndex)
@@ -61,20 +57,11 @@ namespace CppRL
 		}
 
 		// One header row, then a row per spell.
-		const int width = panel_tiles_for_text_width(widestText, tileSize);
-		const int height = panel_tiles_for_text_rows(
-			static_cast<int>(entries.size()) + 1,
-			tileSize,
-			ctx.renderer->get_font_size());
-		const int vrows = ctx.renderer->get_viewport_rows();
-		const int vcols = ctx.renderer->get_viewport_cols();
-		const size_t startX = static_cast<size_t>((vcols - width) / 2);
-		const size_t startY = static_cast<size_t>((vrows - height) / 2);
-		menu_new(
-			static_cast<size_t>(width),
-			static_cast<size_t>(height),
-			startX,
-			startY,
+		menu_new_centred(
+			panel_width_for_text(widestText),
+			panel_height_for_rows(
+				static_cast<int>(entries.size()) + 1,
+				ctx.renderer->get_font_size()),
 			ctx);
 	}
 
@@ -132,7 +119,7 @@ namespace CppRL
 	void MenuSpellCast::draw(const SpellRegistry& spells)
 	{
 		menu_draw_box();
-		menu_print(1, 0, "Cast Spell (ESC to cancel):");
+		menu_print(0, "Cast Spell (ESC to cancel):");
 
 		for (size_t spellIndex = 0; spellIndex < entries.size(); ++spellIndex)
 		{
@@ -143,7 +130,7 @@ namespace CppRL
 				menu_highlight_on();
 			}
 
-			menu_print(1, row, spell_line(spellIndex, spells));
+			menu_print(row, spell_line(spellIndex, spells));
 
 			if (static_cast<int>(spellIndex) == selectedIndex)
 			{

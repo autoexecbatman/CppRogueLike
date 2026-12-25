@@ -15,10 +15,10 @@ namespace CppRL
 {
 
 	void BaseMenu::menu_new(
-		size_t width,
-		size_t height,
-		size_t startX,
-		size_t startY,
+		int width,
+		int height,
+		int startX,
+		int startY,
 		GameContext& ctx)
 	{
 		menuWidth = width;
@@ -36,13 +36,24 @@ namespace CppRL
 		tileConfig = ctx.tileConfig;
 	}
 
-	void BaseMenu::menu_print(int col, int row, const std::string& text)
+	void BaseMenu::menu_new_centred(int width, int height, GameContext& ctx)
+	{
+		assert(
+			ctx.renderer &&
+			"BaseMenu::menu_new_centred called without a renderer");
+		menu_new(
+			width,
+			height,
+			std::max(0, (ctx.renderer->get_screen_width() - width) / 2),
+			std::max(0, (ctx.renderer->get_screen_height() - height) / 2),
+			ctx);
+	}
+
+	void BaseMenu::menu_print(int row, const std::string& text)
 	{
 		assert(renderer && "BaseMenu::menu_print called without a renderer");
 
-		int tileSize = renderer->get_tile_size();
-		int pixelX = (static_cast<int>(menuStartX) + col) * tileSize;
-		menu_draw_row(pixelX, row, text);
+		menu_draw_row(menuStartX + UI_PANEL_BORDER, row, text);
 	}
 
 	void BaseMenu::menu_print_centered(int row, const std::string& text)
@@ -51,9 +62,8 @@ namespace CppRL
 			renderer &&
 			"BaseMenu::menu_print_centered called without a renderer");
 
-		int tileSize = renderer->get_tile_size();
-		int interiorLeft = (static_cast<int>(menuStartX) + 1) * tileSize;
-		int interiorWidth = (static_cast<int>(menuWidth) - 2) * tileSize;
+		int interiorLeft = menuStartX + UI_PANEL_BORDER;
+		int interiorWidth = menuWidth - 2 * UI_PANEL_BORDER;
 		// Text wider than the menu starts at the left edge rather than outside
 		// it.
 		int pixelX = std::max(
@@ -68,13 +78,9 @@ namespace CppRL
 			renderer &&
 			"BaseMenu::menu_print_header called without a renderer");
 
-		int tileSize = renderer->get_tile_size();
 		int fontSize = renderer->get_font_size();
-		int pixelX = (static_cast<int>(menuStartX) + 1) * tileSize;
-		int rowTop = panel_text_row_y(
-			static_cast<int>(menuStartY) * tileSize,
-			tileSize,
-			0);
+		int pixelX = menuStartX + UI_PANEL_BORDER;
+		int rowTop = panel_text_row_y(menuStartY, 0);
 		renderer->draw_text(
 			Vector2D{ pixelX, rowTop + (UI_TEXT_ROW_PITCH - fontSize) / 2 },
 			"Item                       Price",
@@ -83,18 +89,14 @@ namespace CppRL
 
 	void BaseMenu::menu_draw_row(int pixelX, int row, const std::string& text)
 	{
-		int tileSize = renderer->get_tile_size();
 		int fontSize = renderer->get_font_size();
-		int rowTop = panel_text_row_y(
-			static_cast<int>(menuStartY) * tileSize,
-			tileSize,
-			row);
+		int rowTop = panel_text_row_y(menuStartY, row);
 		int glyphY = rowTop + (UI_TEXT_ROW_PITCH - fontSize) / 2;
 
 		if (isHighlighted)
 		{
-			int bar_x = (static_cast<int>(menuStartX) + 1) * tileSize;
-			int bar_w = (static_cast<int>(menuWidth) - 2) * tileSize;
+			int bar_x = menuStartX + UI_PANEL_BORDER;
+			int bar_w = menuWidth - 2 * UI_PANEL_BORDER;
 			ColorPair pair =
 				renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
 			DrawRectangle(
@@ -135,14 +137,10 @@ namespace CppRL
 	{
 		assert(renderer && "BaseMenu::menu_draw_box called without a renderer");
 
-		int tileSize = renderer->get_tile_size();
-		int pixelX = static_cast<int>(menuStartX) * tileSize;
-		int pixelY = static_cast<int>(menuStartY) * tileSize;
-
 		renderer->draw_frame(
-			Vector2D{ pixelX, pixelY },
-			static_cast<int>(menuWidth),
-			static_cast<int>(menuHeight),
+			Vector2D{ menuStartX, menuStartY },
+			menuWidth,
+			menuHeight,
 			*tileConfig);
 	}
 
@@ -153,14 +151,13 @@ namespace CppRL
 		assert(
 			renderer && "BaseMenu::menu_draw_title called without a renderer");
 
-		int tileSize = renderer->get_tile_size();
-		int fontOff = (tileSize - renderer->get_font_size()) / 2;
-		int interiorWidth = (static_cast<int>(menuWidth) - 2) * tileSize;
+		int fontOff = (UI_PANEL_BORDER - renderer->get_font_size()) / 2;
 		int titleWidth = renderer->measure_title(title);
-		int pixelX = (static_cast<int>(menuStartX) + 1) * tileSize +
-			(interiorWidth - titleWidth) / 2;
-		int pixelY = static_cast<int>(menuStartY) * tileSize + fontOff;
-		renderer->draw_title(Vector2D{ pixelX, pixelY }, title, colorPair);
+		int pixelX = menuStartX + (menuWidth - titleWidth) / 2;
+		renderer->draw_title(
+			Vector2D{ pixelX, menuStartY + fontOff },
+			title,
+			colorPair);
 	}
 
 	// A menu that consumes no keys of its own. The polled key and character are
@@ -177,22 +174,16 @@ namespace CppRL
 			return std::nullopt;
 		}
 
-		const int tileSize = renderer->get_tile_size();
-
 		// Across first. A text row's line runs the full width of the window, so
 		// a test on the vertical alone answers a row for a pointer that is
 		// nowhere near the menu.
-		const int leftEdge = static_cast<int>(menuStartX) * tileSize;
-		const int rightEdge = leftEdge + static_cast<int>(menuWidth) * tileSize;
-		if (pixelX < leftEdge || pixelX >= rightEdge)
+		const int rightEdge = menuStartX + menuWidth;
+		if (pixelX < menuStartX || pixelX >= rightEdge)
 		{
 			return std::nullopt;
 		}
 
-		const int row = panel_text_row_at_y(
-			static_cast<int>(menuStartY) * tileSize,
-			tileSize,
-			pixelY);
+		const int row = panel_text_row_at_y(menuStartY, pixelY);
 		if (row < 0 || static_cast<size_t>(row) >= rowCount)
 		{
 			return std::nullopt;

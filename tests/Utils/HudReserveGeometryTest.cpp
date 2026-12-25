@@ -21,6 +21,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
+#include <raylib.h>
+
+#include "src/Paths.h"
 #include "src/Renderer.h"
 
 namespace CppRL
@@ -29,7 +34,7 @@ namespace CppRL
 	namespace
 	{
 		// The zooms the renderer actually offers, smallest to largest.
-		constexpr int TILE_SIZES[] = { 16, 32, 48, 64, 96, 128 };
+		constexpr int TILE_SIZES[] = { 16, 24, 32, 48, 64, 96 };
 
 		// The font is loaded once at a fixed size and does not follow the zoom,
 		// so these are sizes the HUD has shipped at rather than a function of
@@ -38,10 +43,49 @@ namespace CppRL
 
 		// Bottom of the last row of text the HUD lays out, measured from the
 		// panel's top.
-		int last_text_row_bottom(int tileSize, int fontSize)
+		int last_text_row_bottom(int fontSize)
 		{
-			return gui_frame_top_rule(tileSize) + GUI_TEXT_TOP_INSET +
+			return GUI_FRAME_TOP_RULE_DEPTH + GUI_TEXT_TOP_INSET +
 				(GUI_TEXT_ROWS - 1) * UI_TEXT_ROW_PITCH + fontSize;
+		}
+
+		// Which pixels of one cell of the frame's sheet are painted, as the
+		// first and the last column and row. The sheet is read off the disk,
+		// which needs no window.
+		struct PaintedCell
+		{
+			int firstCol{ UI_PANEL_BORDER };
+			int lastCol{ -1 };
+			int firstRow{ UI_PANEL_BORDER };
+			int lastRow{ -1 };
+		};
+
+		// Example:
+		//   painted_cell(1, 0).lastRow;   // -> 28, the top beam's last row
+		PaintedCell painted_cell(int cellCol, int cellRow)
+		{
+			const Image sheet = LoadImage(
+				Paths::resolve("assets/GUI/Frame.png").string().c_str());
+			PaintedCell painted{};
+			for (int row = 0; row < UI_PANEL_BORDER; ++row)
+			{
+				for (int col = 0; col < UI_PANEL_BORDER; ++col)
+				{
+					const Color pixel = GetImageColor(
+						sheet,
+						cellCol * UI_PANEL_BORDER + col,
+						cellRow * UI_PANEL_BORDER + row);
+					if (pixel.a > 0)
+					{
+						painted.firstCol = std::min(painted.firstCol, col);
+						painted.lastCol = std::max(painted.lastCol, col);
+						painted.firstRow = std::min(painted.firstRow, row);
+						painted.lastRow = std::max(painted.lastRow, row);
+					}
+				}
+			}
+			UnloadImage(sheet);
+			return painted;
 		}
 	} // namespace
 
@@ -56,10 +100,10 @@ namespace CppRL
 				const int reservedPixels =
 					gui_reserve_rows(tileSize, fontSize) * tileSize;
 				const int firstPixelOfBottomRule =
-					reservedPixels - gui_frame_bottom_rule(tileSize);
+					reservedPixels - GUI_FRAME_BOTTOM_RULE_DEPTH;
 
 				EXPECT_LE(
-					last_text_row_bottom(tileSize, fontSize),
+					last_text_row_bottom(fontSize),
 					firstPixelOfBottomRule)
 					<< "the last of " << GUI_TEXT_ROWS
 					<< " rows ran under the bottom rule, at tile " << tileSize
@@ -78,9 +122,8 @@ namespace CppRL
 		{
 			for (int fontSize : FONT_SIZES)
 			{
-				const int neededPixels =
-					last_text_row_bottom(tileSize, fontSize) +
-					gui_frame_bottom_rule(tileSize);
+				const int neededPixels = last_text_row_bottom(fontSize) +
+					GUI_FRAME_BOTTOM_RULE_DEPTH;
 				const int oneRowFewer =
 					(gui_reserve_rows(tileSize, fontSize) - 1) * tileSize;
 
@@ -91,42 +134,30 @@ namespace CppRL
 		}
 	}
 
-	// The rule depths are read off assets/GUI/Frame.png, whose cell is 64
-	// pixels: the top edge paints rows 1 to 28 and the bottom edge rows 33 to
-	// 60. A frame drawn at another tile size scales, so the depths have to
-	// scale with it.
-	TEST(HudReserveGeometryTest, RuleDepthsMatchTheArtAndScaleWithTheTile)
+	// The top edge is the sheet's middle cell in the first row, the bottom edge
+	// the one in the last. Text placed against a beam clears these depths, so
+	// art that changes a beam fails here rather than running text over it.
+	TEST(HudReserveGeometryTest, TheRuleDepthsAreWhatTheArtPaints)
 	{
-		EXPECT_EQ(gui_frame_top_rule(64), 29);
-		EXPECT_EQ(gui_frame_bottom_rule(64), 31);
-
-		EXPECT_EQ(gui_frame_top_rule(32), 14)
-			<< "the top rule did not halve with the tile";
-		EXPECT_EQ(gui_frame_bottom_rule(32), 15)
-			<< "the bottom rule did not halve with the tile";
-		EXPECT_EQ(gui_frame_top_rule(128), 58)
-			<< "the top rule did not double with the tile";
+		EXPECT_EQ(painted_cell(1, 0).lastRow + 1, GUI_FRAME_TOP_RULE_DEPTH);
+		EXPECT_EQ(
+			UI_PANEL_BORDER - painted_cell(1, 2).firstRow,
+			GUI_FRAME_BOTTOM_RULE_DEPTH);
 	}
 
-	// The vertical rules are the same art turned on its side: the left edge
-	// paints columns 1 to 29 of its tile and a divider columns 17 to 46, so
-	// both are 30 wide. Anything placed against a rule clears this, and a value
-	// from the old hairline frame puts the first glyph of every line on top of
-	// the brass.
+	// The left edge, the right edge and the divider all reach as far in as the
+	// one width says.
 	TEST(HudReserveGeometryTest, TheRuleIsAsWideAsTheArtPaintsIt)
 	{
-		EXPECT_EQ(gui_frame_rule_width(64), 30);
-
-		EXPECT_EQ(gui_frame_rule_width(32), 15)
-			<< "the rule did not halve with the tile";
-		EXPECT_EQ(gui_frame_rule_width(128), 60)
-			<< "the rule did not double with the tile";
-
-		EXPECT_GT(gui_frame_rule_width(64), 8)
-			<< "the rule is back to the 8 pixels the hairline frame drew, which no longer covers what the art paints";
+		EXPECT_EQ(painted_cell(0, 1).lastCol + 1, GUI_FRAME_RULE_WIDTH);
+		EXPECT_EQ(
+			UI_PANEL_BORDER - painted_cell(2, 1).firstCol,
+			GUI_FRAME_RULE_WIDTH);
+		const PaintedCell divider = painted_cell(1, 1);
+		EXPECT_EQ(divider.lastCol - divider.firstCol + 1, GUI_FRAME_RULE_WIDTH);
 	}
 
-	// A rule is a fraction of its tile, so reserving a whole tile for each one
+	// A rule is a fraction of its cell, so reserving a whole cell for each one
 	// wastes the rest. This pins the size the game ships at: five tile rows
 	// hold eight rows of text, where reserving two whole tiles holds six.
 	TEST(

@@ -162,6 +162,12 @@
       "original": "\t\t\tplayer.drop(*entry.item, ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n",
       "mutated": "\t\t\tplayer.drop(*entry.item, ctx);\n",
       "catches": "an item dropped from the pack in no time"
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "world_tile.y * tileSize - ctx.renderer->get_camera_y(),",
+      "mutated": "(world_tile.y * tileSize - ctx.renderer->get_camera_y()) /\n\t\t\t\ttileSize * tileSize,",
+      "catches": "the map's right-click menu placed on a grid of tiles while the camera stands between two, so it opens above its tile"
     }
   ]
 }

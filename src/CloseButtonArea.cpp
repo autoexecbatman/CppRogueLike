@@ -4,12 +4,12 @@
 namespace CppRL
 {
 
-	CloseButtonArea::CloseButtonArea(Renderer& renderer, int vcols)
+	CloseButtonArea::CloseButtonArea(const Renderer& renderer)
 	{
-		int tileSize = renderer.get_tile_size();
-		int fontOff = (tileSize - renderer.get_font_size()) / 2;
+		int fontOff = (UI_PANEL_BORDER - renderer.get_font_size()) / 2;
 		int textW = renderer.measure_text("[X]");
-		pixelX = (vcols - 2) * tileSize + (tileSize - textW) / 2;
+		pixelX = renderer.get_screen_width() - 2 * UI_PANEL_BORDER +
+			(UI_PANEL_BORDER - textW) / 2;
 		pixelY = fontOff;
 		width = textW;
 		height = renderer.get_font_size();

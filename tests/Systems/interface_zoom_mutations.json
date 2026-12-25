@@ -1,0 +1,59 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=InterfaceZoomTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "std::max(0, (ctx.renderer->get_screen_width() - width) / 2),",
+      "mutated": "(ctx.renderer->get_screen_width() - width) / 128 * 64,",
+      "catches": "a menu placed on a grid of 64 pixels, half a cell off centre at some widths"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "std::max(0, (ctx.renderer->get_screen_height() - height) / 2),",
+      "mutated": "(ctx.renderer->get_screen_height() - height) / 128 * 64,",
+      "catches": "the same down the window, so the menu hangs too high"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "tileConfig.get(tileName),\n\t\t\t\tUI_PANEL_BORDER);",
+      "mutated": "tileConfig.get(tileName),\n\t\t\t\ttileSize);",
+      "catches": "the frame's cells drawn at the size of a map tile, so its beams thicken with the zoom"
+    },
+    {
+      "file": "src/CloseButtonArea.cpp",
+      "original": "renderer.get_screen_width() - 2 * UI_PANEL_BORDER +",
+      "mutated": "renderer.get_screen_width() - 2 * renderer.get_tile_size() +",
+      "catches": "the pack's close button counted in from the edge in map tiles"
+    },
+    {
+      "file": "src/BalanceViewer.cpp",
+      "original": "screenWidth / 2 + UI_PANEL_BORDER,",
+      "mutated": "screenWidth / 2 + ctx.renderer->get_tile_size(),",
+      "catches": "the second column starting a map tile past the middle"
+    },
+    {
+      "file": "src/Gui.cpp",
+      "original": "columns.barLeft = HUD_LEFT_MARGIN + GUI_ICON_SIZE + GUI_ICON_GAP;",
+      "mutated": "columns.barLeft =\n\t\t\trenderer.get_tile_size() + GUI_ICON_SIZE;",
+      "catches": "the bottom panel's first column starting a map tile in"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "int pixelX = 2 * UI_PANEL_BORDER;",
+      "mutated": "int pixelX = 2 * renderer.get_tile_size();",
+      "catches": "the pack's tabs starting two map tiles in"
+    }
+  ]
+}

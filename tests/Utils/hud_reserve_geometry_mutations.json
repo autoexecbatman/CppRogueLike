@@ -21,27 +21,27 @@
     },
     {
       "file": "src/Renderer.h",
-      "original": "\treturn tileSize * GUI_FRAME_BOTTOM_RULE_DEPTH / GUI_FRAME_NATIVE_CELL;\n",
-      "mutated": "\treturn 0;\n",
-      "catches": "the bottom rule treated as painting nothing, which is what lets the last row sit under it"
+      "original": "GUI_FRAME_BOTTOM_RULE_DEPTH = 31;",
+      "mutated": "GUI_FRAME_BOTTOM_RULE_DEPTH = 24;",
+      "catches": "a bottom beam taken for thinner than the art paints it, which lets the last row sit under it"
     },
     {
       "file": "src/Renderer.h",
-      "original": "\treturn tileSize * GUI_FRAME_TOP_RULE_DEPTH / GUI_FRAME_NATIVE_CELL;\n",
-      "mutated": "\treturn GUI_FRAME_TOP_RULE_DEPTH;\n",
-      "catches": "a rule depth fixed in pixels rather than scaled with the tile, which is right at one zoom and wrong at every other"
+      "original": "GUI_FRAME_TOP_RULE_DEPTH = 29;",
+      "mutated": "GUI_FRAME_TOP_RULE_DEPTH = 28;",
+      "catches": "a top beam one row thinner than the art paints it, so the first row of text touches its last one"
     },
     {
       "file": "src/Renderer.h",
-      "original": "\t\tconst int neededPixels = gui_frame_top_rule(tileSize) +\n\t\t\tGUI_TEXT_TOP_INSET + (GUI_TEXT_ROWS - 1) * UI_TEXT_ROW_PITCH +\n\t\t\tfontSize + gui_frame_bottom_rule(tileSize);\n",
-      "mutated": "\t\tconst int neededPixels = gui_frame_top_rule(tileSize) +\n\t\t\tGUI_TEXT_TOP_INSET + (GUI_TEXT_ROWS - 1) * UI_TEXT_ROW_PITCH +\n\t\t\tfontSize +tileSize;\n",
-      "catches": "a whole tile reserved for the bottom rule again, which wastes a tile row the panel does not need"
+      "original": "fontSize +\n\t\t\tGUI_FRAME_BOTTOM_RULE_DEPTH;",
+      "mutated": "fontSize +\n\t\t\tUI_PANEL_BORDER;",
+      "catches": "a whole cell reserved for the bottom beam, which wastes a tile row the panel does not need"
     },
     {
       "file": "src/Renderer.h",
-      "original": "\treturn tileSize * GUI_FRAME_RULE_WIDTH_DEPTH / GUI_FRAME_NATIVE_CELL;\n",
-      "mutated": "\treturn 8;\n",
-      "catches": "the rule width back at the hairline frame's 8 pixels, which puts the first glyph of every line on the brass"
+      "original": "GUI_FRAME_RULE_WIDTH = 30;",
+      "mutated": "GUI_FRAME_RULE_WIDTH = 8;",
+      "catches": "a side beam taken for 8 pixels wide, which puts the first letter of every line on the brass"
     }
   ]
 }

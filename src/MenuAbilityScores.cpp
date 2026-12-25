@@ -20,12 +20,11 @@ namespace CppRL
 
 	namespace
 	{
-		// The box is sized to the viewport rather than fixed: a width in tiles
-		// that fits a 1920 screen puts startX negative on a 1280 one and the
-		// left half is never drawn.
-		constexpr int MENU_MARGIN_TILES = 2;
-		constexpr int MENU_MAX_WIDTH_TILES = 20;
-		constexpr int MENU_HEIGHT_TILES = 8;
+		// The box is at most MENU_MAX_WIDTH wide and always leaves this margin
+		// on each side, so all of it is on the screen.
+		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
+		constexpr int MENU_MAX_WIDTH = 20 * UI_PANEL_BORDER;
+		constexpr int MENU_HEIGHT = 8 * UI_PANEL_BORDER;
 
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
@@ -57,27 +56,19 @@ namespace CppRL
 			ctx.playerBlueprint &&
 			"MenuAbilityScores requires the blueprint the menus fill");
 
-		const int viewportCols = ctx.renderer->get_viewport_cols();
-		const int viewportRows = ctx.renderer->get_viewport_rows();
-
 		const int width = std::min(
-			MENU_MAX_WIDTH_TILES,
-			viewportCols - MENU_MARGIN_TILES * 2);
+			MENU_MAX_WIDTH,
+			ctx.renderer->get_screen_width() - 2 * MENU_MARGIN);
 		assert(
 			width > 0 &&
 			"MenuAbilityScores: viewport is too narrow to hold the box");
 
-		menu_new(
-			width,
-			MENU_HEIGHT_TILES,
-			(viewportCols - width) / 2,
-			(viewportRows - MENU_HEIGHT_TILES) / 2,
-			ctx);
+		menu_new_centred(width, MENU_HEIGHT, ctx);
 	}
 
 	int MenuAbilityScores::interior_width() const
 	{
-		return (static_cast<int>(menuWidth) - 2) * renderer->get_tile_size();
+		return menuWidth - 2 * UI_PANEL_BORDER;
 	}
 
 	std::optional<std::size_t> die_index_for_character(int charInput)
@@ -165,12 +156,9 @@ namespace CppRL
 		assert(
 			renderer &&
 			"MenuAbilityScores::draw_text_row called before menu_new");
-		// The text column starts one tile inside the frame's left border.
-		const int tileSize = renderer->get_tile_size();
-		const int textX = (static_cast<int>(menuStartX) + 1) * tileSize;
-		// Row 0 sits under the title row, inset from the tile's top edge.
-		const int firstRowY =
-			static_cast<int>(menuStartY) * tileSize + tileSize + TEXT_TOP_INSET;
+		const int textX = menuStartX + UI_PANEL_BORDER;
+		// Row 0 sits under the title.
+		const int firstRowY = menuStartY + UI_PANEL_BORDER + TEXT_TOP_INSET;
 		renderer->draw_text(
 			Vector2D{ textX, firstRowY + row * TEXT_ROW_PITCH },
 			renderer->fit_text_to_width(text, interior_width()),

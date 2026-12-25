@@ -32,12 +32,8 @@ namespace CppRL
 	{
 		assert(
 			ctx.renderer && "ListMenu: renderer required before construction");
-		const int tileSize = ctx.renderer->get_tile_size();
-		const int fontSize = ctx.renderer->get_font_size();
-
 		// Sized from what the text measures, never from how many characters it
-		// has. A character count handed to menu_new is read as a count of
-		// 64-pixel tiles.
+		// has.
 		int widestText = ctx.renderer->measure_title(this->title);
 		for (const auto& entry : this->entries)
 		{
@@ -45,20 +41,12 @@ namespace CppRL
 				std::max(widestText, ctx.renderer->measure_text(entry.label));
 		}
 
-		menuWidth = static_cast<size_t>(
-			panel_tiles_for_text_width(widestText, tileSize));
-		menuHeight = static_cast<size_t>(panel_tiles_for_text_rows(
-			static_cast<int>(this->entries.size()),
-			tileSize,
-			fontSize));
-
-		int vcols = ctx.renderer->get_viewport_cols();
-		int vrows = ctx.renderer->get_viewport_rows();
-		int startX = (vcols - static_cast<int>(menuWidth)) / 2;
-		int startY = (vrows - static_cast<int>(menuHeight)) / 2;
-		menuStartX = static_cast<size_t>(startX < 0 ? 0 : startX);
-		menuStartY = static_cast<size_t>(startY < 0 ? 0 : startY);
-		menu_new(menuWidth, menuHeight, menuStartX, menuStartY, ctx);
+		menu_new_centred(
+			panel_width_for_text(widestText),
+			panel_height_for_rows(
+				static_cast<int>(this->entries.size()),
+				ctx.renderer->get_font_size()),
+			ctx);
 	}
 
 	void ListMenu::draw_entries()
@@ -69,10 +57,7 @@ namespace CppRL
 			{
 				menu_highlight_on();
 			}
-			menu_print(
-				1,
-				static_cast<int>(entryIndex),
-				entries[entryIndex].label);
+			menu_print(static_cast<int>(entryIndex), entries[entryIndex].label);
 			if (cursorIndex == entryIndex)
 			{
 				menu_highlight_off();
