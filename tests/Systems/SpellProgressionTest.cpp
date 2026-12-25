@@ -1,16 +1,12 @@
 // file: SpellProgressionTest.cpp
 // The spell progression tables, and the one number a level-up may announce from them.
 //
-// Every row below is read off the Player's Handbook: Table 21, Wizard Spell
-// Progression (PDF page 66), and Table 24, Priest Spell Progression (PDF page 72).
-// Both run to 20th level. The game's tables stopped at 10th and clamped there, while
-// the level-up message worked the castable spell level out for itself as
-// (level + 1) / 2 - so from 11th a wizard was told it could cast spells the table
-// would never hand it.
+// Both tables run from 1st to 20th level. The rows below come from outside the
+// game's own tables, so a wrong number there fails here.
 //
-// highest_spell_level is what both now read, the same shape as the cleric's
-// highest_turnable_hit_dice: one place that answers "what can this caster reach",
-// asked rather than recomputed.
+// highest_spell_level is what the level-up message reads, the same shape as the
+// cleric's highest_turnable_hit_dice: one place that answers "what can this
+// caster reach", asked rather than recomputed.
 //
 // Run it:
 //
@@ -45,9 +41,8 @@ namespace CppRL
 
 	namespace
 	{
-		// Table 21, one row per wizard level from 1 to 20, in slots per spell
-		// level.
-		const std::vector<std::vector<int>> WIZARD_TABLE_21 = {
+		// A wizard's slots per spell level, one row per level from 1 to 20.
+		const std::vector<std::vector<int>> WIZARD_SLOTS = {
 			{ 1 },
 			{ 2 },
 			{ 2, 1 },
@@ -70,8 +65,8 @@ namespace CppRL
 			{ 5, 5, 5, 5, 5, 4, 3, 3, 2 },
 		};
 
-		// Table 24, one row per priest level from 1 to 20.
-		const std::vector<std::vector<int>> PRIEST_TABLE_24 = {
+		// A priest's slots, one row per level from 1 to 20.
+		const std::vector<std::vector<int>> PRIEST_SLOTS = {
 			{ 1 },
 			{ 2 },
 			{ 2, 1 },
@@ -96,8 +91,8 @@ namespace CppRL
 	} // namespace
 
 	// Wisdom 18 is used wherever a case is about the table's own reach rather
-	// than about the Wisdom gate: it satisfies both of Table 24's footnotes, so
-	// nothing is withheld.
+	// than about the Wisdom gate: it opens the sixth and seventh spell levels,
+	// so nothing is withheld.
 	class SpellProgressionTest : public ::testing::Test
 	{
 	protected:
@@ -109,26 +104,24 @@ namespace CppRL
 		MessageSystem messages{};
 	};
 
-	TEST_F(SpellProgressionTest, TheWizardTableIsTableTwentyOneToTwentiethLevel)
+	TEST_F(SpellProgressionTest, EveryWizardLevelGrantsItsSlots)
 	{
 		for (int level = 1; level <= 20; ++level)
 		{
 			EXPECT_EQ(
 				SpellSystem::progression_slots(CasterClass::WIZARD, level),
-				WIZARD_TABLE_21.at(static_cast<std::size_t>(level) - 1))
+				WIZARD_SLOTS.at(static_cast<std::size_t>(level) - 1))
 				<< "wizard level " << level;
 		}
 	}
 
-	TEST_F(
-		SpellProgressionTest,
-		ThePriestTableIsTableTwentyFourToTwentiethLevel)
+	TEST_F(SpellProgressionTest, EveryPriestLevelGrantsItsSlots)
 	{
 		for (int level = 1; level <= 20; ++level)
 		{
 			EXPECT_EQ(
 				SpellSystem::progression_slots(CasterClass::CLERIC, level),
-				PRIEST_TABLE_24.at(static_cast<std::size_t>(level) - 1))
+				PRIEST_SLOTS.at(static_cast<std::size_t>(level) - 1))
 				<< "priest level " << level;
 		}
 	}
@@ -146,7 +139,7 @@ namespace CppRL
 					UNGATED_WISDOM,
 					dataManager),
 				static_cast<int>(
-					WIZARD_TABLE_21.at(static_cast<std::size_t>(level) - 1)
+					WIZARD_SLOTS.at(static_cast<std::size_t>(level) - 1)
 						.size()))
 				<< "wizard level " << level;
 			EXPECT_EQ(
@@ -156,16 +149,15 @@ namespace CppRL
 					UNGATED_WISDOM,
 					dataManager),
 				static_cast<int>(
-					PRIEST_TABLE_24.at(static_cast<std::size_t>(level) - 1)
+					PRIEST_SLOTS.at(static_cast<std::size_t>(level) - 1)
 						.size()))
 				<< "priest level " << level;
 		}
 	}
 
-	// The rows the old formula got wrong. (level + 1) / 2 promised a sixth
-	// spell level at 11th; Table 21 grants it at 12th, and the formula runs
-	// away from the table from there - a seventh at 13th where the book gives
-	// it at 14th, and so on.
+	// A wizard's sixth spell level comes at 12th and the seventh at 14th, so
+	// the reach cannot be worked out as (level + 1) / 2, which gives a sixth at
+	// 11th.
 	TEST_F(
 		SpellProgressionTest,
 		AWizardReachesSixthLevelSpellsAtTwelfthNotEleventh)
@@ -268,8 +260,8 @@ namespace CppRL
 			return announced_level_at(creatureClass, newLevel, 18);
 		}
 
-		// Wisdom matters to a priest: Table 24's sixth and seventh rows are
-		// footnoted.
+		// Wisdom matters to a priest: the sixth and seventh spell levels each
+		// ask for a score of their own.
 		int announced_level_at(
 			CreatureClass creatureClass,
 			int newLevel,
@@ -364,8 +356,7 @@ namespace CppRL
 		MessageSystem messages{};
 	};
 
-	// Table 21 opens a sixth spell level at 12th, and nothing at 11th or 13th.
-	// The formula this replaced announced one at every odd level for ever.
+	// A sixth spell level opens at 12th, and nothing opens at 11th or 13th.
 	TEST_F(SpellAnnouncementTest, AWizardIsToldOnlyWhenTheTableOpensALevel)
 	{
 		EXPECT_EQ(announced_level_at(CreatureClass::WIZARD, 11), 0)
@@ -378,7 +369,7 @@ namespace CppRL
 
 	// The cleric gains spell levels on the same terms and was never told at
 	// all.
-	TEST_F(SpellAnnouncementTest, AClericIsToldOnTheLevelsTableTwentyFourOpens)
+	TEST_F(SpellAnnouncementTest, AClericIsToldOnTheLevelsThatOpenASpellLevel)
 	{
 		EXPECT_EQ(announced_level_at(CreatureClass::CLERIC, 11), 6);
 		EXPECT_EQ(announced_level_at(CreatureClass::CLERIC, 12), 0)
@@ -386,8 +377,8 @@ namespace CppRL
 		EXPECT_EQ(announced_level_at(CreatureClass::CLERIC, 14), 7);
 	}
 
-	// A priest below the footnotes' Wisdom never reaches those rows, so it is
-	// never told about them however high its level goes.
+	// A priest short of the Wisdom those rows ask for never reaches them, so it
+	// is never told about them however high its level goes.
 	TEST_F(
 		SpellAnnouncementTest,
 		APriestTooUnwiseForASpellLevelIsNotToldAboutIt)
@@ -429,15 +420,9 @@ namespace CppRL
 		}
 	}
 
-	// Table 5's Bonus Spells column, which is a list of spell levels and is
-	// cumulative: "a priest with a Wisdom of 15 is entitled to two 1st-level
-	// bonus spells and one 2nd-level bonus spell" (PHB, PDF page 36). The rows
-	// add 1st at 13, 1st at 14, 2nd at 15, 2nd at 16, 3rd at 17, 4th at 18, and
-	// 1st and 3rd at 19.
-	//
-	// The column used to be a single integer per row, which cannot say "1st,
-	// 3rd" - and row 19 held 2, which is neither the level it names nor a count
-	// of anything.
+	// A priest's bonus spells by Wisdom, which add up row by row: a 1st-level
+	// spell at 13 and another at 14, a 2nd at 15 and another at 16, a 3rd at
+	// 17, a 4th at 18, and a 1st and a 3rd at 19.
 	class PriestSpellsTest : public ::testing::Test
 	{
 	protected:
@@ -447,9 +432,8 @@ namespace CppRL
 		MessageSystem messages{};
 	};
 
-	// The book's own worked example is the case that can only pass if the rule
-	// is cumulative: at Wisdom 15 the two 1st-level bonuses come from rows 13
-	// and 14.
+	// The case that can only pass if the rows add up: at Wisdom 15 the two
+	// 1st-level bonuses come from rows 13 and 14.
 	TEST_F(PriestSpellsTest, WisdomFifteenGivesTwoFirstLevelBonusesAndOneSecond)
 	{
 		const std::vector<int> bonus =
@@ -480,16 +464,14 @@ namespace CppRL
 			SpellSystem::bonus_priest_spells(18, dataManager),
 			(std::vector<int>{ 2, 2, 1, 1 }));
 
-		// Row 19 adds a 1st and a 3rd, which is the row a single integer could
-		// not carry.
+		// Row 19 adds a 1st and a 3rd.
 		EXPECT_EQ(
 			SpellSystem::bonus_priest_spells(19, dataManager),
 			(std::vector<int>{ 3, 2, 2, 1 }));
 	}
 
-	// "these spells are available only when the priest is entitled to spells of
-	// the appropriate level": a 1st-level priest has one row of slots, so a
-	// 4th-level bonus has nowhere to go.
+	// A bonus spell needs a row of its own level to join: a 1st-level priest
+	// has one row of slots, so a 4th-level bonus has nowhere to go.
 	TEST_F(PriestSpellsTest, ABonusNeedsARowToLandOn)
 	{
 		const std::vector<int> atFirst = SpellSystem::get_spell_slots(
@@ -501,16 +483,15 @@ namespace CppRL
 		ASSERT_EQ(atFirst.size(), 1u)
 			<< "1st level grants one row, whatever the Wisdom";
 		EXPECT_EQ(atFirst.at(0), 1 + 2)
-			<< "one from Table 24, two 1st-level bonuses";
+			<< "one from the level, two 1st-level bonuses";
 	}
 
-	// Table 24's footnotes: the sixth column is usable only with Wisdom 17 or
-	// greater, the seventh only with 18 or greater.
+	// The sixth spell level needs Wisdom 17 and the seventh needs 18.
 	TEST_F(
 		PriestSpellsTest,
 		TheSixthAndSeventhRowsNeedWisdomSeventeenAndEighteen)
 	{
-		// 11th level is where Table 24 first prints a sixth-level slot.
+		// A priest's first sixth-level slot comes at 11th level.
 		EXPECT_EQ(
 			SpellSystem::get_spell_slots(
 				CasterClass::CLERIC,
@@ -549,8 +530,7 @@ namespace CppRL
 			7u);
 	}
 
-	// A wizard's spells are not a priest's: Table 5 says bonus spells are for
-	// "a priest (and only a priest)", and no footnote gates a wizard's rows.
+	// Wisdom gives a wizard no bonus spells, and gates none of its rows.
 	TEST_F(PriestSpellsTest, AWizardTakesNoWisdomBonusAndNoWisdomGate)
 	{
 		EXPECT_EQ(

@@ -17,13 +17,13 @@
       "file": "src/Drowning.h",
       "original": "\tconst int third = (constitution + 2) / 3;",
       "mutated": "\tconst int third = constitution / 3;",
-      "catches": "the third truncated instead of rounded up, so a Constitution of 14 buys four rounds where the book gives five"
+      "catches": "the third truncated instead of rounded up, so a Constitution of 14 buys four rounds where it should buy five"
     },
     {
       "file": "src/Drowning.h",
       "original": "\treturn std::max(1, third);",
       "mutated": "\treturn third;",
-      "catches": "the floor gone, so a feeble creature gets no breath at all where the book grants one round regardless"
+      "catches": "the floor gone, so a feeble creature gets no breath at all where everyone gets one round"
     },
     {
       "file": "src/Drowning.h",
@@ -35,7 +35,7 @@
       "file": "src/Drowning.h",
       "original": "\treturn -2 * std::max(0, roundsPastAllowance);",
       "mutated": "\treturn -2 * std::max(1, roundsPastAllowance);",
-      "catches": "the first check penalised, where the book says it has no modifiers"
+      "catches": "the first check penalised, where it should be unmodified"
     },
     {
       "file": "src/Creature.cpp",

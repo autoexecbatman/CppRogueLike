@@ -17,13 +17,13 @@
       "file": "src/SpellSystem.cpp",
       "original": "\tif (caster_class(caster) != CasterClass::CLERIC)",
       "mutated": "\tif (caster_class(caster) == CasterClass::NONE)",
-      "catches": "a wizard made to roll on a column the book gives only a priest"
+      "catches": "a wizard made to roll on a column that is only a priest's"
     },
     {
       "file": "src/SpellSystem.cpp",
       "original": "\treturn dataManager.wisdom_for(caster.get_wisdom()).ChanceOfSpellFailure;",
       "mutated": "\treturn dataManager.wisdom_for(caster.get_wisdom()).MagicalDefenseAdj;",
-      "catches": "the wrong column of Table 5 read as the chance to fail"
+      "catches": "the wrong Wisdom column read as the chance to fail"
     },
     {
       "file": "src/SpellSystem.cpp",
@@ -35,7 +35,7 @@
       "file": "src/SpellSystem.cpp",
       "original": "\treturn dice.d100() <= chance;",
       "mutated": "\treturn dice.d100() < chance;",
-      "catches": "the boundary the book states, where a roll at the chance fails"
+      "catches": "the boundary, where a roll at the chance fails"
     },
     {
       "file": "src/SpellSystem.cpp",
@@ -47,13 +47,13 @@
       "file": "src/SpellSystem.cpp",
       "original": "\tonCastComplete(ctx);\n\t\t\t\t\treturn;",
       "mutated": "\t\t\t\treturn;",
-      "catches": "a fizzle costing nothing, where the book expends the spell regardless"
+      "catches": "a fizzle costing nothing, where the spell should be spent"
     },
     {
       "file": "src/json/wisdom.json",
       "original": "    \"Wis\": 9,\n    \"MagicalDefenseAdj\": 0,\n    \"ChanceOfSpellFailure\": 20,",
       "mutated": "    \"Wis\": 9,\n    \"MagicalDefenseAdj\": 0,\n    \"ChanceOfSpellFailure\": 25,",
-      "catches": "Table 5's row for the lowest Wisdom a priest can have"
+      "catches": "the row of the lowest Wisdom a priest can have"
     }
   ]
 }

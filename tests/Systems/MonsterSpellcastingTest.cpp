@@ -1,11 +1,11 @@
 // file: MonsterSpellcastingTest.cpp
 // A monster casting at the player through the player's own spells.
 //
-// What it pins, from the 0334 spec and the book:
-// - a lich casts as a wizard of 18th level (Monstrous Manual, PDF page 1634), so its magic
-//   missile is five missiles, one per two levels to five (PHB 274), and its fireball ten dice,
-//   "up to a maximum of 10d6" (PHB 306); its Hit Dice of 11 would give six;
-// - a cast spends one memorized copy (PHB 165), and an at-will power nothing;
+// What it pins:
+// - a lich casts as a wizard of 18th level, whatever its Hit Dice, so its magic
+//   missile is five missiles, the most the spell fires, and its fireball ten
+//   dice, the most it rolls;
+// - a cast spends one memorized copy, and an at-will power nothing;
 // - the candidates are the memorized spells in fill order, then the innate powers;
 // - a spell is cast only where it can be aimed: magic missile needs a line of sight, a
 //   fireball one, its range, and the caster clear of its two-tile burst;
@@ -119,8 +119,8 @@ namespace CppRL
 			return lich;
 		}
 
-		// A lich with one magic missile, four squares from a 14th-level
-		// priest, who needs a 10 to turn it (Table 61).
+		// A lich with one magic missile, four squares from a 14th-level priest,
+		// who needs a 10 to turn it.
 		Creature& add_lich_before_a_priest()
 		{
 			player->set_creature_class(CreatureClass::CLERIC);
@@ -433,8 +433,7 @@ namespace CppRL
 		EXPECT_EQ(player_hp_lost(), 0);
 	}
 
-	// "Free-willed undead attempt to flee the area of the turning character"
-	// (PHB PDF page 209), so it runs with its spell unspent.
+	// A turned lich flees the priest, so it runs with its spell unspent.
 	TEST_F(MonsterSpellcastingTest, ATurnedLichRunsAndKeepsItsSpell)
 	{
 		Creature& lich = add_lich_before_a_priest();

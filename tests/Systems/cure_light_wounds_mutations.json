@@ -23,7 +23,7 @@
       "file": "src/SpellSystem.cpp",
       "original": "\tconst int actualHealing = caster.heal(ctx.dice->roll(1, 8));\n",
       "mutated": "\tconst int actualHealing = caster.heal(ctx.dice->roll(1, 6));\n",
-      "catches": "a d6 where the book prints 1d8, which no scripted roll can see"
+      "catches": "a d6 where the spell heals 1d8, which no scripted roll can see"
     },
     {
       "file": "src/HealthPool.cpp",

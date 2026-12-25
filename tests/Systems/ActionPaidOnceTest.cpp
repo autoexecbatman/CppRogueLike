@@ -5,8 +5,8 @@
 // nothing.
 //
 // Expected costs come from the rules: a round is 120 time units, a step or a
-// door is one round, and one blow is a round divided by the attacks per round
-// (Table 58), so a fighter with two attacks pays 60 for a blow.
+// door is one round, and one blow is a round divided by the attacks per round,
+// so a fighter with two attacks pays 60 for a blow.
 //
 // The key tests need no window. The mouse and inventory tests run in a child
 // process with tests/mocks/HiddenRenderer.h, and skip with the reason where

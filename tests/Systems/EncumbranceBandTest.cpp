@@ -1,15 +1,12 @@
 // file: EncumbranceBandTest.cpp
-// Player's Handbook Table 47, Character Encumbrance (PDF page 159), against the
-// Strength rows the game loads.
+// The encumbrance bands of the Strength rows the game loads.
 //
-// The defect this pins: WeightTier split the carrying maximum into thirds and called
-// the pieces Light, Moderate and Heavy. The book prints five named bands per Strength
-// row and they are not a fraction of anything - above its allowance Strength 10-11
-// splits 18/18/20 where Strength 18 splits 39/39/39 - so a formula cannot produce
-// them and the invented thirds were wrong on every row.
+// A row with bands has five of them, by name, and their widths follow no one
+// fraction of the maximum: above its allowance Strength 10-11 splits 18/18/20
+// where Strength 18 splits 39/39/39. So the boundaries are read from the row,
+// and no formula can produce them.
 //
-// The book prints no row for Strength 1 and none above 18/00, so those scores have no
-// band at all rather than one this game made up.
+// Strength 1 and every score above 18/00 have no bands at all.
 //
 // Run it:
 //
@@ -30,9 +27,9 @@ namespace CppRL
 
 	namespace
 	{
-		// One printed row of Table 47: the score that reads it, the four
-		// boundaries and the Max. Carried Weight the Severe band runs up to.
-		struct TableFortySevenRow
+		// One row: the score that reads it, the four boundaries and the maximum
+		// the Severe band runs up to.
+		struct BandRow
 		{
 			int strength{ 0 };
 			int exceptional{ 0 };
@@ -43,9 +40,9 @@ namespace CppRL
 			int maxCarried{ 0 };
 		};
 
-		// Every row the table prints, with the book's ranges expanded to the
-		// scores that read them: the "4-5" row is checked at 4 and at 5.
-		constexpr std::array<TableFortySevenRow, 21> TABLE_FORTY_SEVEN{ {
+		// Every score with bands, and one percentile from each exceptional band
+		// below 18/00. Scores from 4 to 15 share their numbers in pairs.
+		constexpr std::array<BandRow, 21> ROWS_WITH_BANDS{ {
 			{ 2, 0, 1, 2, 3, 4, 6 },
 			{ 3, 0, 5, 6, 7, 9, 10 },
 			{ 4, 0, 10, 13, 16, 19, 25 },
@@ -71,8 +68,7 @@ namespace CppRL
 
 		// The last exceptional band, 18/00, which the game stores as a
 		// percentile of 100.
-		constexpr TableFortySevenRow
-			EIGHTEEN_HUNDRED{ 18, 100, 335, 374, 413, 452, 480 };
+		constexpr BandRow EIGHTEEN_HUNDRED{ 18, 100, 335, 374, 413, 452, 480 };
 	} // namespace
 
 	class EncumbranceBandTest : public ::testing::Test
@@ -83,9 +79,9 @@ namespace CppRL
 
 	// The four boundaries of every row, read off the table rather than
 	// computed.
-	TEST_F(EncumbranceBandTest, EveryRowTheBookPrintsCarriesItsFourBoundaries)
+	TEST_F(EncumbranceBandTest, EveryRowWithBandsCarriesItsFourBoundaries)
 	{
-		const auto check = [this](const TableFortySevenRow& expected)
+		const auto check = [this](const BandRow& expected)
 		{
 			const StrengthAttributes row = mock.data_manager.strength_for(
 				expected.strength,
@@ -104,7 +100,7 @@ namespace CppRL
 			EXPECT_EQ(row.maxCarried, expected.maxCarried) << expected.strength;
 		};
 
-		for (const TableFortySevenRow& expected : TABLE_FORTY_SEVEN)
+		for (const BandRow& expected : ROWS_WITH_BANDS)
 		{
 			check(expected);
 		}
@@ -128,9 +124,7 @@ namespace CppRL
 		EXPECT_EQ(encumbrance_band(97, row), EncumbranceBand::SEVERE);
 	}
 
-	// "The Max. Carried Wgt. column lists the most weight your character can
-	// carry and still move", so the maximum is the last pound of Severe and the
-	// next is past it.
+	// The maximum is the last pound of Severe, and one pound more is past it.
 	TEST_F(EncumbranceBandTest, TheMaximumIsTheLastPoundOfSevere)
 	{
 		const StrengthAttributes row = mock.data_manager.strength_for(10, 0);
@@ -154,13 +148,11 @@ namespace CppRL
 			EncumbranceBand::UNENCUMBERED);
 	}
 
-	// Table 47's band columns start at Strength 2 and stop at 18/00. A score
-	// outside that has no graded band, which is the book's silence rather than
-	// a band the game invented. Two pounds is under every one of these rows'
-	// maxima, the lowest being Strength 1's three - a heavier probe would be
-	// Overloaded, which is a different question and the one the test below
-	// asks.
-	TEST_F(EncumbranceBandTest, AScoreTheTableDoesNotPrintHasNoGradedBand)
+	// Bands start at Strength 2 and stop at 18/00, and a score outside that has
+	// none. Two pounds is under every one of these rows' maxima, the lowest
+	// being Strength 1's three: a heavier probe would be Overloaded, which is
+	// what the test below asks.
+	TEST_F(EncumbranceBandTest, AScoreOutsideTheBandsHasNoGradedBand)
 	{
 		for (const int score : { 1, 19, 20, 21, 22, 23, 24, 25 })
 		{
@@ -172,8 +164,8 @@ namespace CppRL
 		}
 	}
 
-	// The names the panel prints are the book's own words.
-	TEST_F(EncumbranceBandTest, TheNamesAreTheOnesTheTablePrints)
+	// The names the panel shows.
+	TEST_F(EncumbranceBandTest, EachBandGoesByItsName)
 	{
 		EXPECT_EQ(
 			encumbrance_band_name(EncumbranceBand::UNENCUMBERED),
@@ -191,7 +183,7 @@ namespace CppRL
 	// unreachable.
 	TEST_F(EncumbranceBandTest, EveryRowsBoundariesRiseToItsMaximum)
 	{
-		for (const TableFortySevenRow& expected : TABLE_FORTY_SEVEN)
+		for (const BandRow& expected : ROWS_WITH_BANDS)
 		{
 			const StrengthAttributes row = mock.data_manager.strength_for(
 				expected.strength,
@@ -208,10 +200,8 @@ namespace CppRL
 		}
 	}
 
-	// The Max. Carried Weight column is printed on every row of Table 47,
-	// including the rows that carry no bands, so a load past it is Overloaded
-	// at any Strength. Only the five graded bands depend on the columns the
-	// book leaves blank.
+	// Every row has a maximum, the ones with no bands included, so a load past
+	// it is Overloaded at any Strength.
 	TEST_F(EncumbranceBandTest, ARowWithNoBandsStillNamesALoadPastItsMaximum)
 	{
 		const StrengthAttributes weakest = mock.data_manager.strength_for(1, 0);
@@ -230,9 +220,9 @@ namespace CppRL
 		EXPECT_EQ(encumbrance_band(1751, titan), EncumbranceBand::OVERLOADED);
 	}
 
-	// is_overloaded reads the same Max. Carried Weight column, so the word the
-	// panel prints and the rule that refuses to pick anything up cannot
-	// disagree about a score Table 47 prints no bands for.
+	// is_overloaded reads the same maximum, so the word the panel shows and the
+	// rule that refuses to pick anything up cannot disagree about a score with
+	// no bands.
 	TEST_F(EncumbranceBandTest, TheBandAgreesWithTheCarryingRuleOnEveryScore)
 	{
 		for (const int score : { 1, 2, 10, 18, 19, 25 })

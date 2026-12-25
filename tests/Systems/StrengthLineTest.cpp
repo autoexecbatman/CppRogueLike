@@ -6,8 +6,8 @@
 // what a swing actually does. What nothing checked was the text itself: the sheet is
 // drawn with raylib, and a test of the drawing would need a window.
 //
-// Every expected string here is worked out from Table 1 in src/json/strength.json and
-// the line's own format, not copied from a run.
+// Every expected string here is worked out from src/json/strength.json and the
+// line's own format, not copied from a run.
 //
 // Run it:
 //
@@ -44,8 +44,8 @@ namespace CppRL
 		GameContext ctx{};
 	};
 
-	// An ordinary score prints as itself, with the row's hit and damage. Table
-	// 1 gives 17 a +1 to hit and +1 to damage.
+	// An ordinary score prints as itself, with the row's hit and damage: 17 is
+	// +1 to hit and +1 to damage.
 	TEST_F(StrengthLineTest, AnOrdinaryScorePrintsItsOwnRow)
 	{
 		const auto player = at_strength(17, 0);
@@ -66,9 +66,9 @@ namespace CppRL
 			"STR: 18  (+1 hit, +2 dmg)");
 	}
 
-	// Exceptional Strength prints the way the book writes it, and takes the
-	// band's row: 18/76-90 is +2 to hit and +4 to damage.
-	TEST_F(StrengthLineTest, ExceptionalStrengthPrintsAsTheBookWritesIt)
+	// Exceptional Strength prints as the score, a slash and the percentile, and
+	// takes the band's row: 18/76 to 18/90 is +2 to hit and +4 to damage.
+	TEST_F(StrengthLineTest, ExceptionalStrengthPrintsItsPercentile)
 	{
 		const auto player = at_strength(18, 76);
 
@@ -99,8 +99,8 @@ namespace CppRL
 			"STR:  9  (+0 hit, +0 dmg)");
 	}
 
-	// The weakest score the book prints carries penalties rather than bonuses,
-	// and the signs have to show.
+	// A weak score carries penalties rather than bonuses, and the signs have to
+	// show.
 	TEST_F(StrengthLineTest, APenaltyShowsItsSign)
 	{
 		const auto player = at_strength(3, 0);

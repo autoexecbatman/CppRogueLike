@@ -140,10 +140,8 @@ namespace CppRL
 		EXPECT_FLOAT_EQ(player->get_attacks_per_round(), 2.0f);
 	}
 
-	// A level raises no ability score: in 2e they rise by wishes, "magical
-	// items (manuals, books, etc.) and the intervention of greater powers"
-	// (Dungeon Master's Guide, PDF page 605 of the 2e archive). Each class's
-	// prime requisite is still 15 at 4th, 8th and 12th.
+	// A level raises no ability score: each class's prime requisite is still 15
+	// at 4th, 8th and 12th.
 	TEST_F(LevelUpSystemTest, ALevelRaisesNoAbilityScore)
 	{
 		const CreatureClass classes[] = {
@@ -224,7 +222,7 @@ namespace CppRL
 		EXPECT_FLOAT_EQ(player->get_attacks_per_round(), 1.5f);
 	}
 
-	// AD&D 2e XP table compliance - get_next_level_xp now lives on Player
+	// The experience each class needs for its next level.
 	TEST_F(LevelUpSystemTest, XpTableFighterLevel1)
 	{
 		player->set_creature_class(CreatureClass::FIGHTER);

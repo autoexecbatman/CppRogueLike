@@ -729,8 +729,7 @@ namespace CppRL
 	// What each prefix and suffix did at cead0414, before its effects moved
 	// into PREFIX_TABLE and SUFFIX_TABLE. That commit's code printed every row
 	// below, so the oracle is the code's own output, which fits only a change
-	// that claims to alter nothing. These are the game's values as they stood,
-	// not checked against the 2e book.
+	// that claims to alter nothing. These are the game's values as they stood.
 	//
 	// Fields, in order: damage, to hit, AC, strength, dexterity, intelligence,
 	// HP, mana, speed, stealth, fire, cold, lightning and poison resistance,

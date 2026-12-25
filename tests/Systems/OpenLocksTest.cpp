@@ -1,13 +1,11 @@
 // file: OpenLocksTest.cpp
-// Picking a locked door, by the Open Locks text (PHB Chapter 3, Thief Abilities, PDF page
-// 86): "The amount of time required to pick a lock is 1d10 rounds. A thief can try to pick
-// a particular lock only once per experience level. If the attempt fails, the lock is simply
-// too difficult for the character until he learns more about picking locks (goes up a
-// level)."
+// Picking a locked door: a try takes 1d10 rounds, and a thief who fails at a
+// lock must gain a level before trying that one again.
 //
-// Three readings the text leaves open, decided for the owner and recorded in the decisions
+// A failed pick takes its 1d10 rounds too, and a refused pick goes on to
+// forcing in the same bump. The level that counts is the one the pick failed
+// at: any level above it may try.
 // file: a failed pick takes the 1d10 rounds too; a refused pick goes on to forcing in the
-// same bump; and "goes up a level" means a level higher than the one the pick failed at.
 //
 // Each test walks a thief into a locked door with a key queued on InputSystem, down the
 // path a pressed key takes in play, with the d10 and the d100 scripted in that order.
@@ -93,8 +91,8 @@ namespace CppRL
 			thief.set_creature_level(1);
 			thief.thiefSkillPoints.at(
 				thief_skill_index(ThiefSkill::OPEN_LOCKS)) = OPEN_LOCKS_POINTS;
-			// Strength 17 prints no locked-door chance, so a thief refused a
-			// pick cannot force either.
+			// Strength 17 has no chance at a locked door, so a thief refused a
+			// pick cannot force it either.
 			set_strength(17, 0);
 			const std::optional<int> skill =
 				thief.thief_skill(ThiefSkill::OPEN_LOCKS);
@@ -217,7 +215,7 @@ namespace CppRL
 		EXPECT_EQ(mock.dice.d100(), UNREAD_ROLL) << "a refused pick rolled";
 	}
 
-	// "goes up a level": one level higher, and the lock may be tried again.
+	// One level higher, and the lock may be tried again.
 	TEST_F(OpenLocksTest, AfterALevelUpTheLockMayBeTriedAgain)
 	{
 		fail_a_pick(2);
@@ -243,7 +241,7 @@ namespace CppRL
 		EXPECT_EQ(ctx.map->lock_pick_failed_at_level(DOOR), 2);
 	}
 
-	// Table 1 limits forcing and Open Locks limits picking, so a door that
+	// Forcing and picking each have a limit of their own, so a door that
 	// resisted forcing still yields to a pick, which is tried first.
 	TEST_F(OpenLocksTest, ADoorThatResistedForcingStillYieldsToAPick)
 	{
@@ -261,8 +259,8 @@ namespace CppRL
 			timeBefore + 6 * TIME_UNITS_PER_ROUND);
 	}
 
-	// A refused pick goes on to forcing in the same bump: Strength 18/00 prints
-	// 16(6), so a 6 opens.
+	// A refused pick goes on to forcing in the same bump: Strength 18/00 opens
+	// on a 6 or less, so a 6 opens.
 	TEST_F(OpenLocksTest, ARefusedPickOnAStrongThiefForcesInTheSameBump)
 	{
 		set_strength(18, 100);

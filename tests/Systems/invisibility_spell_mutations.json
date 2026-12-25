@@ -17,7 +17,7 @@
       "file": "src/SpellSystem.cpp",
       "original": "inline constexpr int INVISIBILITY_SPELL_ROUNDS =\n\t\t\t\t24 * ROUNDS_PER_HOUR;",
       "mutated": "inline constexpr int INVISIBILITY_SPELL_ROUNDS =\n\t\t\t\t20;",
-      "catches": "the game's old twenty rounds back in place of the book's day"
+      "catches": "twenty rounds in place of the day"
     },
     {
       "file": "src/SpellSystem.cpp",
@@ -29,7 +29,7 @@
       "file": "src/TurnSchedule.h",
       "original": "inline constexpr int ROUNDS_PER_HOUR = 60;",
       "mutated": "inline constexpr int ROUNDS_PER_HOUR = 59;",
-      "catches": "an hour that is not the book's sixty one-minute rounds"
+      "catches": "an hour that is not sixty one-minute rounds"
     },
     {
       "file": "src/SpellSystem.cpp",

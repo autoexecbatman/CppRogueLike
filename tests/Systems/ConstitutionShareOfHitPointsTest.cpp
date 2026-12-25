@@ -16,9 +16,8 @@
 // the die roll to base and the roll plus the adjustment to the maximum; a
 // Constitution change maintains it by moving the maximum alone.
 //
-// AD&D 2e, Player's Handbook Table 3 (PDF page 33): a Constitution of 16 gives
-// +2 hit points per die, for every class - the parenthetical warrior bonus only
-// begins at 17, and "all other classes receive maximum bonus of +2 per die".
+// A Constitution of 16 gives +2 hit points a die to every class. The warrior's
+// larger bonus begins at 17.
 //
 // Run it:
 //
@@ -45,10 +44,10 @@ namespace CppRL
 	{
 		constexpr int STARTING_HP = 10;
 		constexpr int FIGHTER_HIT_DIE = 10;
-		// Table 3: +2 per die at 16, and every class gets it.
+		// +2 per die at 16, and every class gets it.
 		constexpr int CONSTITUTION_THAT_GIVES_TWO = 16;
 		constexpr int BONUS_PER_DIE_AT_SIXTEEN = 2;
-		// Table 3 prints 0 from 7 through 14.
+		// Scores 7 through 14 give nothing.
 		constexpr int CONSTITUTION_THAT_GIVES_NOTHING = 10;
 		constexpr int HIT_DIE_ROLL = 6;
 	} // namespace

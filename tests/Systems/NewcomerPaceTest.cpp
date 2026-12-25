@@ -165,8 +165,8 @@ namespace CppRL
 		Map map{ DEFAULT_MAP_WIDTH, DEFAULT_MAP_HEIGHT };
 	};
 
-	// The owner's pace: one newcomer every 100 rounds on average, as the DMG
-	// has it for a dangerous part of a dungeon, and at most 10 of them alive.
+	// The owner's pace: one newcomer every 100 rounds on average, and at most
+	// 10 of them alive.
 	TEST_F(NewcomerPaceTest, TheGamesFileHoldsTheOwnersPace)
 	{
 		mock.creature_mgr.load_newcomer_rules(Paths::ENCOUNTERS);

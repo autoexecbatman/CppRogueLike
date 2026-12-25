@@ -1,14 +1,13 @@
 // Checks that the spells and scrolls which single out a creature respect its Sanctuary.
 //
-// What it is for. The Player's Handbook, PDF page 436 of the 2e archive: an opponent
-// "attempting to strike or otherwise directly attack the protected creature must roll a
-// saving throw vs. spell", and on a failure "totally ignores the warded creature". Magic
-// missile strikes a target the caster singles out (page 274), and Hold Person "affects
-// persons selected by the caster" (page 309), so a caster turned away passes the warded
-// creature over and the spell goes to another. The lightning scroll takes the nearest
-// creature it may strike; the confusion scroll, aimed at a warded creature, stays
-// unread. Area effects - fireball, Sleep, Silence - are not direct attacks and are left
-// as they are.
+// What it is for. A caster who singles out a warded creature saves against
+// spells first, and on a failure passes it over. Magic missile strikes one
+// target and Hold Person picks the persons it holds, so a caster turned away
+// sends the spell to another. The lightning scroll takes the nearest creature
+// it may strike; the confusion scroll, aimed at a warded creature, stays
+// unread. Fireball and Sleep are area effects and single out nobody, so the
+// ward does not stop them. Silence mutes the one creature it is aimed at, and
+// the ward does not stop that either.
 //
 // The warded goblin stands nearest the caster, the orc beyond it. Every roll is scripted
 // in the order the game asks for it, and the roll that follows the caster's save would
@@ -246,8 +245,8 @@ namespace CppRL
 			<< "a creature the reader ignores was confused";
 	}
 
-	// Sanctuary itself lasts "2 rds. + 1 rd./level" (PHB page 436): three
-	// rounds at 1st level, seven at 5th. Two levels pin both terms.
+	// Sanctuary lasts two rounds and one more a level: three rounds at 1st
+	// level, seven at 5th. Two levels pin both terms.
 	TEST_F(SanctuarySpellTest, SanctuaryLastsTwoRoundsPlusOnePerLevel)
 	{
 		cast("sanctuary");

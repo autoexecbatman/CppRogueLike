@@ -1,12 +1,9 @@
 // file: InvisibilitySpellTest.cpp
-// How long the wizard's Invisibility lasts, by the Player's Handbook (PDF page 291):
-// "The spell remains in effect until it is magically broken or dispelled, until the
-// wizard or recipient cancels it, until the recipient attacks any creature, or until 24
-// hours have passed." Breaking on an attack is tested with the other attack breaks; no
-// dispel or cancel exists in the game, so the day is what is tested here.
+// How long the wizard's Invisibility lasts: a day, unless the creature it hides
+// attacks first. Breaking on an attack is tested with the other attack breaks,
+// so the day is what is tested here.
 //
-// The day is counted from the book's own figures, 24 hours of 60 rounds ("A round is
-// approximately one minute long", PDF page 184), computed here rather than read from the
+// The day is counted here as 24 hours of 60 rounds rather than read from the
 // constant the spell uses, so a wrong constant cannot agree with itself.
 //
 // Run it:
@@ -36,8 +33,7 @@ namespace CppRL
 
 	namespace
 	{
-		// A day in rounds, from the book: 24 hours, and a round of about one
-		// minute.
+		// A day in rounds: 24 hours, and a round of about one minute.
 		constexpr int HOURS_IN_A_DAY = 24;
 		constexpr int MINUTES_IN_AN_HOUR = 60;
 		constexpr int ROUNDS_IN_A_DAY = HOURS_IN_A_DAY * MINUTES_IN_AN_HOUR;
@@ -104,7 +100,7 @@ namespace CppRL
 		};
 	};
 
-	// The game's old twenty rounds is a moment of the book's day.
+	// Twenty rounds in, nearly all of the day is still to run.
 	TEST_F(InvisibilitySpellTest, ItOutlastsTheOldTwentyRounds)
 	{
 		cast_invisibility();
@@ -113,8 +109,7 @@ namespace CppRL
 		EXPECT_TRUE(is_invisible_after(21));
 	}
 
-	// "Until 24 hours have passed": in force through the day's last round, over
-	// at its end.
+	// In force through the day's last round, over at its end.
 	TEST_F(InvisibilitySpellTest, ItLastsADayAndNoLonger)
 	{
 		cast_invisibility();

@@ -94,10 +94,8 @@ namespace CppRL
 			map.init_tiles();
 		}
 
-		// Given a class, because regenerate_from_constitution returns early for
-		// MONSTER. That early return is the game's, not the book's: the DMG's
-		// monster ability scores say every Constitution modifier applies to a
-		// creature as to a character.
+		// A named fighter of this Constitution at full health, on the level's
+		// list.
 		Creature& add_creature(const std::string& name, int constitution)
 		{
 			auto creature = std::make_unique<Creature>(
@@ -166,9 +164,9 @@ namespace CppRL
 		std::vector<std::unique_ptr<Creature>> creatures{};
 	};
 
-	// A cursed item is found by what it does and by refusing to come off, as
-	// the book's cursed items are: a round worn in a cursed sword and a cursed
-	// amulet announces nothing and costs no hit points.
+	// A cursed item is found by what it does and by refusing to come off: a
+	// round worn in a cursed sword and a cursed amulet announces nothing and
+	// costs no hit points.
 	TEST_F(RoundUpkeepTest, CursedGearSaysNothingAndTakesNothingEachRound)
 	{
 		player->set_body_plan(mock.body_plans.get("humanoid"));

@@ -1,8 +1,5 @@
 // file: KnockSpellTest.cpp
-// What casting Knock does to a locked door in reach. The 2e spell "opens
-// stuck, barred, locked, held, or wizard-locked doors" and in all but the
-// wizard lock "permanently opens locks" (the 2e text extracted from the
-// repo-root PDF, page 292, the Knock entry). So the door ends unlocked and
+// What casting Knock does to a locked door in reach: the door ends unlocked and
 // open, and the casting is spent.
 //
 // The level is a strip of floor with a locked door two tiles from the

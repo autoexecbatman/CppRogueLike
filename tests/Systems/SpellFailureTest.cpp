@@ -1,19 +1,13 @@
 // file: SpellFailureTest.cpp
-// A priest's spells fizzle when its Wisdom is low, by Table 5's Chance of Spell
-// Failure column (Player's Handbook, PDF page 37).
+// A priest's spells fizzle when its Wisdom is low.
 //
-// The book's whole rule: "Chance of Spell Failure states the percentage chance that
-// any particular spell fails when cast. Priests with low Wisdom scores run the risk
-// of having their spells fizzle. Roll percentile dice every time the priest casts a
-// spell; if the number rolled is less than or equal to the listed chance for spell
-// failure, the spell is expended with absolutely no effect whatsoever. Note that
-// priests with Wisdom scores of 13 or higher don't need to worry about their spells
-// failing."
+// Every cast rolls a d100 against the chance on the caster's Wisdom row, and a
+// roll at or under it spends the spell for nothing. From Wisdom 13 up the
+// chance is zero.
 //
-// Two claims carry the weight. The roll is against the caster's own row, so 9 is a
-// fifth of castings and 13 is none. And a fizzle costs the spell: "expended with
-// absolutely no effect" is not the same as nothing happening, which is what a
-// success-only callback would have made it.
+// Two claims carry the weight. The roll is against the caster's own row, so 9
+// is a fifth of castings and 13 is none. And a fizzle costs the spell, which a
+// success-only callback would have missed.
 //
 // Every roll is scripted. A cleric needs Wisdom 9 to exist at all, so 9 to 12 is the
 // whole live range.
@@ -68,8 +62,8 @@ namespace CppRL
 		};
 	};
 
-	// Table 5's column, read straight down the rows a priest can have.
-	TEST_F(SpellFailureTest, TheChanceIsTableFivesColumn)
+	// The chance on every row a fizzling priest can have, 9 to 12.
+	TEST_F(SpellFailureTest, TheChanceFallsFiveForEachPointOfWisdom)
 	{
 		priest.set_wisdom(9);
 		EXPECT_EQ(SpellSystem::spell_failure_chance(priest, dataManager), 20);
@@ -81,7 +75,7 @@ namespace CppRL
 		EXPECT_EQ(SpellSystem::spell_failure_chance(priest, dataManager), 5);
 	}
 
-	// "priests with Wisdom scores of 13 or higher don't need to worry".
+	// From Wisdom 13 up there is no chance of it.
 	TEST_F(SpellFailureTest, WisdomThirteenAndAboveNeverFizzles)
 	{
 		for (const int wisdom : { 13, 14, 16, 18 })
@@ -92,9 +86,8 @@ namespace CppRL
 		}
 	}
 
-	// The column is Wisdom's, and Wisdom is the priest's prime requisite. A
-	// wizard casts on Intelligence and the book gives it no failure chance at
-	// all.
+	// The chance is Wisdom's, the score a priest casts on. A wizard casts on
+	// Intelligence and never fizzles.
 	TEST_F(SpellFailureTest, OnlyAPriestFizzles)
 	{
 		priest.set_creature_class(CreatureClass::WIZARD);
@@ -103,8 +96,7 @@ namespace CppRL
 		EXPECT_EQ(SpellSystem::spell_failure_chance(priest, dataManager), 0);
 	}
 
-	// "if the number rolled is less than or equal to the listed chance" - so at
-	// a chance of 20 a roll of 20 fizzles and a roll of 21 does not.
+	// At a chance of 20 a roll of 20 fizzles and a roll of 21 does not.
 	TEST_F(SpellFailureTest, TheRollIsAtOrUnderTheChance)
 	{
 		priest.set_wisdom(9);
@@ -133,9 +125,8 @@ namespace CppRL
 		EXPECT_TRUE(SpellSystem::spell_fizzles(priest, dataManager, *ctx.dice));
 	}
 
-	// "the spell is expended with absolutely no effect whatsoever": the casting
-	// is over and the spell is gone, which is a different thing from the
-	// casting not happening.
+	// The casting is over and the spell is gone, which is a different thing
+	// from the casting not happening.
 	TEST_F(SpellFailureTest, AFizzledSpellIsSpentAndDoesNothing)
 	{
 		priest.set_wisdom(9);

@@ -1,13 +1,7 @@
 // file: SleepSpellTest.cpp
-// Checks Sleep against AD&D 2e, Player's Handbook page 279:
-//
-//   "The spell affects 2d4 Hit Dice of monsters. Monsters with 4+3 Hit Dice
-//    (4 Hit Dice plus 3 hit points) or more are unaffected... The creatures
-//    with the least Hit Dice are affected first, and partial effects are
-//    ignored."  Duration: 5 rounds per level. Undead are excluded.
-//
-// The implementation rolled 2d8, capped nothing, slept undead, ignored caster
-// level, and claimed in a comment to sort by Hit Dice without sorting.
+// What Sleep does: it puts 2d4 Hit Dice of creatures to sleep, the weakest
+// first, for five rounds a caster level. Undead and anything above four Hit
+// Dice stay awake, and so does a creature the dice left cannot cover whole.
 
 #include <gtest/gtest.h>
 
@@ -123,7 +117,7 @@ namespace CppRL
 		EXPECT_FALSE(skeleton.has_state(ActorState::IS_SLEEPING));
 	}
 
-	// The book puts anything above four Hit Dice out of reach.
+	// Anything above four Hit Dice is out of reach.
 	TEST_F(SleepSpellTest, CreaturesAboveFourHitDiceAreUnaffected)
 	{
 		Creature& ogre = add_creature(5, 4, false);
@@ -212,23 +206,19 @@ namespace CppRL
 			35);
 	}
 
-	// The dice the book prints, in absolute terms. Every case above scripts its
-	// dice, and a scripted value is returned whatever range was asked for
-	// (issues/0072), so no scripting test can see the die's size move. "2d4 Hit
-	// Dice of monsters" is the source for both numbers.
+	// The dice in absolute terms. Every case above scripts its dice, and a
+	// scripted value is returned whatever range was asked for, so no scripting
+	// test can see the die's size move.
 	TEST(SleepSpellDiceTest, TheBudgetIsTwoFourSidedDice)
 	{
 		EXPECT_EQ(Spells::SLEEP_HIT_DICE_COUNT, 2)
-			<< "the book affects 2d4 Hit Dice, not another count";
+			<< "Sleep affects 2d4 Hit Dice, not another count";
 		EXPECT_EQ(Spells::SLEEP_HIT_DICE_SIDES, 4)
-			<< "the book affects 2d4 Hit Dice, not another die";
+			<< "Sleep affects 2d4 Hit Dice, not another die";
 	}
 
 	// What the two dice can produce, drawn rather than scripted, because the
 	// range a die is asked for is the one thing a scripted roll cannot show.
-	// The defect this replaced passed the count where the minimum belongs,
-	// giving a flat 2 to 4 - so a fifth Hit Die was unreachable and the spell
-	// was half the book's at the top end.
 	//
 	// 2,000 draws: missing an end of a 2d4 by luck is (15/16)^2000, which is
 	// 8.8e-57.

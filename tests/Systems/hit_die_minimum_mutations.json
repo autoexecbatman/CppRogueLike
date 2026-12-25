@@ -41,19 +41,19 @@
       "file": "src/json/constitution.json",
       "original": "\t\t\"Con\": 20,\n\t\t\"HPAdj\": 5,\n\t\t\"hitDieMinimum\": 2,",
       "mutated": "\t\t\"Con\": 20,\n\t\t\"HPAdj\": 5,\n\t\t\"hitDieMinimum\": 1,",
-      "catches": "Constitution 20 losing its footnote in the data"
+      "catches": "Constitution 20 losing its raised roll in the data"
     },
     {
       "file": "src/json/constitution.json",
       "original": "\t\t\"Con\": 23,\n\t\t\"HPAdj\": 6,\n\t\t\"hitDieMinimum\": 4,",
       "mutated": "\t\t\"Con\": 23,\n\t\t\"HPAdj\": 6,\n\t\t\"hitDieMinimum\": 3,",
-      "catches": "Constitution 23 read as the 21-22 footnote"
+      "catches": "Constitution 23 raising a roll as 21 and 22 do"
     },
     {
       "file": "src/json/constitution.json",
       "original": "\t\t\"Con\": 19,\n\t\t\"HPAdj\": 5,\n\t\t\"hitDieMinimum\": 1,",
       "mutated": "\t\t\"Con\": 19,\n\t\t\"HPAdj\": 5,\n\t\t\"hitDieMinimum\": 2,",
-      "catches": "the footnote starting a score early"
+      "catches": "the raised roll starting a score early"
     }
   ]
 }

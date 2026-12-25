@@ -1,8 +1,7 @@
 // file: RingInvisibilityTest.cpp
-// What taking off a ring of invisibility ends. The ring's invisibility "is exactly the
-// same as the wizard invisibility spell" (Dungeon Master's Guide, PDF page 908), granted
-// at will through the ring, so taking the ring off ends that invisibility and no other:
-// not a potion's, and not a spell cast from memory.
+// What taking off a ring of invisibility ends. The ring grants the wizard
+// spell's invisibility at will, so taking the ring off ends that invisibility
+// and no other: not a potion's, and not a spell cast from memory.
 //
 // The ring is put on and taken off the way the inventory screen does it, with use_item on
 // the ring, and its invisibility is cast the way the spell menu casts an item's spell.
@@ -38,8 +37,7 @@ namespace CppRL
 
 	namespace
 	{
-		// An hour of rounds, from the book's round of about a minute (PHB, PDF
-		// page 184).
+		// An hour of rounds, at about a minute a round.
 		constexpr int ROUNDS_IN_AN_HOUR = 60;
 	} // namespace
 

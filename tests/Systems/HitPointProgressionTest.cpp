@@ -1,21 +1,15 @@
 // file: HitPointProgressionTest.cpp
-// Pins the AD&D 2e hit point progression against the Player's Handbook tables,
-// which state for each class the level hit dice stop at and the flat gain after.
+// The hit points a level is worth to each class. A warrior rolls a d10 through
+// 9th level and gains 3 a level after it, a priest a d8 through 9th and 2
+// after, a rogue a d6 through 10th and 2 after, a wizard a d4 through 10th and
+// 1 after. Expected values come from those rules, not from the code under test.
 //
-// Expected values come from the book, not from the code under test:
-//   Warrior, Table 14: "one 10-sided hit die per level from 1st through 9th.
-//     After 9th level, warriors gain just 3 hit points per level"
-//   Priest,  Table 23: one d8 through 9th, then 2 per level
-//   Rogue,   Table 25: one d6 through 10th, then 2 per level
-//   Wizard,  Table 20: one d4 through 10th, then 1 per level
-//
-// And the Constitution bonus each rolled die carries, Table 3 (PDF pages 33-34 of the
-// 2e archive): the warrior column above +2 for warriors only, +2 at most for every
-// other class, a penalty never capped, and no die worth less than 1. That bonus is
-// added to "each Hit Die rolled for the character" (PDF page 32): so on exactly the
-// levels above, and on no level of a monster's. Table 3's footnotes raise the die
-// itself from 20 up: "All 1s rolled for Hit Dice are automatically considered 2s"
-// at 20, 1s and 2s count as 3s at 21-22, and 1s to 3s as 4s at 23-25.
+// Each rolled die also carries the Constitution bonus: the whole of it for a
+// warrior, +2 at most for every other class, a penalty never capped, and no die
+// worth less than 1. A character takes it on exactly the levels it rolls for,
+// and a monster, which rolls for every level, on all of them. From Constitution
+// 20 up a low roll counts as more: as 2 at 20, as 3 at 21 and 22, and as 4 from
+// 23.
 //
 // Run it:
 //
@@ -42,7 +36,7 @@ namespace CppRL
 {
 
 	// Warriors roll through 9th and gain 3 a level after.
-	TEST(HitPointProgressionTest, FighterMatchesTableFourteen)
+	TEST(HitPointProgressionTest, AFighterRollsThroughNinthThenGainsThree)
 	{
 		const auto progression =
 			LevelUpSystem::hit_point_progression(CreatureClass::FIGHTER);
@@ -52,7 +46,7 @@ namespace CppRL
 	}
 
 	// Priests roll through 9th and gain 2 a level after.
-	TEST(HitPointProgressionTest, ClericMatchesTableTwentyThree)
+	TEST(HitPointProgressionTest, AClericRollsThroughNinthThenGainsTwo)
 	{
 		const auto progression =
 			LevelUpSystem::hit_point_progression(CreatureClass::CLERIC);
@@ -62,7 +56,7 @@ namespace CppRL
 	}
 
 	// Rogues roll through 10th and gain 2 a level after.
-	TEST(HitPointProgressionTest, RogueMatchesTableTwentyFive)
+	TEST(HitPointProgressionTest, ARogueRollsThroughTenthThenGainsTwo)
 	{
 		const auto progression =
 			LevelUpSystem::hit_point_progression(CreatureClass::ROGUE);
@@ -72,7 +66,7 @@ namespace CppRL
 	}
 
 	// Wizards roll through 10th and gain 1 a level after.
-	TEST(HitPointProgressionTest, WizardMatchesTableTwenty)
+	TEST(HitPointProgressionTest, AWizardRollsThroughTenthThenGainsOne)
 	{
 		const auto progression =
 			LevelUpSystem::hit_point_progression(CreatureClass::WIZARD);
@@ -111,14 +105,14 @@ namespace CppRL
 
 			EXPECT_GT(progression.lastRolledLevel, 0);
 			EXPECT_LE(progression.lastRolledLevel, 10)
-				<< "no 2e class rolls past 10th";
+				<< "no class rolls past 10th";
 			EXPECT_GT(progression.flatGain, 0)
 				<< "a level must always be worth something";
 		}
 	}
 
-	// The Constitution adjustment rides on each rolled die (page 32), so it
-	// holds through the last level a class rolls.
+	// The Constitution adjustment rides on each rolled die, so it holds through
+	// the last level a class rolls.
 	TEST(
 		ConstitutionAdjustmentLevelTest,
 		EachClassTakesItThroughItsLastRolledDie)
@@ -129,14 +123,14 @@ namespace CppRL
 			int level{ 0 };
 		};
 
-		constexpr std::array<LastRolledDie, 4> FROM_THE_CLASS_TABLES{ {
+		constexpr std::array<LastRolledDie, 4> LAST_ROLLED_DICE{ {
 			{ CreatureClass::FIGHTER, 9 },
 			{ CreatureClass::CLERIC, 9 },
 			{ CreatureClass::ROGUE, 10 },
 			{ CreatureClass::WIZARD, 10 },
 		} };
 
-		for (const LastRolledDie& expected : FROM_THE_CLASS_TABLES)
+		for (const LastRolledDie& expected : LAST_ROLLED_DICE)
 		{
 			EXPECT_TRUE(
 				LevelUpSystem::takes_constitution_adjustment_at(
@@ -266,8 +260,7 @@ namespace CppRL
 		EXPECT_EQ(gain_at_level(20), 3);
 	}
 
-	// Table 3's footnote, read directly: "Parenthetical bonus applies to
-	// warriors only. All other classes receive maximum bonus of +2 per die."
+	// A warrior takes the whole bonus, and every other class +2 a die at most.
 	TEST_F(HitPointGainTest, TheBonusAboveTwoIsTheWarriorsAlone)
 	{
 		EXPECT_EQ(
@@ -288,8 +281,8 @@ namespace CppRL
 	}
 
 	// Through a level: a rolled 4 is worth 6 to a rogue, priest or wizard at
-	// any score from 16 up. A 4 is the highest die any footnote raises to, so
-	// only the bonus moves it.
+	// any score from 16 up. No score counts a low roll as more than 4, so only
+	// the bonus moves it.
 	TEST_F(HitPointGainTest, ANonWarriorsBonusStopsAtTwo)
 	{
 		for (
@@ -308,9 +301,8 @@ namespace CppRL
 		}
 	}
 
-	// A warrior takes the parenthetical bonus, Table 3's warrior column, on a
-	// rolled 4 that no footnote raises.
-	TEST_F(HitPointGainTest, AWarriorGainsTheParentheticalBonus)
+	// A warrior takes its larger bonus, on a rolled 4 that no score raises.
+	TEST_F(HitPointGainTest, AWarriorGainsItsWholeBonus)
 	{
 		struct WarriorBonus
 		{
@@ -318,7 +310,7 @@ namespace CppRL
 			int bonus{ 0 };
 		};
 
-		constexpr std::array<WarriorBonus, 6> TABLE_THREE_WARRIOR{ {
+		constexpr std::array<WarriorBonus, 6> WARRIOR_BONUSES{ {
 			{ 17, 3 },
 			{ 18, 4 },
 			{ 19, 5 },
@@ -327,7 +319,7 @@ namespace CppRL
 			{ 25, 7 },
 		} };
 
-		for (const WarriorBonus& expected : TABLE_THREE_WARRIOR)
+		for (const WarriorBonus& expected : WARRIOR_BONUSES)
 		{
 			EXPECT_EQ(
 				gain_for(CreatureClass::FIGHTER, expected.constitution, 4),
@@ -337,8 +329,8 @@ namespace CppRL
 	}
 
 	// Only a bonus is capped. Constitution 3's -2 takes a wizard's rolled 4 to
-	// 2, and since "no Hit Die ever yields less than 1 hit point" (page 32), a
-	// rolled 2 at Constitution 1's -3 still yields 1.
+	// 2, and a die is worth 1 at the least, so a rolled 2 at Constitution 1's
+	// -3 still yields 1.
 	TEST_F(HitPointGainTest, APenaltyIsNotCappedAndADieYieldsAtLeastOne)
 	{
 		EXPECT_EQ(gain_for(CreatureClass::WIZARD, 3, 4), 2);
@@ -353,8 +345,9 @@ namespace CppRL
 		EXPECT_EQ(gain_for(CreatureClass::MONSTER, 18, 3), 7);
 	}
 
-	// Table 3's footnotes, row by row: nothing below 20, then 2, 3, 3, 4, 4, 4.
-	TEST_F(HitPointGainTest, TableThreeFootnotesSetTheLowestDie)
+	// The least a rolled die counts as, by score: 1 below 20, then 2, 3, 3, 4,
+	// 4, 4.
+	TEST_F(HitPointGainTest, ConstitutionSetsTheLeastADieCountsAs)
 	{
 		for (int score = 1; score <= 19; ++score)
 		{
@@ -371,9 +364,9 @@ namespace CppRL
 		EXPECT_EQ(mock.data_manager.constitution_for(25).hitDieMinimum, 4);
 	}
 
-	// Through a level: a low roll counts as the footnote's number, then takes
-	// the bonus.
-	TEST_F(HitPointGainTest, FromTwentyALowRollCountsAsTheFootnoteSays)
+	// Through a level: a low roll counts as the least its score allows, then
+	// takes the bonus.
+	TEST_F(HitPointGainTest, FromTwentyALowRollCountsAsMore)
 	{
 		struct LowRoll
 		{
@@ -383,7 +376,7 @@ namespace CppRL
 			int gain{ 0 };
 		};
 
-		constexpr std::array<LowRoll, 7> RAISED_BY_TABLE_THREE{ {
+		constexpr std::array<LowRoll, 7> RAISED_ROLLS{ {
 			{ CreatureClass::FIGHTER, 20, 1, 2 + 5 },
 			{ CreatureClass::WIZARD, 20, 1, 2 + 2 },
 			{ CreatureClass::FIGHTER, 21, 2, 3 + 6 },
@@ -393,7 +386,7 @@ namespace CppRL
 			{ CreatureClass::FIGHTER, 25, 1, 4 + 7 },
 		} };
 
-		for (const LowRoll& expected : RAISED_BY_TABLE_THREE)
+		for (const LowRoll& expected : RAISED_ROLLS)
 		{
 			EXPECT_EQ(
 				gain_for(
@@ -415,8 +408,8 @@ namespace CppRL
 		EXPECT_EQ(gain_for(CreatureClass::FIGHTER, 19, 1), 1 + 5);
 	}
 
-	// A monster reads the same footnotes: at Constitution 25 a rolled 1 counts
-	// as 4 and then takes the warrior's 7.
+	// A monster's low roll is raised the same way: at Constitution 25 a rolled
+	// 1 counts as 4 and then takes the warrior's 7.
 	TEST_F(HitPointGainTest, AMonstersDieIsRaisedLikeAWarriors)
 	{
 		EXPECT_EQ(gain_for(CreatureClass::MONSTER, 25, 1), 11);

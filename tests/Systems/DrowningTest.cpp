@@ -1,15 +1,10 @@
 // file: DrowningTest.cpp
 // How long a lungful lasts, and how fast the odds fall after it.
 //
-// The numbers are the Player's Handbook's, PDF pages 239 and 240 of the archive, and
-// every expectation here is worked out from that text rather than from a run:
-//
-//   "a character can hold his breath up to 1/3 his Constitution score in rounds
-//    (rounded up)... All characters are able to hold their breath for one round,
-//    regardless of circumstances."
-//
-//   "The first check has no modifiers, but each subsequent check suffers a -2
-//    cumulative penalty."
+// A breath lasts one round for every three points of Constitution or part of
+// three, and one round at the least. After it comes a check every round, the
+// first unmodified and each later one 2 worse than the one before. Every
+// expectation here is worked out from that rule rather than from a run.
 //
 // Run it:
 //
@@ -52,7 +47,7 @@
 namespace CppRL
 {
 
-	// A third of the score, and the book says rounded up rather than down.
+	// A third of the score, rounded up rather than down.
 	TEST(DrowningTest, BreathIsAThirdOfConstitutionRoundedUp)
 	{
 		EXPECT_EQ(breath_rounds(18), 6);
@@ -63,9 +58,7 @@ namespace CppRL
 		EXPECT_EQ(breath_rounds(12), 4);
 	}
 
-	// "All characters are able to hold their breath for one round, regardless
-	// of circumstances" - so the floor is the rule and not a guard against
-	// division.
+	// One round is the least anyone gets, however low the score.
 	TEST(DrowningTest, EveryoneGetsAtLeastOneRound)
 	{
 		EXPECT_EQ(breath_rounds(3), 1) << "a third of 3 is 1 anyway";
@@ -251,9 +244,9 @@ namespace CppRL
 			<< "a 1 against a Constitution of 18 is a made check";
 	}
 
-	// The helm, which is the whole point. "The possessor is able to see and
-	// breathe underwater" - Dungeon Master Guide, PDF page 970 - so there is no
-	// breath to run out and no check to fail, however long it stays under.
+	// The helm, which is the whole point. Its wearer breathes underwater, so
+	// there is no breath to run out and no check to fail, however long it stays
+	// under.
 	TEST_F(DrowningInWaterTest, TheHelmOfUnderwaterActionMeansNoBreathAtAll)
 	{
 		Creature& diver = swimmer_in_water(3);
@@ -300,10 +293,8 @@ namespace CppRL
 			<< "a water dweller drowned in its own element";
 	}
 
-	// A flying creature over water is not in it. The Monstrous Manual gives a
-	// bat "Movement: 1, Fl 24 (B)" and a wyvern "6, Fl 24 (E)", so what crosses
-	// water on wings is not holding a breath and has nothing to fail a check
-	// against.
+	// A creature that crosses water on wings stays out of it, so it holds no
+	// breath and has nothing to fail a check against.
 	TEST_F(DrowningInWaterTest, AFlyingCreatureOverWaterHoldsNoBreath)
 	{
 		Creature& bat = swimmer_in_water(3);
@@ -332,8 +323,7 @@ namespace CppRL
 	}
 
 	// The data has to say so, or the capability is one nothing in the game ever
-	// carries. The Monstrous Manual gives a bat "Movement: 1, Fl 24 (B)" and a
-	// goblin "Movement: 6".
+	// carries: a bat flies and a goblin walks.
 	TEST_F(DrowningInWaterTest, ABatBuiltFromTheDataFliesAndAGoblinDoesNot)
 	{
 		const auto bat = MonsterCreator::create(Vector2D{ 5, 5 }, "bat", ctx);

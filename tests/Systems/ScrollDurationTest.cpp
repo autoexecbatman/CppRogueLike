@@ -2,9 +2,8 @@
 // How long a scroll that acts on everything the reader sees keeps its effect on each
 // creature, rolled once at the reading and counted in the unit the record names.
 //
-// - Sleep and hold person carry the game's own fixed rounds, 5 and 8, read from the data.
-// - A scroll authored in turns lasts ten rounds a turn: "Ten combat rounds equal a turn"
-//   (PHB, PDF page 184).
+// - Sleep and hold person carry fixed rounds, 5 and 8, read from the data.
+// - A scroll authored in turns lasts ten rounds a turn.
 //
 // Run it:
 //
@@ -43,8 +42,7 @@ namespace CppRL
 
 	namespace
 	{
-		// The book's turn, in its rounds: "Ten combat rounds equal a turn"
-		// (PHB, PDF page 184).
+		// A turn is ten rounds.
 		constexpr int ROUNDS_IN_A_TURN = 10;
 		// The d20 that fails any saving throw, so every creature in view takes
 		// the effect.

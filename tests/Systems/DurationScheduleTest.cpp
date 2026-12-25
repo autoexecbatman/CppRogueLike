@@ -6,10 +6,10 @@
 // owner acts. A duration measured that way is not a duration at all: it is a count of
 // its owner's turns, and Haste would halve the duration of Haste.
 //
-// The claim every case here makes is the same one, stated against the alternative that
-// pace is what changes: a duration printed in rounds lasts those rounds whoever it is
-// on. The quickling and the ordinary creature are driven through the same windows and
-// their timers run out together.
+// The claim every case here makes is the same one, stated against the
+// alternative that pace is what changes: a duration given in rounds lasts those
+// rounds whoever it is on. The quickling and the ordinary creature are driven
+// through the same windows and their timers run out together.
 //
 // Run it:
 //
@@ -43,8 +43,7 @@ namespace CppRL
 
 	namespace
 	{
-		// The blessing every buff case here uses, in rounds, as a priest's
-		// Bless prints it.
+		// The blessing every buff case here uses, in rounds.
 		constexpr int BLESS_ROUNDS = 3;
 
 		// How long the confusion case confuses for, in rounds.
@@ -188,10 +187,9 @@ namespace CppRL
 		EXPECT_FALSE(buffs.has_buff(subject, BuffType::BLESS));
 	}
 
-	// AD&D 2e stacking: a second casting of the same spell takes the better
-	// value and the later ending. A weaker one cast over a blessing with longer
-	// to run must not cut it short - the creature already has the better deal
-	// and keeps it.
+	// A second casting of the same spell takes the better value and the later
+	// ending. A weaker one cast over a blessing with longer to run must not cut
+	// it short - the creature already has the better deal and keeps it.
 	TEST_F(
 		DurationScheduleTest,
 		AWeakerSecondCastingCanOnlyLengthenTheOneRunning)

@@ -1,10 +1,10 @@
-// Checks the Dexterity table the game loads against the Player's Handbook's Table 2.
+// Checks every row of the Dexterity table the game loads.
 //
-// What it is for. Every Dexterity adjustment the game applies - the reaction adjustment
-// to the surprise roll, the missile adjustment to a shot, the defensive adjustment to
-// armour class - is read from src/json/dexterity.json, and that file is the only place
-// the numbers live. Table 2 is on PDF pages 31-32 of the 2e archive; the rows below were
-// generated from its text, not typed.
+// What it is for. Every Dexterity adjustment the game applies - the reaction
+// adjustment to the surprise roll, the missile adjustment to a shot, the
+// defensive adjustment to armour class - is read from src/json/dexterity.json,
+// and that file is the only place the numbers live. The rows below come from
+// outside it, so a wrong number there fails here.
 //
 // Run it:
 //
@@ -32,8 +32,8 @@ namespace CppRL
 
 	namespace
 	{
-		// One row of Table 2: the score and its three adjustments.
-		struct TableTwoRow
+		// One row: the score and its three adjustments.
+		struct DexterityRow
 		{
 			int score{ 0 };
 			int reaction{ 0 };
@@ -41,7 +41,7 @@ namespace CppRL
 			int defensive{ 0 };
 		};
 
-		const std::vector<TableTwoRow> TABLE_TWO{
+		const std::vector<DexterityRow> DEXTERITY_ROWS{
 			{ 1, -6, -6, 5 },
 			{ 2, -4, -4, 5 },
 			{ 3, -3, -3, 4 },
@@ -83,14 +83,14 @@ namespace CppRL
 		GameContext ctx;
 	};
 
-	// Every cell the game loads, for the scores it has, is the book's.
-	TEST_F(DexterityTableTest, EveryRowMatchesTableTwo)
+	// Every number the game loads, for scores 1 to 25.
+	TEST_F(DexterityTableTest, EveryRowHoldsItsNumbers)
 	{
 		const std::vector<DexterityAttributes>& loaded =
 			game.dataManager.get_dexterity_attributes();
-		ASSERT_GE(loaded.size(), TABLE_TWO.size());
+		ASSERT_GE(loaded.size(), DEXTERITY_ROWS.size());
 
-		for (const TableTwoRow& expected : TABLE_TWO)
+		for (const DexterityRow& expected : DEXTERITY_ROWS)
 		{
 			const DexterityAttributes& row = loaded.at(expected.score - 1);
 			EXPECT_EQ(row.Dex, expected.score);
@@ -103,9 +103,8 @@ namespace CppRL
 		}
 	}
 
-	// No ability goes past 25 by the book; the game has no cap, and a Dexterity
-	// enhancement on equipment adds on top of gauntlets. A score beyond the
-	// table reads its last row.
+	// The game caps no ability score, and a Dexterity enhancement on equipment
+	// adds on top of gauntlets. A score beyond the table reads its last row.
 	TEST_F(DexterityTableTest, AScorePastTheTableReadsItsLastRow)
 	{
 		const DexterityAttributes row = game.dataManager.dexterity_for(26);

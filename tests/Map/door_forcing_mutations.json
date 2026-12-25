@@ -10,7 +10,7 @@
     "-Configuration",
     "Debug",
     "-Filter",
-    "--gtest_filter=OpenLocksTest.ADoorThatResistedForcingStillYieldsToAPick:DoorForcingTest.*:DoorLockingTest.*:MapDoorPersistenceTest.*:AbilityTableTest.LockedDoorChancesMatchTableOne:AbilityTableLoadingTest.*"
+    "--gtest_filter=OpenLocksTest.ADoorThatResistedForcingStillYieldsToAPick:DoorForcingTest.*:DoorLockingTest.*:MapDoorPersistenceTest.*:AbilityTableTest.EveryRowHoldsItsLockedDoorChance:AbilityTableLoadingTest.*"
   ],
   "mutations": [
     {
@@ -101,13 +101,13 @@
       "file": "src/json/strength.json",
       "original": "\"OpenDoors\": 14,\n\t\t\"LockedDoors\": 0,",
       "mutated": "\"OpenDoors\": 14,\n\t\t\"LockedDoors\": 3,",
-      "catches": "18/76-90 given a chance Table 1 does not print"
+      "catches": "18/76-90 given a chance its row does not have"
     },
     {
       "file": "src/json/strength.json",
       "original": "\"LockedDoors\": 18,",
       "mutated": "\"LockedDoors\": 17,",
-      "catches": "Strength 25's chance one short of Table 1's 18"
+      "catches": "Strength 25's chance one short of its 18"
     }
   ]
 }

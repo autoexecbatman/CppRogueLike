@@ -1,16 +1,11 @@
 // file: AbilityTableLoadingTest.cpp
 //
-// What a row of a printed ability table has to carry, and what happens when it does
-// not.
+// What every row of an ability table has to carry, and what happens when it
+// does not.
 //
-// The six tables in src/json are this project's transcription of the AD&D 2e printed
-// tables, and the parser is the only schema they have. Every column each table prints
-// is required: a row missing one is a broken transcription, not a row with a zero in
-// it. Until 2026-10-01 the loaders read thirty-two of those columns with j.value()
-// and a default, so a dropped column became a zero and the character sheet it fed
-// said nothing. That is the same failure CLAUDE.md records for items.json, where
-// every field silently defaulted and create_random_of_category returned nullptr
-// forever with no error to find.
+// The six tables in src/json hold the ability scores' numbers, and the parser
+// is the only schema they have. Every column is required: a row missing one is
+// a broken row, and the load refuses it.
 //
 // The rows below are copied out of src/json, so the happy-path expectations are the
 // table's own numbers rather than whatever the parser currently returns.
@@ -127,8 +122,8 @@ namespace CppRL
 		}
 	} // namespace
 
-	// The happy path, one per table: a complete row comes back as the table
-	// prints it.
+	// The happy path, one per table: a complete row comes back with the numbers
+	// written in it.
 	TEST(AbilityTableLoadingTest, ACompleteStrengthRowParses)
 	{
 		const StrengthAttributes row = strength_row_from(strength_seventeen());
@@ -208,9 +203,9 @@ namespace CppRL
 			<< "a Strength row with no hit bonus loaded as a zero instead of being refused";
 	}
 
-	// Most rows print no locked-door chance, so a zero read from a missing key
-	// would look right; only the key's presence says the row was written for
-	// this column.
+	// Most rows hold a locked-door chance of 0, so a zero read from a missing
+	// key would look right; only the key's presence says the row was written
+	// for this column.
 	TEST(
 		AbilityTableLoadingTest,
 		AStrengthRowMissingItsLockedDoorChanceIsRefused)

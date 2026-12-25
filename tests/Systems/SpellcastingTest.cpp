@@ -1,18 +1,18 @@
 // file: SpellcastingTest.cpp
 // What a creature casts from, and the one rule that fills it for the player and a monster.
 //
-// The book these are derived from, PDF pages of the local archive:
-// - PHB 165: "Upon casting, the energy of the spell is spent", and "he can memorize the same
-//   spell more than once, but each memorization counts as one spell".
-// - Table 21 (PHB 66), the wizard's slots: 1st level 1; 18th level 5 5 5 5 5 3 3 2 1.
-// - Table 24 (PHB 72), the priest's: 5th level 3 3 1. Table 5's bonus spells at Wisdom 18 are
-//   two 1st, two 2nd, one 3rd and one 4th, and a 5th-level priest has no 4th-level row.
-// - The fill takes each spell once per level in the registry's order: cure light wounds,
-//   bless, sanctuary, protection from evil, hold person, silence; magic missile, shield,
-//   sleep, invisibility, web, fireball, teleport, knock. Spell levels are spells.json's.
-// - Monstrous Manual: a lich "originally wizards of at least 18th level" (1634); a pit fiend
-//   uses fireball "Once per round" (Baatezu, 1103); the mage has no entry and is a 1st-level
-//   wizard by its record.
+// What the expected values below are worked out from:
+// - A cast spends the memorized copy, and a spell memorized twice counts as
+//   two.
+// - A wizard has 1 slot at 1st level, and 5 5 5 5 5 3 3 2 1 at 18th.
+// - A priest has 3 3 1 at 5th. Wisdom 18 adds two 1st, two 2nd, one 3rd and one
+//   4th, and a 5th-level priest has no 4th-level row.
+// - The fill takes each spell once per level in the registry's order: cure
+//   light wounds, bless, sanctuary, protection from evil, hold person, silence;
+//   magic missile, shield, sleep, invisibility, web, fireball, teleport, knock.
+//   Spell levels are spells.json's.
+// - A lich casts as a wizard of 18th level, a pit fiend can cast fireball every
+//   round, and the mage is a 1st-level wizard.
 //
 // Run it:
 //
@@ -191,7 +191,8 @@ namespace CppRL
 		}
 	}
 
-	// Table 21 and today's fill: one slot, the first 1st-level wizard spell.
+	// A 1st-level wizard has one slot, filled with the first 1st-level wizard
+	// spell.
 	TEST_F(SpellcastingTest, AFirstLevelWizardMemorizesMagicMissile)
 	{
 		EXPECT_EQ(
@@ -304,10 +305,10 @@ namespace CppRL
 		EXPECT_EQ(SpellSystem::caster_level(pitFiend), 13);
 	}
 
-	// Table 5's fizzle is a priest's, and a monster trained as a cleric is one:
+	// Only a priest's spells fizzle, and a monster trained as a cleric is one:
 	// Wisdom 9 is 20 percent, as it is for the player's priest. A
 	// wizard-trained monster risks none.
-	TEST_F(SpellcastingTest, AClericTrainedMonsterFizzlesByTableFive)
+	TEST_F(SpellcastingTest, AClericTrainedMonsterFizzlesLikeAPriest)
 	{
 		Creature shaman{
 			Vector2D{ 2, 2 },
@@ -347,8 +348,8 @@ namespace CppRL
 	}
 
 	// The fill reads the caster level: a creature of level 5 trained as a
-	// 1st-level wizard has Table 21's one slot, where its own level would give
-	// it seven spells.
+	// 1st-level wizard has that level's one slot, where its own level would
+	// give it seven spells.
 	TEST_F(
 		SpellcastingTest,
 		AMonsterMemorizesAtItsTrainingLevelAndNotItsHitDice)

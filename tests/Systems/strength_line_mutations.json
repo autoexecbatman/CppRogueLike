@@ -17,7 +17,7 @@
       "file": "src/CharacterSheetUI.cpp",
       "original": "\t\t\tconst AttackStrength::Adjustment swing = AttackStrength::adjustment(\n\t\t\t\tdataManager,\n\t\t\t\tplayer,\n\t\t\t\tAttackKind::MELEE,\n\t\t\t\tnullptr);",
       "mutated": "\t\t\tconst AttackStrength::Adjustment swing = AttackStrength::Adjustment{ 0, 0 };",
-      "catches": "the sheet no longer reading Table 1 at all, so every score prints as +0 and +0"
+      "catches": "the sheet no longer reading the Strength table at all, so every score prints as +0 and +0"
     },
     {
       "file": "src/CharacterSheetUI.cpp",
@@ -47,7 +47,7 @@
       "file": "src/CharacterSheetUI.cpp",
       "original": "\treturn std::format(\"18/{:02d}\", exceptional % 100);",
       "mutated": "\treturn std::format(\"18/{:02d}\", exceptional);",
-      "catches": "a percentile of 100 printed as 18/100 rather than the 18/00 the book writes"
+      "catches": "a percentile of 100 printed as 18/100 rather than 18/00"
     },
     {
       "file": "src/CharacterSheetUI.cpp",

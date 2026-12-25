@@ -1,8 +1,8 @@
 // file: CharacterSheetTextTest.cpp
-// The character sheet's Constitution line against the book. Table 3 gives
-// Constitution 17 +3 hit points a die for a warrior and +2 for every other class;
-// the Player's Handbook (PDF page 32) adds it to each hit die rolled, and warriors
-// and priests roll through 9th level, rogues and wizards through 10th.
+// The character sheet's Constitution line. Constitution 17 is worth +3 hit
+// points a die to a warrior and +2 to every other class, on each hit die
+// rolled: warriors and priests roll through 9th level, rogues and wizards
+// through 10th.
 //
 // Run it:
 //

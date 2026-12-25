@@ -29,7 +29,7 @@
       "file": "data/content/items.json",
       "original": "        \"baseWeight\": 12,\n        \"weight\": 3,",
       "mutated": "        \"baseWeight\": 12,\n        \"weight\": 12,",
-      "catches": "a longbow at four times the book's three pounds"
+      "catches": "a longbow at four times its three pounds"
     },
     {
       "file": "src/ItemCreator.cpp",
@@ -53,7 +53,7 @@
       "file": "src/InventoryOperations.cpp",
       "original": "constexpr int CLOTHING_POUNDS = 5;",
       "mutated": "constexpr int CLOTHING_POUNDS = 10;",
-      "catches": "a clothing allowance that is not the five pounds the book allows"
+      "catches": "an outfit that does not come to five pounds"
     },
     {
       "file": "src/InventoryOperations.cpp",

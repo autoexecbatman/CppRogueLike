@@ -1,14 +1,12 @@
 // file: PotionDurationTest.cpp
-// How long a potion lasts, by the Dungeon Master's Guide, rolled once when it is drunk.
-// The book prints potion durations in turns, and "Ten combat rounds equal a turn" (PHB,
-// PDF page 184), so every expected figure here is the book's turns times ten, computed
-// here rather than read from the game's constant.
+// How long a potion lasts, rolled once when it is drunk. A potion's duration is
+// in turns and a turn is ten rounds, so every expected figure here is the turns
+// times ten, computed here rather than read from the game's constant.
 //
-// - Invisibility, "3-6 turns" (DMG PDF page 891).
-// - Giant strength states none, so "four complete turns plus d4 additional turns"
-//   (DMG PDF page 887) applies.
-// - Fire resistance, "The potion lasts one turn" (DMG PDF page 889).
-// - Cold resistance is not in the DMG, and keeps the game's five turns.
+// - Invisibility lasts 3 to 6 turns.
+// - Giant strength lasts 4 turns and 1d4 more.
+// - Fire resistance lasts one turn.
+// - Cold resistance lasts five turns.
 //
 // Run it:
 //
@@ -44,8 +42,7 @@ namespace CppRL
 
 	namespace
 	{
-		// The book's turn, in its rounds: "Ten combat rounds equal a turn"
-		// (PHB, PDF page 184).
+		// A turn is ten rounds.
 		constexpr int ROUNDS_IN_A_TURN = 10;
 	} // namespace
 
@@ -99,7 +96,7 @@ namespace CppRL
 		GameContext ctx{ mock.to_game_context() };
 	};
 
-	// The least of "3-6 turns": in force through its last round, over at its
+	// The shortest, three turns: in force through its last round, over at its
 	// end.
 	TEST_F(PotionDurationTest, InvisibilityRolledLowLastsThreeTurns)
 	{
@@ -109,7 +106,7 @@ namespace CppRL
 		EXPECT_FALSE(lasts_to(granted, 3 * ROUNDS_IN_A_TURN));
 	}
 
-	// The most of "3-6 turns".
+	// The longest, six turns.
 	TEST_F(PotionDurationTest, InvisibilityRolledHighLastsSixTurns)
 	{
 		const BuffType granted = drink("invisibility_potion", 4);
@@ -119,7 +116,7 @@ namespace CppRL
 		EXPECT_FALSE(lasts_to(granted, 6 * ROUNDS_IN_A_TURN));
 	}
 
-	// "4+d4" turns with the die at its least: five turns.
+	// The die at its least: five turns.
 	TEST_F(PotionDurationTest, GiantStrengthRolledLowLastsFiveTurns)
 	{
 		const BuffType granted = drink("potion_of_giant_strength", 1);
@@ -128,7 +125,7 @@ namespace CppRL
 		EXPECT_FALSE(lasts_to(granted, 5 * ROUNDS_IN_A_TURN));
 	}
 
-	// "4+d4" turns with the die at its most: eight turns.
+	// The die at its most: eight turns.
 	TEST_F(PotionDurationTest, GiantStrengthRolledHighLastsEightTurns)
 	{
 		const BuffType granted = drink("potion_of_giant_strength", 4);
@@ -138,17 +135,17 @@ namespace CppRL
 		EXPECT_FALSE(lasts_to(granted, 8 * ROUNDS_IN_A_TURN));
 	}
 
-	// "The potion lasts one turn", whatever the dice would have said.
+	// One turn, whatever the dice would have said.
 	TEST_F(PotionDurationTest, FireResistanceLastsOneTurn)
 	{
 		const BuffType granted = drink("potion_of_fire_resistance", 4);
 
 		EXPECT_TRUE(lasts_to(granted, ROUNDS_IN_A_TURN - 1));
 		EXPECT_FALSE(lasts_to(granted, ROUNDS_IN_A_TURN))
-			<< "still resisting fire after the book's one turn";
+			<< "still resisting fire after its one turn";
 	}
 
-	// Not in the book, so the game's own five turns stand.
+	// Five turns, whatever the dice would have said.
 	TEST_F(PotionDurationTest, ColdResistanceKeepsItsFiveTurns)
 	{
 		const BuffType granted = drink("potion_of_cold_resistance", 4);

@@ -1,9 +1,7 @@
 // file: DoorForcingTest.cpp
-// Forcing a locked door, by Table 1 (PHB Chapter 1, Strength, PDF pages 30-31): "Numbers
-// in parentheses are the chances (on 1d20) to open a locked, barred, or magically held
-// door, but only one attempt per door can ever be made. If it fails, no further attempts
-// by that character can succeed." Only rows from 18/91-99 up print one, so the row decides
-// who may try, whatever the class.
+// Forcing a locked door: a d20 at or under the chance on the Strength row opens
+// it, and a door that resists once cannot be forced again. Only rows from 18/91
+// up have a chance, so the row decides who may try, whatever the class.
 //
 // Each test walks the player into a locked door with a key queued on InputSystem, down the
 // path a pressed key takes in play, with the d20 scripted.
@@ -112,8 +110,8 @@ namespace CppRL
 		GameContext ctx{ mock.to_game_context() };
 	};
 
-	// 17 and 18/90 print no parenthesised figure, so neither may try. A plain
-	// 18 fighter is refused too, where the class alone used to be enough.
+	// 17, 18/90 and a plain 18 have no chance, so none of them may try, fighter
+	// or not.
 	TEST_F(DoorForcingTest, ARowWithNoLockedDoorChanceIsRefusedWithoutARoll)
 	{
 		struct Character
@@ -147,7 +145,8 @@ namespace CppRL
 		}
 	}
 
-	// 18/91-99 prints 15(3): a 3 opens the door, and the door stays a door.
+	// 18/91 opens on a 3 or less: a 3 opens the door, and the door stays a
+	// door.
 	TEST_F(DoorForcingTest, EighteenNinetyOneOpensOnAThree)
 	{
 		become(CreatureClass::FIGHTER, 18, 91);
@@ -177,7 +176,7 @@ namespace CppRL
 		EXPECT_EQ(ctx.gameState->get_time(), timeBefore + TIME_UNITS_PER_ROUND);
 	}
 
-	// 18/00 prints 16(6): the issue's own pair, a 6 opens.
+	// 18/00 opens on a 6 or less.
 	TEST_F(DoorForcingTest, EighteenHundredOpensOnASix)
 	{
 		become(CreatureClass::FIGHTER, 18, 100);
@@ -210,7 +209,7 @@ namespace CppRL
 		EXPECT_EQ(ctx.messageSystem->get_current_message(), ALREADY_FAILED);
 		expect_refused_without_a_roll(timeBefore);
 
-		// The book limits forcing, not keys.
+		// Only forcing is used up: a key still opens the door.
 		Player& player = ctx.player_concrete();
 		ASSERT_TRUE(
 			InventoryOperations::add_item(

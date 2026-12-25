@@ -1,14 +1,11 @@
 // file: FireballDamageTest.cpp
-// Pins Fireball's damage against AD&D 2e, Player's Handbook page 176:
+// Pins Fireball's damage: 1d6 a caster level, ten dice at the most, and half
+// for a creature that saves.
 //
-//   "1d6 points of damage per level of the caster (maximum 10d6)... creatures
-//    that successfully save versus spell take half damage."
-//
-// and the Dungeon Master's Guide's fire resistance: a ring's wearer saves at +4
-// and takes -2 on every die, never below 1; the helm of brilliance is a double
-// ring. The save itself is Table 60: these creatures are 1st-level monsters,
-// which save on the warrior row and need 17 against a spell. Every number below
-// is derived from those rules, never from the code.
+// And fire resistance: a ring's wearer saves at +4 and takes 2 off every die,
+// never below 1; the helm of brilliance counts as two rings. These creatures
+// are 1st-level monsters, which save as warriors do and need 17 against a
+// spell. Every number below is derived from those rules, never from the code.
 
 #include <gtest/gtest.h>
 
@@ -181,12 +178,9 @@ namespace CppRL
 		EXPECT_EQ(burst.totalDamage, 10);
 	}
 
-	// The book's fire resistance, Dungeon Master's Guide, Ring of Fire
-	// Resistance: magical fire is "saved against with a +4 bonus to the die
-	// roll, and all damage dice are calculated at -2 per die, but each die is
-	// never less than 1". The helm of brilliance is "a double-strength fire
-	// resistance ring": +8, -4. Three sixes with a ring are three fours; with
-	// the helm, three twos.
+	// Fire resistance: a ring gives +4 on the save and takes 2 off every die,
+	// down to 1, and the helm of brilliance doubles both. Three sixes with a
+	// ring are three fours; with the helm, three twos.
 
 	// A ring's wearer takes -2 on every die of the burst.
 	TEST_F(FireballDamageTest, ARingOfFireResistanceTakesTwoOffEveryDie)
@@ -225,7 +219,7 @@ namespace CppRL
 		EXPECT_EQ(wearer.get_hp(), STARTING_HP - CASTER_LEVEL * 2);
 	}
 
-	// A die is never less than 1: three ones with a ring are still three.
+	// No die drops below 1: three ones with a ring are still three.
 	TEST_F(FireballDamageTest, ADieNeverGoesBelowOne)
 	{
 		Creature& wearer = add_creature(3);
@@ -273,8 +267,8 @@ namespace CppRL
 		EXPECT_EQ(ctx.itemRegistry->get_params("scroll_fireball").damage, 0);
 	}
 
-	// The Dungeon Master's Guide casts a scroll's spell at never below 6th
-	// level, so the scroll's burst rolls six dice: six sixes are 36.
+	// A scroll's spell is cast at 6th level or higher, so the scroll's burst
+	// rolls six dice: six sixes are 36.
 	TEST_F(FireballDamageTest, TheScrollBurstRollsSixDice)
 	{
 		for (int die = 0; die < 6; ++die)
@@ -293,8 +287,7 @@ namespace CppRL
 		EXPECT_EQ(burst.totalDamage, 36);
 	}
 
-	// The book's burst burns every creature within its radius, and the player
-	// is one.
+	// The burst burns every creature within its radius, and the player is one.
 	TEST_F(FireballDamageTest, TheBurstBurnsThePlayerInsideItsRadius)
 	{
 		Creature& goblin = add_creature(4);

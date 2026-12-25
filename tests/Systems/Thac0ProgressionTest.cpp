@@ -1,13 +1,12 @@
 // file: Thac0ProgressionTest.cpp
-// Pins the AD&D 2e attack-roll progression, and the question the level-up screen
-// asks of it: did reaching this level actually move the character down the table.
+// Pins the attack-roll progression, and the question the level-up screen asks
+// of it: did reaching this level actually move the character down the table.
 //
-// Expected values come from the Player's Handbook attack tables, not from the
-// code under test:
-//   Warrior, Table 24: THAC0 improves one point every level
-//   Rogue,   Table 24: one point every two levels
-//   Priest,  Table 24: two points every three levels
-//   Wizard,  Table 24: one point every three levels
+// Expected values come from the rules, not from the code under test:
+//   Warrior: THAC0 improves one point every level
+//   Rogue: one point every two levels
+//   Priest: two points every three levels
+//   Wizard: one point every three levels
 
 #include <gtest/gtest.h>
 

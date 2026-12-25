@@ -53,7 +53,7 @@
       "file": "src/TurnSchedule.h",
       "original": "inline constexpr int ROUNDS_PER_TURN = 10;",
       "mutated": "inline constexpr int ROUNDS_PER_TURN = 9;",
-      "catches": "a turn that is not the book's ten rounds"
+      "catches": "a turn that is not ten rounds"
     },
     {
       "file": "src/Pickable.h",

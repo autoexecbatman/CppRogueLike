@@ -1,14 +1,12 @@
 // file: PotionHealingTest.cpp
-// How much a healing potion heals, by the Dungeon Master's Guide, rolled once when it
-// is drunk:
+// How much a healing potion heals, rolled once when it is drunk:
 //
-// - Healing: "the potion restores 2d4 + 2 hit points of damage" (DMG PDF page 890).
-// - Extra-healing: "This potion restores 3d8 + 3 hit points of damage when wholly
-//   consumed" (DMG PDF page 889). The game drinks a potion whole, so the book's thirds
-//   are not drunk.
+// - Healing: 2d4 + 2 hit points.
+// - Extra healing: 3d8 + 3 hit points, all of them at one drink.
 //
-// The dice are scripted to their faces and each expected figure is the book's expression
-// at those faces, worked here. The drinker has room for every heal, so none is clamped.
+// The dice are scripted to their faces and each expected figure is that sum at
+// those faces, worked here. The drinker has room for every heal, so none is
+// clamped.
 //
 // Run it:
 //
@@ -114,8 +112,7 @@ namespace CppRL
 		EXPECT_EQ(heals("potion_of_extra_healing", { 1, 1, 1 }), 1 + 1 + 1 + 3);
 	}
 
-	// 3d8 + 3 with every die at 8: the book's most, which the game's old 30
-	// exceeded.
+	// 3d8 + 3 with every die at 8.
 	TEST_F(PotionHealingTest, ExtraHealingRolledHighRestoresTwentySeven)
 	{
 		EXPECT_EQ(heals("potion_of_extra_healing", { 8, 8, 8 }), 8 + 8 + 8 + 3);

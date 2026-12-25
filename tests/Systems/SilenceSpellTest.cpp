@@ -1,10 +1,6 @@
 // file: SilenceSpellTest.cpp
-// What casting Silence does to the creature the caster targets. The 2e spell
-// stops all sound so that "spells cannot be cast" in its area, for "two
-// rounds for each level of experience of the priest", and "can be centered
-// upon a creature" (the 2e text extracted from the repo-root PDF, the
-// "Silence, 15' Radius" entry). The game silences the one creature on the
-// chosen tile, so the creature targeted ends silenced and cannot cast.
+// What casting Silence does to the one creature on the tile the caster chooses:
+// it ends silenced, for two rounds a caster level, and cannot cast.
 //
 // The cursor is driven with scripted keys, and moving it draws, so each case
 // runs in a HiddenRenderer child.

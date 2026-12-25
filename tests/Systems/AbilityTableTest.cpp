@@ -1,15 +1,12 @@
-// Checks the Strength and Constitution tables against the Player's Handbook, exceptional
+// Checks every row of the Strength and Constitution tables, exceptional
 // Strength included, and that the game reads them wherever it uses them.
 //
-// What it is for. Table 1 (Strength, PDF pages 30-31 of the 2e archive) gives a warrior
-// with Strength 18 a percentile roll, 18/01 to 18/00, and five bands of it above plain 18;
-// Table 3 (Constitution, pages 33-34) runs to 25. Both tables stopped short: Strength had
-// no 18/xx, Constitution ended at 19 though a dwarf with an amulet of health reaches 20,
-// and a creature past the end of either got nothing - or, attacking past Strength 25,
-// never swung at all. The rows below were generated from the book's text, not typed:
-// Strength's parenthesised door chances are their own table, 0 where the book prints
-// none, and Constitution's hit point column is the warrior's, with regeneration as the
-// turns per point, 0 for none.
+// What it is for. A warrior with Strength 18 rolls a percentile, 18/01 to
+// 18/00, which picks one of five bands above a plain 18. Both tables run from 1
+// to 25, and a score past the end reads the last row. The rows below come from
+// outside src/json, so a wrong number there fails here. The door chances are a
+// table of their own, 0 where a row gives none; the hit point column is the
+// warrior's, and regeneration is the turns per point, 0 for none.
 //
 // Run it:
 //
@@ -46,8 +43,8 @@ namespace CppRL
 
 	namespace
 	{
-		// One plain row of Table 1: the score, hit, damage, weight allowance
-		// and maximum press.
+		// One plain row: the score, hit, damage, weight allowance and maximum
+		// press.
 		struct StrengthRow
 		{
 			int score{ 0 };
@@ -57,8 +54,7 @@ namespace CppRL
 			int maximumPress{ 0 };
 		};
 
-		// One exceptional band of Table 1: its percentile range and the same
-		// four columns.
+		// One exceptional band: its percentile range and the same four columns.
 		struct StrengthBand
 		{
 			int from{ 0 };
@@ -69,8 +65,7 @@ namespace CppRL
 			int maximumPress{ 0 };
 		};
 
-		// Table 1's parenthesised Open Doors figure for one score and
-		// percentile.
+		// The d20 chance to force a locked door at one score and percentile.
 		struct LockedDoorChance
 		{
 			int score{ 0 };
@@ -78,7 +73,7 @@ namespace CppRL
 			int chance{ 0 };
 		};
 
-		// One row of Table 3.
+		// One row of the Constitution table.
 		struct ConstitutionRow
 		{
 			int score{ 0 };
@@ -89,7 +84,7 @@ namespace CppRL
 			int regenerationTurns{ 0 };
 		};
 
-		const std::vector<StrengthRow> TABLE_ONE{
+		const std::vector<StrengthRow> PLAIN_STRENGTH_ROWS{
 			{ 1, -5, -4, 1, 3 },
 			{ 2, -3, -2, 1, 5 },
 			{ 3, -3, -1, 5, 10 },
@@ -125,11 +120,10 @@ namespace CppRL
 			{ 100, 100, 3, 6, 335, 480 },
 		};
 
-		// Every row from 1 to 18/76-90 prints no parenthesised figure. 18/91-99
-		// prints 15(3), 18/00 16(6), and 19 to 25 16(8), 17(10), 17(12),
-		// 18(14), 18(16), 19(17) and 19(18). Each band is read at both ends of
-		// its percentile range.
-		const std::vector<LockedDoorChance> TABLE_ONE_LOCKED_DOORS{
+		// No row up to 18/90 can force a locked door. 18/91 to 18/99 does it on
+		// a 3 or less, 18/00 on a 6, and 19 to 25 on 8, 10, 12, 14, 16, 17 and
+		// 18. Each band is read at both ends of its percentile range.
+		const std::vector<LockedDoorChance> LOCKED_DOOR_CHANCES{
 			{ 1, 0, 0 },
 			{ 2, 0, 0 },
 			{ 3, 0, 0 },
@@ -166,7 +160,7 @@ namespace CppRL
 			{ 25, 0, 18 },
 		};
 
-		const std::vector<ConstitutionRow> TABLE_THREE{
+		const std::vector<ConstitutionRow> CONSTITUTION_ROWS{
 			{ 1, -3, 25, 30, -2, 0 },
 			{ 2, -2, 30, 35, -1, 0 },
 			{ 3, -2, 35, 40, 0, 0 },
@@ -248,10 +242,10 @@ namespace CppRL
 		GameContext ctx;
 	};
 
-	// Every plain row of Table 1, 1 to 25.
-	TEST_F(AbilityTableTest, StrengthRowsMatchTableOne)
+	// Every plain row, 1 to 25.
+	TEST_F(AbilityTableTest, EveryPlainStrengthRowHoldsItsNumbers)
 	{
-		for (const StrengthRow& expected : TABLE_ONE)
+		for (const StrengthRow& expected : PLAIN_STRENGTH_ROWS)
 		{
 			const StrengthAttributes row =
 				game.dataManager.strength_for(expected.score, 0);
@@ -267,7 +261,7 @@ namespace CppRL
 	}
 
 	// Every 18/xx band, read at both ends of its percentile range.
-	TEST_F(AbilityTableTest, ExceptionalBandsMatchTableOne)
+	TEST_F(AbilityTableTest, EveryExceptionalBandHoldsItsNumbers)
 	{
 		for (const StrengthBand& expected : EXCEPTIONAL_BANDS)
 		{
@@ -288,9 +282,9 @@ namespace CppRL
 	}
 
 	// Every row's chance to force a locked door, and none below 18/91.
-	TEST_F(AbilityTableTest, LockedDoorChancesMatchTableOne)
+	TEST_F(AbilityTableTest, EveryRowHoldsItsLockedDoorChance)
 	{
-		for (const LockedDoorChance& expected : TABLE_ONE_LOCKED_DOORS)
+		for (const LockedDoorChance& expected : LOCKED_DOOR_CHANCES)
 		{
 			const StrengthAttributes row = game.dataManager.strength_for(
 				expected.score,
@@ -301,18 +295,18 @@ namespace CppRL
 		}
 	}
 
-	// The book gives exceptional Strength only to an 18: a 17 or a 19 ignores
-	// the percentile.
+	// Exceptional Strength counts only at 18: a 17 or a 19 ignores the
+	// percentile.
 	TEST_F(AbilityTableTest, ExceptionalStrengthCountsOnlyAtEighteen)
 	{
 		EXPECT_EQ(game.dataManager.strength_for(17, 100).dmgAdj, 1);
 		EXPECT_EQ(game.dataManager.strength_for(19, 100).dmgAdj, 7);
 	}
 
-	// Every row of Table 3, 1 to 25.
-	TEST_F(AbilityTableTest, ConstitutionRowsMatchTableThree)
+	// Every row, 1 to 25.
+	TEST_F(AbilityTableTest, EveryConstitutionRowHoldsItsNumbers)
 	{
-		for (const ConstitutionRow& expected : TABLE_THREE)
+		for (const ConstitutionRow& expected : CONSTITUTION_ROWS)
 		{
 			const ConstitutionAttributes row =
 				game.dataManager.constitution_for(expected.score);
@@ -413,8 +407,8 @@ namespace CppRL
 		EXPECT_EQ(fighter.get_exceptional_strength(), 76);
 	}
 
-	// "Halfling fighters do not roll for exceptional Strength", nor does anyone
-	// but a warrior, nor a warrior short of 18.
+	// A halfling fighter, a cleric and a fighter of 17 all go without the roll
+	// for exceptional Strength.
 	TEST_F(AbilityTableTest, OnlyANonHalflingFighterWithEighteenRolls)
 	{
 		Player halfling{ Vector2D{ 0, 0 } };

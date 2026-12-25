@@ -1,15 +1,10 @@
 // file: CureLightWoundsTest.cpp
-// Checks Cure Light Wounds against AD&D 2e, Player's Handbook PDF page 428:
+// What Cure Light Wounds heals: 1d8 hit points.
 //
-//   "When casting this spell and laying his hand upon a creature, the priest
-//    causes 1d8 points of wound or other injury damage to the creature's body
-//    to be healed."
-//
-// So the whole of the spell's number is 1d8. Two things follow that the roll
-// alone does not say: a body cannot hold more than its maximum, so a cast on an
-// almost-whole creature is mostly wasted; and the line the player reads has to
-// report what landed rather than what was rolled, or it claims healing that
-// never happened.
+// Two things follow that the roll alone does not say: a body holds no more than
+// its maximum, so a cast on an almost-whole creature is mostly wasted; and the
+// line the player reads has to report what landed rather than what was rolled,
+// or it claims healing that never happened.
 //
 // The die's size cannot be checked with a scripted roll - in TESTING_MODE
 // RandomDice returns the queued value whatever the range, so a d6 would pass a
@@ -42,8 +37,8 @@ namespace CppRL
 	namespace
 	{
 		constexpr int MAX_HP = 20;
-		// Table 5 gives a caster this wise no chance of failure, so the fizzle
-		// gate short-circuits and consumes none of the rolls queued below.
+		// A caster this wise never fizzles, so the fizzle gate short-circuits
+		// and consumes none of the rolls queued below.
 		constexpr int WISDOM_THAT_NEVER_FIZZLES = 18;
 		// Enough casts that a d8 shows both its ends; the seed makes it the
 		// same run every time.
@@ -114,8 +109,7 @@ namespace CppRL
 			Vector2D{ 2, 5 }) };
 	};
 
-	// "causes 1d8 points of... damage to the creature's body to be healed" -
-	// with room to take all of it, the roll is what the body gets.
+	// With room to take all of it, the roll is what the body gets.
 	TEST_F(CureLightWoundsTest, TheSpellHealsWhatTheDieRolled)
 	{
 		caster->set_hp(10);

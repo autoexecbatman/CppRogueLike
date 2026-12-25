@@ -29,19 +29,19 @@
       "file": "src/SpellSystem.cpp",
       "original": "\t\treturn static_cast<int>(\n\t\t\tget_spell_slots(classState, level, wisdom, dataManager).size());",
       "mutated": "\t\treturn static_cast<int>(progression_slots(classState, level).size());",
-      "catches": "the reach read off the printed table, ignoring the Wisdom the footnotes need"
+      "catches": "the reach read off the table, ignoring the Wisdom its last rows need"
     },
     {
       "file": "src/SpellSystem.cpp",
       "original": "\t\t\t{ 4, 4, 4, 4, 4, 1 },",
       "mutated": "\t\t\t{ 4, 4, 4, 4, 4 },",
-      "catches": "Table 21's twelfth row losing the sixth spell level it opens"
+      "catches": "the wizard's twelfth row losing the sixth spell level it opens"
     },
     {
       "file": "src/SpellSystem.cpp",
       "original": "\t\t\t{ 5, 4, 4, 3, 2, 1 },",
       "mutated": "\t\t\t{ 5, 4, 4, 3, 2 },",
-      "catches": "Table 24's eleventh row losing the sixth spell level it opens"
+      "catches": "the priest's eleventh row losing the sixth spell level it opens"
     },
     {
       "file": "src/SpellSystem.cpp",
@@ -59,7 +59,7 @@
       "file": "src/SpellSystem.cpp",
       "original": "\t\tif (classState != CasterClass::CLERIC)\n\t\t{\n\t\t\treturn slots;\n\t\t}",
       "mutated": "\t\tif (classState == CasterClass::NONE)\n\t\t{\n\t\t\treturn slots;\n\t\t}",
-      "catches": "a wizard taking the bonus spells and the gate the book gives only a priest"
+      "catches": "a wizard taking the bonus spells and the gate that are only a priest's"
     },
     {
       "file": "src/SpellSystem.cpp",
