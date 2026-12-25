@@ -1,13 +1,10 @@
 // file: MonsterWisdomTableTest.cpp
-// Table 10, Monster Wisdom Scores, read as the Dungeon Master Guide prints it (PDF page
-// 4859 of the local archive, counting from 1 as a PDF viewer does). Each expectation
-// below is a row of the printed table, in its column order Animal, Semi-, Low, Average,
-// Very, High, Exceptional, Genius, Supra-genius, Godlike, so a value can be checked
-// against the page rather than against the code.
+// A monster's Wisdom for a 3d6 roll, by its Intelligence rating. Each
+// expectation is a row typed in by hand, in the column order Animal, Semi-,
+// Low, Average, Very, High, Exceptional, Genius, Supra-genius, Godlike.
 //
-// The table has no column for a Non- (0) creature. By the driver's ruling of
-// 2026-10-17 such a creature's Intelligence is 0, as its Monstrous Manual entry prints,
-// and its Wisdom and Charisma are read from the Animal column, the lowest the book prints.
+// A non-intelligent creature has no column. Its Intelligence is 0, and its
+// Wisdom and Charisma are read from the Animal column, the lowest there is.
 //
 // Run it:
 //
@@ -26,24 +23,24 @@ namespace CppRL
 
 	namespace
 	{
-		// The ratings the table prints a column for: every one after NON.
-		void expect_row(int roll, std::array<int, 10> printed)
+		// The ratings with a column of their own: every one after NON.
+		void expect_row(int roll, std::array<int, 10> expected)
 		{
-			for (std::size_t column = 0; column < printed.size(); ++column)
+			for (std::size_t column = 0; column < expected.size(); ++column)
 			{
 				const IntelligenceRating rating =
 					ALL_INTELLIGENCE_RATING.at(column + 1);
 				EXPECT_EQ(
 					monster_wisdom_score(roll, rating),
-					printed.at(column))
+					expected.at(column))
 					<< "roll " << roll << ", "
 					<< encode_intelligence_rating(rating);
 			}
 		}
 	} // namespace
 
-	// Every row the book prints, 3 to 18, with 9 to 12 as one row.
-	TEST(MonsterWisdomTableTest, EveryPrintedRowIsTheBooks)
+	// Every row, 3 to 18, with 9 to 12 as one row.
+	TEST(MonsterWisdomTableTest, EveryRowHoldsItsScores)
 	{
 		expect_row(3, { { 1, 2, 3, 6, 8, 10, 12, 14, 16, 18 } });
 		expect_row(4, { { 1, 2, 3, 6, 8, 10, 12, 14, 16, 18 } });
@@ -63,7 +60,8 @@ namespace CppRL
 		expect_row(18, { { 5, 6, 9, 12, 14, 17, 19, 21, 23, 25 } });
 	}
 
-	// A Non- (0) creature has no column; it reads the Animal column's Wisdom.
+	// A non-intelligent creature has no column; it reads the Animal column's
+	// Wisdom.
 	TEST(MonsterWisdomTableTest, ANonIntelligentCreatureReadsTheAnimalColumn)
 	{
 		EXPECT_EQ(monster_wisdom_score(3, IntelligenceRating::NON), 1);

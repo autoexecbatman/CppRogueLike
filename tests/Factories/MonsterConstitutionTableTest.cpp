@@ -1,8 +1,7 @@
 // file: MonsterConstitutionTableTest.cpp
-// Table 8, Monster Constitution Scores, read as the Dungeon Master Guide prints it (PDF
-// page 4858 of the local archive). Each expectation below is a row of the printed table,
-// in its column order Tiny, Small, Man-sized, Large, Huge, Gargantuan, so a value can be
-// checked against the page rather than against the code.
+// A monster's Constitution for a 3d6 roll, by its size. Each expectation is a
+// row typed in by hand, in the column order Tiny, Small, Man-sized, Large,
+// Huge, Gargantuan.
 //
 // Run it:
 //
@@ -21,7 +20,7 @@ namespace CppRL
 
 	namespace
 	{
-		void expect_row(int roll, std::array<int, 6> printed)
+		void expect_row(int roll, std::array<int, 6> expected)
 		{
 			for (
 				std::size_t column = 0; column < ALL_CREATURE_SIZE.size();
@@ -31,25 +30,24 @@ namespace CppRL
 					monster_constitution_score(
 						roll,
 						ALL_CREATURE_SIZE.at(column)),
-					printed.at(column))
+					expected.at(column))
 					<< "roll " << roll << ", "
 					<< encode_creature_size(ALL_CREATURE_SIZE.at(column));
 			}
 		}
 	} // namespace
 
-	TEST(MonsterConstitutionTableTest, TheLowestRowIsTheBooks)
+	TEST(MonsterConstitutionTableTest, TheLowestRowHoldsItsScores)
 	{
 		expect_row(3, { 3, 5, 7, 9, 11, 13 });
 	}
 
-	TEST(MonsterConstitutionTableTest, TheRowBeforeTheMiddleIsTheBooks)
+	TEST(MonsterConstitutionTableTest, TheRowBeforeTheMiddleHoldsItsScores)
 	{
 		expect_row(8, { 8, 10, 12, 14, 16, 18 });
 	}
 
-	// The book prints 9 to 12 as one row, so every roll in it reads the same
-	// scores.
+	// 9 to 12 are one row, so every roll in it reads the same scores.
 	TEST(MonsterConstitutionTableTest, NineToTwelveAreOneRow)
 	{
 		for (int roll = 9; roll <= 12; ++roll)
@@ -58,17 +56,17 @@ namespace CppRL
 		}
 	}
 
-	TEST(MonsterConstitutionTableTest, TheRowAfterTheMiddleIsTheBooks)
+	TEST(MonsterConstitutionTableTest, TheRowAfterTheMiddleHoldsItsScores)
 	{
 		expect_row(13, { 10, 12, 14, 16, 18, 20 });
 	}
 
-	TEST(MonsterConstitutionTableTest, TheFifteenRowIsTheBooks)
+	TEST(MonsterConstitutionTableTest, TheFifteenRowHoldsItsScores)
 	{
 		expect_row(15, { 12, 14, 16, 18, 20, 22 });
 	}
 
-	TEST(MonsterConstitutionTableTest, TheHighestRowIsTheBooks)
+	TEST(MonsterConstitutionTableTest, TheHighestRowHoldsItsScores)
 	{
 		expect_row(18, { 15, 17, 19, 21, 23, 25 });
 	}

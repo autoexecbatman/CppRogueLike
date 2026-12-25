@@ -384,7 +384,7 @@ namespace CppRL
 		std::filesystem::remove(damaged);
 	}
 
-	// A peaceful attack shifts the attacker's ethics one step toward chaotic.
+	// Attacking a peaceful creature shifts ethics one step toward chaotic.
 	TEST(AlignmentShiftTest, ShiftMovesOneStepTowardChaotic)
 	{
 		EXPECT_EQ(

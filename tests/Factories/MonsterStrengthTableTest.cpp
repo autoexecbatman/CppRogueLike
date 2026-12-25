@@ -1,16 +1,10 @@
 // file: MonsterStrengthTableTest.cpp
-// Table 6, Monster Strength Scores, read as the Dungeon Master Guide prints it (PDF
-// page 4857 of the local archive, counting from 1 as a PDF viewer does). Each
-// expectation below is a row of the printed table, in its column order Tiny, Small,
-// Man-sized, Large, Huge, Gargantuan, so a value can be checked against the page rather
-// than against the code.
+// A monster's Strength for a 3d6 roll, by its size. Each expectation is a row
+// typed in by hand, in the column order Tiny, Small, Man-sized, Large, Huge,
+// Gargantuan.
 //
 // 18/51 is a score of 18 and an exceptional percentile of 51, which is where its band
 // starts; 18/00 is the percentile 100.
-//
-// The book's own worked example, on the page after, says to roll Strength "on Table 5"
-// and Intelligence "on Table 8"; the tables it prints are 6 and 9, and those are the
-// numbers cited here.
 //
 // Run it:
 //
@@ -30,7 +24,7 @@ namespace CppRL
 
 	namespace
 	{
-		void expect_row(int roll, std::array<MonsterStrength, 6> printed)
+		void expect_row(int roll, std::array<MonsterStrength, 6> expected)
 		{
 			for (
 				std::size_t column = 0; column < ALL_CREATURE_SIZE.size();
@@ -38,18 +32,18 @@ namespace CppRL
 			{
 				const auto read =
 					monster_strength_score(roll, ALL_CREATURE_SIZE.at(column));
-				EXPECT_EQ(read.score, printed.at(column).score)
+				EXPECT_EQ(read.score, expected.at(column).score)
 					<< "roll " << roll << ", "
 					<< encode_creature_size(ALL_CREATURE_SIZE.at(column));
-				EXPECT_EQ(read.exceptional, printed.at(column).exceptional)
+				EXPECT_EQ(read.exceptional, expected.at(column).exceptional)
 					<< "roll " << roll << ", "
 					<< encode_creature_size(ALL_CREATURE_SIZE.at(column));
 			}
 		}
 	} // namespace
 
-	// Every row the book prints, 3 to 18, with 9 to 12 as one row.
-	TEST(MonsterStrengthTableTest, EveryPrintedRowIsTheBooks)
+	// Every row, 3 to 18, with 9 to 12 as one row.
+	TEST(MonsterStrengthTableTest, EveryRowHoldsItsScores)
 	{
 		expect_row(
 			3,

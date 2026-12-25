@@ -125,8 +125,7 @@ namespace CppRL
 		EXPECT_EQ(potion.buffType, BuffType::FIRE_RESISTANCE);
 		EXPECT_EQ(to_text(potion.amount), "1")
 			<< "the buff value is the strength in rings";
-		EXPECT_EQ(to_text(potion.duration), "1")
-			<< "the book's one turn, DMG PDF page 889";
+		EXPECT_EQ(to_text(potion.duration), "1") << "it lasts one turn";
 		EXPECT_EQ(potion.durationUnit, DurationUnit::TURNS);
 		EXPECT_EQ(potion.application, BuffApplication::ADD);
 	}

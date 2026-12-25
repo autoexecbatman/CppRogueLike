@@ -27,9 +27,8 @@ namespace CppRL
 		void SetUp() override { ctx = mock.to_game_context(); }
 	};
 
-	// AD&D 2e invariant: a monster's effective level equals its Hit Dice count.
-	// This guards the set_creature_level line in create, for a one-count
-	// record.
+	// A monster's level is its number of Hit Dice. This guards the
+	// set_creature_level line in create, for a one-count record.
 	TEST_F(MonsterCreatorTest, MonsterLevelEqualsHitDice)
 	{
 		const MonsterParams& params = mock.monsterRegistry.get_params("troll");

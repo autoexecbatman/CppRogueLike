@@ -25,8 +25,8 @@ namespace CppRL
 	//   next_creature_size(ogre);
 	//   // -> CreatureSize::HUGE_SIZE, the editor's next value
 
-	// T, S, M, L, H and G on the Size line: Tiny 2' or less, Small 2-4',
-	// Man-sized 4-7', Large 7-12', Huge 12-25', Gargantuan 25' and over.
+	// A creature's height or length in feet: tiny up to 2, small 2 to 4,
+	// man-sized 4 to 7, large 7 to 12, huge 12 to 25, gargantuan 25 and over.
 	enum class CreatureSize
 	{
 		TINY,

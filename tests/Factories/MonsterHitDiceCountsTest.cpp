@@ -1,13 +1,14 @@
 // file: MonsterHitDiceCountsTest.cpp
-// A monster record's "hit_dice": the die, a bonus added once to the total, and the counts
-// the monster may have, each with the experience it is worth. A Monstrous Manual entry
-// such as the killer mimic's "Hit Dice: 9-10" with "XP Value: 9 HD: 2,000" (p1700) is two
-// counts; every other record is one.
+// A monster record's "hit_dice": the die, a bonus added once to the total, and
+// the counts the monster may have, each with the experience it is worth. The
+// mimic has two counts, 9 worth 2,000 and 10 worth 3,000; every other record
+// has one.
 //
-// What it pins: the loader refuses hit dice the book cannot write; a one-count monster
-// spends no die choosing its count, so its dice are what they were; a monster with several
-// rolls the count, and its level, hit points and experience all follow that roll; and an
-// encounter budget pays the highest count's experience.
+// What it pins: the loader refuses hit dice with no count, a count of zero,
+// counts out of order or with a gap, a die of no sides and negative experience;
+// a one-count monster spends no die choosing its count; a monster with several
+// rolls the count, and its level, hit points and experience all follow that
+// roll; and an encounter budget pays the highest count's experience.
 //
 // Run it:
 //
@@ -66,14 +67,14 @@ namespace CppRL
 		}
 
 		// Dexterity's 3d6, a Constitution of 17 (18 for a man-sized creature,
-		// +4 a die), then Intelligence, Wisdom and Charisma's 3d6: every die a
-		// man-sized monster with a printed Strength rolls before its hit dice.
+		// +4 a die), then Intelligence, Wisdom and Charisma's 3d6: all that a
+		// man-sized monster with its own Strength rolls before its hit dice.
 		void force_ability_scores()
 		{
 			force_rolls({ 3, 3, 3, 6, 6, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3 });
 		}
 
-		// A man-sized goblin record with a printed Strength and the caller's
+		// A man-sized goblin record with a Strength of its own and the caller's
 		// hit dice.
 		MonsterParams params_with(MonsterHitDice hitDice)
 		{
@@ -146,8 +147,8 @@ namespace CppRL
 			std::runtime_error);
 	}
 
-	// The count is the creature's level, and the book's below-one dice are
-	// count 1 with a negative bonus.
+	// The count is the creature's level, so it is never 0. A monster weaker
+	// than one die has a smaller die or a negative bonus.
 	TEST_F(MonsterHitDiceCountsTest, ACountOfZeroIsRefused)
 	{
 		EXPECT_THROW(
@@ -195,8 +196,7 @@ namespace CppRL
 			with_orc_hit_dice(hit_dice(8, 0, { { 9, 2000 }, { 10, 3000 } }))));
 	}
 
-	// The file's numbers survive the load: the dragon's 15d8 at 12,000 (Red
-	// Dragon p1240 and its age table, p1242).
+	// The file's numbers survive the load: the dragon's 15d8 at 12,000.
 	TEST_F(MonsterHitDiceCountsTest, ARecordsHitDiceAreRead)
 	{
 		const MonsterHitDice& dragon = monsters.get_params("dragon").hitDice;

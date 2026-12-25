@@ -260,14 +260,7 @@ namespace CppRL
 		}
 	}
 
-	// Exactly these nine items set a score rather than add to it. The list is
-	// the data as it stood when this key was introduced, so converting it
-	// cannot change which items set. The book agrees for the girdles, the
-	// gauntlets and the potion: gauntlets of ogre power imbue "18/00 Strength"
-	// (DMG, PDF page 964), a girdle of giant strength's Strength "is not
-	// cumulative" (PDF page 966), and the potion grants a giant's strength (PDF
-	// page 890). The amulet of ogre power has no DMG entry; it is the game's
-	// own item.
+	// Exactly these nine items set a score; every other record says it adds.
 	TEST_F(ItemRoundTripTest, ExactlyTheGiantAndOgreStrengthItemsSetTheirScore)
 	{
 		const std::set<std::string> setting{

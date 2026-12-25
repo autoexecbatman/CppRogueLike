@@ -186,8 +186,8 @@ namespace CppRL
 		std::filesystem::remove(bodiless);
 	}
 
-	// The claw-and-fist creatures of the Monstrous Manual have hands and wear
-	// nothing; the animals have neither.
+	// The creatures that fight with claws and fists have hands and wear
+	// nothing; the animals have no hands either.
 	TEST_F(MonsterEquipmentTest, ClawedCreaturesHaveHandsAndBeastsDoNot)
 	{
 		for (
@@ -259,8 +259,8 @@ namespace CppRL
 		std::filesystem::remove(roundTrip);
 	}
 
-	// Body composition follows the Monstrous Manual rather than a single
-	// humanoid default. A medusa's snakes leave no room for a helmet.
+	// Each record names its monster's body, so none is humanoid by default. A
+	// medusa's snakes leave no room for a helmet.
 	TEST_F(MonsterEquipmentTest, MedusaHasNoHeadSlot)
 	{
 		const std::vector<EquipmentSlot>& plan =
@@ -270,8 +270,8 @@ namespace CppRL
 		EXPECT_NE(std::ranges::find(plan, EquipmentSlot::BODY), plan.end());
 	}
 
-	// The stone golem entry says it is weaponless and wears nothing. It is
-	// still man-shaped, so it has hands and no wardrobe.
+	// A stone golem fights without a weapon and wears nothing. It is still
+	// man-shaped, so it has hands and no wardrobe.
 	TEST_F(MonsterEquipmentTest, StoneGolemHasHandsAndWearsNothing)
 	{
 		const std::vector<EquipmentSlot>& plan =

@@ -13,10 +13,11 @@ namespace CppRL
 	//
 	// A monster's hit dice: the die and a bonus added once to the total, and
 	// the counts it may have, each with the experience it is worth. Most
-	// monsters have one count. The killer mimic's "9-10" is two, worth 2,000
-	// and 3,000. Less than one die is count 1 with a negative bonus, so the
-	// hairy spider's 1-1 is { 8, -1, { { 1, 65 } } } and the huge spider's 2+2
-	// is { 8, 2, { { 2, 270 } } }: 1d8-1 and 2d8+2.
+	// monsters have one count; the mimic has two, 9 worth 2,000 and 10 worth
+	// 3,000. A monster weaker than one die has a count of 1, with a smaller
+	// die or a negative bonus. The hairy spider's 1d8-1 is
+	// { 8, -1, { { 1, 65 } } } and the huge spider's 2d8+2 is
+	// { 8, 2, { { 2, 270 } } }.
 	//
 	// Usage:
 	//

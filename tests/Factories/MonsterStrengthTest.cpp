@@ -1,17 +1,13 @@
 // file: MonsterStrengthTest.cpp
-// Where a monster's Strength comes from. Six Monstrous Manual entries print one, and
-// those six carry it in monsters.json; every other monster rolls 3d6 on the DMG's
-// Table 6 by its size when it is built (Ability Scores for Monsters, PDF page 4860).
+// Where a monster's Strength comes from. Six monsters carry one of their own in
+// monsters.json; every other monster rolls 3d6 when it is built and reads its
+// Strength by its size.
 //
-// The six are the book's, one line each with the PDF page of the local archive and the
-// words the figure is read from. Two print a bonus and no score, and take the score
-// whose strength.json row gives that damage, by the driver's ruling of 2026-10-18: the
-// bugbear's "+2 to damage" is 18, and the ogre's "by weapon +6" is 18/00, the Strength
-// the DMG's gauntlets of ogre power grant.
+// The six are typed in below, each with its dice before Strength is added: 18
+// adds 2, 18/76 adds 4, 18/00 adds 6, 19 adds 7 and 22 adds 10.
 //
-// A Strength's damage adjustment lands on every natural attack (PDF page 4860), so the
-// six deal the book's base dice with the adjustment left out of them; a record that
-// kept the bonus in its dice would count it twice.
+// Strength's damage lands on every natural attack, so the six keep it out of
+// their dice; a record that kept the bonus there would count it twice.
 //
 // Run it:
 //
@@ -47,46 +43,34 @@ namespace CppRL
 
 	namespace
 	{
-		struct BookStrength
+		struct ExpectedStrength
 		{
 			std::string_view key{};
 			MonsterStrength strength{};
 			std::string_view baseDamage{};
 		};
 
-		// Monstrous Manual, by PDF page in the local archive.
-		constexpr BookStrength BOOK_STRENGTHS[] = {
-			// Baatezu p1103: "its incredible 18/00 Strength (+6 damage
-			// adjustment)". Its six attacks print as "1-4x2/1-6x2/2-12/2-8" on
-			// p1102; the one this game makes is the bite, 2-12.
+		constexpr ExpectedStrength EXPECTED_STRENGTHS[] = {
+			// The bite, the largest of its six attacks.
 			{ "pit_fiend", { 18, 100 }, "2d6" },
-			// Vampire p1946: "a Strength score of 18/76, receiving a bonus of
-			// +2 to hit and +4 to damage"; p1945 prints "Damage/Attack: 5-10",
-			// which is 1d6 and that +4.
+			// 5 to 10 in all, 4 of it from Strength.
 			{ "vampire", { 18, 76 }, "1d6" },
-			// Giant, Hill p1432: "oversized clubs which do 2-12 +7 points of
-			// damage (double the damage of a man-sized club plus their strength
-			// bonus)". +7 is row 19.
+			// 9 to 19 in all, 7 of it from Strength.
 			{ "hill_giant", { 19, 0 }, "2d6" },
-			// Golem, Greater p1492: "Stone golems have a strength of 22";
-			// "Damage/Attack: 3-24 (3d8)" on the same page.
 			{ "golem_stone", { 22, 0 }, "3d8" },
-			// Bugbear p1148: "Damage/Attack: 2-8 (2d4) or by weapon" and
-			// "Special Attacks: Surprise, +2 to damage". +2 is row 18. It
-			// carries a morning star, also 2d4.
+			// It carries a morning star, also 2d4.
 			{ "bugbear", { 18, 0 }, "2d4" },
-			// Ogre p1751: "Damage/Attack: 1-10 (or by weapon +6)". +6 is 18/00.
 			// It carries a club, 1d6.
 			{ "ogre", { 18, 100 }, "1d6" },
 		};
 
-		bool prints_a_strength(std::string_view key)
+		bool has_its_own_strength(std::string_view key)
 		{
-			const auto isThisMonster = [key](const BookStrength& book)
+			const auto isThisMonster = [key](const ExpectedStrength& expected)
 			{
-				return book.key == key;
+				return expected.key == key;
 			};
-			return std::ranges::any_of(BOOK_STRENGTHS, isThisMonster);
+			return std::ranges::any_of(EXPECTED_STRENGTHS, isThisMonster);
 		}
 
 	} // namespace
@@ -152,46 +136,47 @@ namespace CppRL
 		std::filesystem::path edited{ temp_test_path("monsters.json") };
 	};
 
-	TEST_F(MonsterStrengthTest, EachMonsterWhoseEntryPrintsAStrengthCarriesIt)
+	TEST_F(MonsterStrengthTest, EachOfTheSixCarriesItsOwnStrength)
 	{
-		for (const BookStrength& book : BOOK_STRENGTHS)
+		for (const ExpectedStrength& expected : EXPECTED_STRENGTHS)
 		{
 			const std::optional<MonsterStrength>& held =
-				monsters.get_params(std::string{ book.key }).strength;
+				monsters.get_params(std::string{ expected.key }).strength;
 			ASSERT_TRUE(held.has_value())
-				<< book.key << " carries no Strength, so it would roll Table 6";
-			EXPECT_EQ(held->score, book.strength.score) << book.key;
-			EXPECT_EQ(held->exceptional, book.strength.exceptional) << book.key;
+				<< expected.key << " carries no Strength, so it would roll one";
+			EXPECT_EQ(held->score, expected.strength.score) << expected.key;
+			EXPECT_EQ(held->exceptional, expected.strength.exceptional)
+				<< expected.key;
 		}
 	}
 
-	TEST_F(MonsterStrengthTest, EveryOtherMonsterRollsTable6)
+	TEST_F(MonsterStrengthTest, EveryOtherMonsterRollsItsStrength)
 	{
 		for (const std::string& key : monsters.get_all_keys())
 		{
-			if (!prints_a_strength(key))
+			if (!has_its_own_strength(key))
 			{
 				EXPECT_FALSE(monsters.get_params(key).strength.has_value())
-					<< key << " carries a Strength its entry does not print";
+					<< key << " carries a Strength, where it should roll one";
 			}
 		}
 	}
 
-	TEST_F(MonsterStrengthTest, EachOfTheSixDealsTheBooksBaseDice)
+	TEST_F(MonsterStrengthTest, EachOfTheSixDealsItsDiceWithoutItsStrength)
 	{
-		for (const BookStrength& book : BOOK_STRENGTHS)
+		for (const ExpectedStrength& expected : EXPECTED_STRENGTHS)
 		{
 			EXPECT_EQ(
-				monsters.get_params(std::string{ book.key }).damage.displayRoll,
-				book.baseDamage)
-				<< book.key
-				<< " deals other dice than its entry prints, or keeps its Strength bonus in them";
+				monsters.get_params(std::string{ expected.key })
+					.damage.displayRoll,
+				expected.baseDamage)
+				<< expected.key
+				<< " deals other dice, or keeps its Strength bonus in them";
 		}
 	}
 
-	// A large monster rolling 13 reads 18/51 from Table 6, and both halves
-	// land.
-	TEST_F(MonsterStrengthTest, AMonsterWithNoStrengthOfItsOwnRollsTable6BySize)
+	// A large monster rolling 13 has Strength 18/51, and both halves land.
+	TEST_F(MonsterStrengthTest, AMonsterWithNoStrengthOfItsOwnRollsItBySize)
 	{
 		const MonsterParams params =
 			params_with(CreatureSize::LARGE, std::nullopt);
@@ -203,9 +188,9 @@ namespace CppRL
 		EXPECT_EQ(monster->get_exceptional_strength(), 51);
 	}
 
-	// The printed Strength is the monster's, and it rolls nothing for it: the
+	// A Strength of its own is the monster's, and it rolls nothing for it: the
 	// first three dice are its Dexterity's and the next three its
-	// Constitution's, 17 for a man-sized creature reading 18 on Table 8.
+	// Constitution's, where a 17 is worth 18 to a man-sized creature.
 	TEST_F(
 		MonsterStrengthTest,
 		AMonsterWithAStrengthOfItsOwnKeepsItAndRollsNoDieForIt)
@@ -223,7 +208,7 @@ namespace CppRL
 	}
 
 	// The key is required: a record without it is unfinished rather than a
-	// Table 6 monster.
+	// monster that rolls its Strength.
 	TEST_F(MonsterStrengthTest, ARecordWithoutAStrengthKeyIsRefused)
 	{
 		std::ifstream source(Paths::resolve(Paths::MONSTERS));

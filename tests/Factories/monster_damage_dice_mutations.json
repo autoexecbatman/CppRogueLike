@@ -10,7 +10,7 @@
     "-Configuration",
     "Debug",
     "-Filter",
-    "--gtest_filter=MonsterDamageBookTest.*"
+    "--gtest_filter=MonsterDamageDiceTest.*"
   ],
   "mutations": [
     {
@@ -23,7 +23,7 @@
       "file": "data/content/monsters.json",
       "original": "    \"color\": \"green_black\",\n    \"corpse\": \"dead troll\",\n    \"damage\": {\n      \"display\": \"1d8+4\",\n",
       "mutated": "    \"color\": \"green_black\",\n    \"corpse\": \"dead troll\",\n    \"damage\": {\n      \"display\": \"1d10\",\n",
-      "catches": "the troll back to 1d10, not its entry's bite"
+      "catches": "the troll back to 1d10, in place of its bite"
     },
     {
       "file": "data/content/monsters.json",

@@ -17,7 +17,7 @@
       "file": "src/MonsterCreator.cpp",
       "original": "\t\troll_monster_ability_scores(\n\t\t\t*creature,\n\t\t\tparams.size,\n\t\t\tparams.intelligence,\n\t\t\tparams.strength,\n\t\t\t*ctx.dice);",
       "mutated": "\t\troll_monster_ability_scores(\n\t\t\t*creature,\n\t\t\tparams.size,\n\t\t\tparams.intelligence,std::nullopt,\n\t\t\t*ctx.dice);",
-      "catches": "a record's printed Strength ignored on the data path"
+      "catches": "the Strength a record holds ignored on the data path"
     },
     {
       "file": "src/MonsterCreator.cpp",
@@ -35,7 +35,7 @@
       "file": "src/MonsterAbilityTables.cpp",
       "original": "\t\tcreature.set_dexterity(monster_dexterity_score(\n\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),\n\t\t\tsize));\n\t\tcreature.set_constitution(monster_constitution_score(\n\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),\n\t\t\tsize));\n",
       "mutated": "\t\tcreature.set_constitution(monster_constitution_score(roll_dice(&dice, MONSTER_ABILITY_DICE), size));\n\t\tcreature.set_dexterity(monster_dexterity_score(\n\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),\n\t\t\tsize));\n",
-      "catches": "Constitution rolled before Dexterity, out of the book's order"
+      "catches": "Constitution rolled before Dexterity, out of order"
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
@@ -53,7 +53,7 @@
       "file": "src/MonsterAbilityTables.cpp",
       "original": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?\n\t\t\t*printedStrength",
       "mutated": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?(static_cast<void>(roll_dice(&dice, MONSTER_ABILITY_DICE)), *printedStrength)",
-      "catches": "a printed Strength that still spends a die, shifting every later score"
+      "catches": "a Strength of its own that still spends a die, shifting every later score"
     },
     {
       "file": "data/content/monsters.json",

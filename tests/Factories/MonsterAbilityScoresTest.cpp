@@ -1,14 +1,12 @@
 // file: MonsterAbilityScoresTest.cpp
-// A monster built from monsters.json reads all six ability scores from the DMG's tables
-// (Ability Scores for Monsters, PDF pages 4857-4860): Strength, Dexterity and Constitution
-// by its size from Tables 6 to 8, and Intelligence, Wisdom and Charisma by its Intelligence
-// rating from Tables 9 to 11. No Monstrous Manual entry for a monster in the game prints a
-// Dexterity, Intelligence, Wisdom or Charisma score, so nothing in the data overrides them,
-// and no record carries ability dice.
+// A monster built from monsters.json reads its ability scores from tables:
+// Strength, Dexterity and Constitution by its size, and Intelligence, Wisdom
+// and Charisma by its Intelligence rating. No record carries dice for them.
 //
-// The dice are read in the book's order - Strength, Dexterity, Constitution, Intelligence,
-// Wisdom, Charisma - with no Strength die when the record prints one. Expected values are
-// the tables' printed cells, columns named beside each.
+// The dice are read in order - Strength, Dexterity, Constitution, Intelligence,
+// Wisdom, Charisma - with no Strength die when the record holds a Strength of
+// its own. Every expected score is typed in, with the roll and the column it is
+// read from beside it.
 //
 // Run it:
 //
@@ -79,8 +77,8 @@ namespace CppRL
 		LevelManager levelManager{};
 	};
 
-	// A printed Strength rolls no die, so the first three are Dexterity's. Tiny
-	// reads Tables 7 and 8's first column; Low is Tables 9 to 11's third.
+	// A Strength of the monster's own rolls no die, so the first three are
+	// Dexterity's.
 	TEST_F(
 		MonsterAbilityScoresTest,
 		ATinyLowMonsterReadsEachTableAndRollsNoStrengthDie)
@@ -93,25 +91,22 @@ namespace CppRL
 
 		const auto monster = build_from_new_record(params, ctx);
 
-		EXPECT_EQ(monster->get_strength(), 10) << "the printed Strength";
-		EXPECT_EQ(monster->get_dexterity(), 13)
-			<< "Table 7, a 3 in the tiny column";
+		EXPECT_EQ(monster->get_strength(), 10)
+			<< "the Strength its record holds";
+		EXPECT_EQ(monster->get_dexterity(), 13) << "a 3 in the tiny column";
 		EXPECT_EQ(monster->get_constitution(), 15)
-			<< "Table 8, an 18 in the tiny column";
-		EXPECT_EQ(monster->get_intelligence(), 3)
-			<< "Table 9, a 3 in the Low column";
-		EXPECT_EQ(monster->get_wisdom(), 9)
-			<< "Table 10, an 18 in the Low column";
-		EXPECT_EQ(monster->get_charisma(), 9)
-			<< "Table 11, an 18 in the Low column";
+			<< "an 18 in the tiny column";
+		EXPECT_EQ(monster->get_intelligence(), 3) << "a 3 in the Low column";
+		EXPECT_EQ(monster->get_wisdom(), 9) << "an 18 in the Low column";
+		EXPECT_EQ(monster->get_charisma(), 9) << "an 18 in the Low column";
 	}
 
-	// With no printed Strength the first three dice are Table 6's. A
+	// A monster with no Strength of its own rolls for one first. A
 	// non-intelligent creature has Intelligence 0 and reads Wisdom and Charisma
 	// from the Animal column.
 	TEST_F(
 		MonsterAbilityScoresTest,
-		ALargeNonIntelligentMonsterReadsEachTableInTheBooksOrder)
+		ALargeNonIntelligentMonsterReadsEachTableInOrder)
 	{
 		const MonsterParams params = params_with(
 			CreatureSize::LARGE,
@@ -121,18 +116,13 @@ namespace CppRL
 
 		const auto monster = build_from_new_record(params, ctx);
 
-		EXPECT_EQ(monster->get_strength(), 13)
-			<< "Table 6, a 3 in the large column";
-		EXPECT_EQ(monster->get_dexterity(), 19)
-			<< "Table 7, an 18 in the large column";
-		EXPECT_EQ(monster->get_constitution(), 9)
-			<< "Table 8, a 3 in the large column";
+		EXPECT_EQ(monster->get_strength(), 13) << "a 3 in the large column";
+		EXPECT_EQ(monster->get_dexterity(), 19) << "an 18 in the large column";
+		EXPECT_EQ(monster->get_constitution(), 9) << "a 3 in the large column";
 		EXPECT_EQ(monster->get_intelligence(), 0)
-			<< "Non- (0), whatever it rolls";
-		EXPECT_EQ(monster->get_wisdom(), 5)
-			<< "Table 10, an 18 in the Animal column";
-		EXPECT_EQ(monster->get_charisma(), 3)
-			<< "Table 11, an 18 in the Animal column";
+			<< "non-intelligent, whatever it rolls";
+		EXPECT_EQ(monster->get_wisdom(), 5) << "an 18 in the Animal column";
+		EXPECT_EQ(monster->get_charisma(), 3) << "an 18 in the Animal column";
 	}
 
 	// Issue 0199's own success line: the scores come from the tables, so no

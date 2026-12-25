@@ -1,9 +1,7 @@
 // file: MonsterDexterityTableTest.cpp
-// Table 7, Monster Dexterity Scores, read as the Dungeon Master Guide prints it (PDF
-// page 4857 of the local archive, counting from 1 as a PDF viewer does). Each
-// expectation below is a row of the printed table, in its column order Tiny, Small,
-// Man-sized, Large, Huge, Gargantuan, so a value can be checked against the page rather
-// than against the code.
+// A monster's Dexterity for a 3d6 roll, by its size. Each expectation is a row
+// typed in by hand, in the column order Tiny, Small, Man-sized, Large, Huge,
+// Gargantuan.
 //
 // Run it:
 //
@@ -22,7 +20,7 @@ namespace CppRL
 
 	namespace
 	{
-		void expect_row(int roll, std::array<int, 6> printed)
+		void expect_row(int roll, std::array<int, 6> expected)
 		{
 			for (
 				std::size_t column = 0; column < ALL_CREATURE_SIZE.size();
@@ -30,15 +28,15 @@ namespace CppRL
 			{
 				const auto read =
 					monster_dexterity_score(roll, ALL_CREATURE_SIZE.at(column));
-				EXPECT_EQ(read, printed.at(column))
+				EXPECT_EQ(read, expected.at(column))
 					<< "roll " << roll << ", "
 					<< encode_creature_size(ALL_CREATURE_SIZE.at(column));
 			}
 		}
 	} // namespace
 
-	// Every row the book prints, 3 to 18, with 9 to 12 as one row.
-	TEST(MonsterDexterityTableTest, EveryPrintedRowIsTheBooks)
+	// Every row, 3 to 18, with 9 to 12 as one row.
+	TEST(MonsterDexterityTableTest, EveryRowHoldsItsScores)
 	{
 		expect_row(3, { { 13, 11, 9, 7, 5, 3 } });
 		expect_row(4, { { 14, 12, 10, 8, 6, 4 } });

@@ -79,8 +79,7 @@ namespace CppRL
 	inline constexpr int ROUNDS_FROM_WOUND_TO_WAKING = 2;
 
 	// Poison working in a creature: what it will cost, and how many rounds
-	// until it does. Every poison has an onset, so the bite that injected it is
-	// long over when it takes hold.
+	// until it does. The bite that injected it is over by then.
 	struct PendingPoison
 	{
 		int roundsUntilOnset{ 0 };

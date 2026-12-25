@@ -17,37 +17,37 @@
       "file": "src/MonsterAbilityTables.cpp",
       "original": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?\n\t\t\t*printedStrength",
       "mutated": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?MonsterStrength{ printedStrength->score, 0 }",
-      "catches": "a printed 18/00 built as a plain 18"
+      "catches": "a record's own 18/00 built as a plain 18"
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
       "original": "\tcreature.set_exceptional_strength(strength.exceptional);\n",
       "mutated": "",
-      "catches": "a Table 6 roll of 18/51 built as a plain 18"
+      "catches": "a rolled 18/51 built as a plain 18"
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
       "original": "\t\t\t*printedStrength :\n\t\t\tmonster_strength_score(\n\t\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),\n\t\t\t\tsize);\n",
       "mutated": "\t\t\t*printedStrength :\n\t\t\tmonster_strength_score(\n\t\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),CreatureSize::MEDIUM);\n",
-      "catches": "Table 6 read from the man-sized column whatever the monster's size"
+      "catches": "a rolled Strength read from the man-sized column whatever the monster's size"
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
       "original": "\tconst MonsterStrength strength = printedStrength.has_value()",
       "mutated": "\tconst MonsterStrength strength = printedStrength.has_value() && false",
-      "catches": "a printed Strength ignored and Table 6 rolled instead, spending a die"
+      "catches": "a Strength of its own ignored and one rolled instead, spending a die"
     },
     {
       "file": "src/MonsterRegistry.cpp",
       "original": "\tif (!is_valid_monster_strength(strength))\n",
       "mutated": "\tif (false)\n",
-      "catches": "a Strength the book cannot write loaded rather than refused"
+      "catches": "an impossible Strength loaded rather than refused"
     },
     {
       "file": "src/MonsterRegistry.cpp",
       "original": "\t\t\treturn strength;\n\t\t}\n",
       "mutated": "\t\t\treturn std::nullopt;\n\t\t}\n",
-      "catches": "every printed Strength read as none"
+      "catches": "every Strength a record holds read as none"
     },
     {
       "file": "src/MonsterRegistry.cpp",
@@ -59,7 +59,7 @@
       "file": "src/MonsterRegistry.cpp",
       "original": "\t\t\tif (!strength.has_value())\n\t\t\t{\n\t\t\t\treturn nullptr;\n",
       "mutated": "\t\t\tif (!strength.has_value())\n\t\t\t{\n\t\t\t\treturn nlohmann::json{ { \"score\", 10 }, { \"exceptional\", 0 } };\n",
-      "catches": "a save that writes a Strength for a monster that rolls Table 6"
+      "catches": "a save that writes a Strength for a monster that rolls its own"
     },
     {
       "file": "src/MonsterStrength.h",
@@ -113,13 +113,13 @@
       "file": "data/content/monsters.json",
       "original": "      \"display\": \"3d8\",\n      \"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 7,\n",
       "mutated": "      \"display\": \"3d24\",\n      \"type\": \"physical\"\n    },\n    \"poison\": null,\n    \"depth_max\": 0,\n    \"depth_min\": 7,\n",
-      "catches": "the stone golem back on the 3d24 its entry never printed"
+      "catches": "the stone golem back on 3d24 in place of 3d8"
     },
     {
       "file": "data/content/monsters.json",
       "original": "    \"morale\": 12,\n    \"size\": \"large\",\n    \"strength\": null,\n    \"thaco\": 13,\n",
       "mutated": "    \"morale\": 12,\n    \"size\": \"large\",\n    \"strength\": {\n      \"exceptional\": 0,\n      \"score\": 18\n    },\n    \"thaco\": 13,\n",
-      "catches": "the troll's surprising strength given a figure its entry does not print"
+      "catches": "the troll given a Strength, where it rolls one"
     }
   ]
 }

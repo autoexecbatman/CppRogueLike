@@ -19,8 +19,9 @@
 //   dataManager.strength_for(18, 76).dmgAdj;         // -> 4, the 18/76-90 band
 //   dataManager.constitution_for(17).HPAdj;          // -> 3
 //
-// A score outside a table's range is clamped to its nearest row rather than
-// refused, because ability scores reach past the tables through magic.
+// A score past a table's last row reads that row rather than being refused,
+// because magic lifts ability scores past the tables. A score below 1 reads as
+// no adjustment.
 //
 // Every column of a table is required. The row parsers below throw on a missing
 // one rather than substituting a zero, because the parser is the only schema

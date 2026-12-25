@@ -1,9 +1,9 @@
 // file: SpellFailureTest.cpp
 // A priest's spells fizzle when its Wisdom is low.
 //
-// Every cast rolls a d100 against the chance on the caster's Wisdom row, and a
-// roll at or under it spends the spell for nothing. From Wisdom 13 up the
-// chance is zero.
+// Each cast rolls a d100 against the chance on the priest's Wisdom row, and a
+// roll at or under it spends the spell for nothing. From Wisdom 13 up there is
+// no chance, so nothing is rolled.
 //
 // Two claims carry the weight. The roll is against the caster's own row, so 9
 // is a fifth of castings and 13 is none. And a fizzle costs the spell, which a

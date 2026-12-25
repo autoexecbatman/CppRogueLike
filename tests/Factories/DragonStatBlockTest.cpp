@@ -1,22 +1,15 @@
 // file: DragonStatBlockTest.cpp
-// The dragon in monsters.json is a juvenile red dragon, age category 4, and every
-// number its record carries is the Monstrous Manual's for that age. Page numbers are
-// the local archive's as a PDF viewer shows them, counting from 1 - one above the
-// 0-based index pypdf reports.
+// The dragon in monsters.json is a juvenile red dragon. The numbers below are
+// typed in by hand rather than read from the file, so a record edited to the
+// wrong one fails here.
 //
-// Where each value comes from:
-//   - Hit Dice 15, AC -3 base: Red Dragon, p1240. Hit Dice are 8-sided unless the
-//     entry says otherwise (Monstrous Manual introduction, p1083), and the Dragon Table
-//     (p1227) gives a juvenile a hit die modifier of Nil, so 15d8 with no bonus.
-//   - AC -3 and XP 12,000: the juvenile row of the red dragon's age table, p1242.
-//   - THAC0 5: the Dungeon Master's Guide's Table 39, Creature THAC0 (p692), at 15 Hit
-//     Dice. The entry prints "THAC0: 7 (at 9 HD)", but Table 39 gives 11 at 9 HD and 7
-//     at 13 HD, so that line matches no row; at the dragon's own 15 HD the table gives 5.
-//   - Bite 3d10+4: the entry's third attack, 3-30 (3d10), plus the juvenile's combat
-//     modifier of +4 from the Dragon Table, which is added to each physical attack.
-//   - Morale 18: the entry prints Fanatic (17-18); 18 is inside that band.
-//   - Gargantuan: Size G, p1240. Depth 9, beside the pit fiend, the strongest creatures
-//     in the game.
+// What it holds:
+// - 15 Hit Dice of eight sides, with nothing added for its age.
+// - Armour class -3, and 12,000 experience.
+// - THAC0 5, for its 15 Hit Dice.
+// - One bite of 3d10, and the 4 a juvenile adds to each of its attacks.
+// - Morale 18.
+// - Gargantuan, and first met on the ninth level beside the pit fiend.
 //
 // What the record does not model, and so a dragon here does not do: its breath weapon
 // (8d10+4 fire, the dragon's defining attack - issues/0206), the claw/claw pair, its
@@ -51,8 +44,7 @@ namespace CppRL
 		}
 	} // namespace
 
-	// 15 Hit Dice of eight sides, with nothing added: a juvenile's modifier is
-	// Nil.
+	// 15 Hit Dice of eight sides, with nothing added for its age.
 	TEST(DragonStatBlockTest, AJuvenileHasFifteenEightSidedHitDice)
 	{
 		const MonsterParams dragon = dragon_from_data();
@@ -63,8 +55,8 @@ namespace CppRL
 		EXPECT_EQ(dragon.hitDice.bonus, 0);
 	}
 
-	// Table 39 at 15 Hit Dice, not the entry's "7 (at 9 HD)".
-	TEST(DragonStatBlockTest, ItsThac0IsTableThirtyNineAtFifteenHitDice)
+	// A creature of 15 Hit Dice hits armour class 0 on a 5 or better.
+	TEST(DragonStatBlockTest, ItsThac0IsThatOfFifteenHitDice)
 	{
 		EXPECT_EQ(dragon_from_data().thaco, 5);
 	}
@@ -79,8 +71,7 @@ namespace CppRL
 		EXPECT_EQ(highest_count(dragon_from_data().hitDice).xp, 12000);
 	}
 
-	// Fanatic is 17-18.
-	TEST(DragonStatBlockTest, ItsMoraleIsFanatic)
+	TEST(DragonStatBlockTest, ItsMoraleIsEighteen)
 	{
 		EXPECT_EQ(dragon_from_data().morale, 18);
 	}

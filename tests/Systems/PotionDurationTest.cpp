@@ -1,7 +1,7 @@
 // file: PotionDurationTest.cpp
-// How long a potion lasts, rolled once when it is drunk. A potion's duration is
-// in turns and a turn is ten rounds, so every expected figure here is the turns
-// times ten, computed here rather than read from the game's constant.
+// How long a potion lasts, rolled once when it is drunk. The four potions below
+// last for turns and a turn is ten rounds, so every expected figure is the
+// turns times ten, computed here rather than read from the game's constant.
 //
 // - Invisibility lasts 3 to 6 turns.
 // - Giant strength lasts 4 turns and 1d4 more.

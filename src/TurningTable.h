@@ -102,15 +102,13 @@ namespace CppRL
 			/* 11 HD */ { -1, -1, -1, -1, -1, -1, -1, 20, 19, 16, 13, 10 },
 		} };
 
-	// The column a priest of this level reads: the last heading their level has
-	// reached. A level past "14+" stays in that column, which is what the "+"
-	// means.
+	// The column a priest of this level reads: the last one whose first level
+	// they have reached. Every level from 14 up reads the last column.
 	//
 	// Example:
 	//   turning_column_for_level(7);   // -> 6, the seventh column
-	//   turning_column_for_level(11);
-	//   // -> 9, sharing the "10-11" column with a 10th
-	//   turning_column_for_level(30);  // -> 11, the "14+" column
+	//   turning_column_for_level(11);  // -> 9, the column of levels 10 and 11
+	//   turning_column_for_level(30);  // -> 11, the last column
 	[[nodiscard]] constexpr std::size_t turning_column_for_level(
 		int priestLevel)
 	{

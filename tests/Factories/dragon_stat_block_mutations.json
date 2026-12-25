@@ -23,25 +23,25 @@
       "file": "data/content/monsters.json",
       "original": "    \"hit_dice\": {\n      \"bonus\": 0,\n      \"counts\": [\n        {\n          \"count\": 15,\n          \"xp\": 12000\n        }\n      ],\n      \"sides\": 8\n    },\n",
       "mutated": "    \"hit_dice\": {\n      \"bonus\": 0,\n      \"counts\": [\n        {\n          \"count\": 14,\n          \"xp\": 12000\n        }\n      ],\n      \"sides\": 8\n    },\n",
-      "catches": "fourteen Hit Dice where the book gives fifteen"
+      "catches": "fourteen Hit Dice where it has fifteen"
     },
     {
       "file": "data/content/monsters.json",
       "original": "    \"hit_dice\": {\n      \"bonus\": 0,\n      \"counts\": [\n        {\n          \"count\": 15,\n          \"xp\": 12000\n        }\n      ],\n      \"sides\": 8\n    },\n",
       "mutated": "    \"hit_dice\": {\n      \"bonus\": 0,\n      \"counts\": [\n        {\n          \"count\": 15,\n          \"xp\": 12000\n        }\n      ],\n      \"sides\": 10\n    },\n",
-      "catches": "Hit Dice of ten sides where the Monstrous Manual rolls eight"
+      "catches": "Hit Dice of ten sides where it rolls eight"
     },
     {
       "file": "data/content/monsters.json",
       "original": "    \"hit_dice\": {\n      \"bonus\": 0,\n      \"counts\": [\n        {\n          \"count\": 15,\n          \"xp\": 12000\n        }\n      ],\n      \"sides\": 8\n    },\n",
       "mutated": "    \"hit_dice\": {\n      \"bonus\": 4,\n      \"counts\": [\n        {\n          \"count\": 15,\n          \"xp\": 12000\n        }\n      ],\n      \"sides\": 8\n    },\n",
-      "catches": "a hit point bonus a juvenile's Nil modifier does not give"
+      "catches": "a hit point bonus, which a juvenile does not have"
     },
     {
       "file": "data/content/monsters.json",
       "original": "\"thaco\": 5,",
       "mutated": "\"thaco\": 7,",
-      "catches": "the entry's misprinted 7 (at 9 HD) in place of Table 39 at 15 HD"
+      "catches": "a THAC0 of 7, which belongs to 13 Hit Dice, in place of the 5 for 15"
     },
     {
       "file": "data/content/monsters.json",
@@ -71,13 +71,13 @@
       "file": "data/content/monsters.json",
       "original": "\"display\": \"3d10+4\"",
       "mutated": "\"display\": \"2d10+4\"",
-      "catches": "a bite of two dice where the entry gives three"
+      "catches": "a bite of two dice where it has three"
     },
     {
       "file": "data/content/monsters.json",
       "original": "\"display\": \"3d10+4\"",
       "mutated": "\"display\": \"3d8+4\"",
-      "catches": "a bite of d8s where the entry gives d10s"
+      "catches": "a bite of d8s where it has d10s"
     },
     {
       "file": "data/content/monsters.json",
@@ -89,7 +89,7 @@
       "file": "data/content/monsters.json",
       "original": "\"morale\": 18,\n    \"size\": \"gargantuan\"",
       "mutated": "\"morale\": 19,\n    \"size\": \"gargantuan\"",
-      "catches": "morale above the Fanatic band of 17-18"
+      "catches": "a morale of 19 where it is 18"
     },
     {
       "file": "data/content/monsters.json",

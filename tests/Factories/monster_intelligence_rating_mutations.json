@@ -29,7 +29,7 @@
       "file": "data/content/monsters.json",
       "original": "    \"hit_dice\": {\n      \"bonus\": -1,\n      \"counts\": [\n        {\n          \"count\": 1,\n          \"xp\": 105\n        }\n      ],\n      \"sides\": 8\n    },\n    \"intelligence\": \"low\",\n",
       "mutated": "    \"hit_dice\": {\n      \"bonus\": -1,\n      \"counts\": [\n        {\n          \"count\": 1,\n          \"xp\": 105\n        }\n      ],\n      \"sides\": 8\n    },\n    \"intelligence\": \"average\",\n",
-      "catches": "the goblin's Low to average read as Average rather than the first named"
+      "catches": "the goblin's Low to average read as Average rather than the lower"
     },
     {
       "file": "data/content/monsters.json",
@@ -65,7 +65,7 @@
       "file": "src/IntelligenceRating.h",
       "original": "\t\treturn \"semi\";",
       "mutated": "\t\treturn \"semi-\";",
-      "catches": "Semi- spelled as the book does, not as the data does"
+      "catches": "Semi- spelled other than the data spells it"
     }
   ]
 }

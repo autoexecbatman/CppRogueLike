@@ -66,7 +66,7 @@ namespace CppRL
 	// A year is 365 days of 24 hours.
 	inline constexpr int ROUNDS_PER_YEAR = 365 * ROUNDS_PER_DAY;
 
-	// Rounds in a turn, the unit potions and many spells last in.
+	// Rounds in a turn. Most potions with a duration have it in turns.
 	inline constexpr int ROUNDS_PER_TURN = 10;
 
 	// The unit a duration is given in: rounds, or turns of ten rounds each.

@@ -2,9 +2,9 @@
 
 // file: Encumbrance.h
 //
-// How burdened a character is by what it carries. A Strength row has five bands
-// (Unencumbered, Light, Moderate, Heavy, Severe) and a maximum, past which the
-// character is overloaded.
+// How burdened a character is by what it carries. A Strength from 2 to 18/00
+// has five bands (Unencumbered, Light, Moderate, Heavy, Severe). Every Strength
+// has a maximum, past which the character is overloaded.
 //
 // The bands are data rather than arithmetic because no formula gives them:
 // above its allowance Strength 10-11 splits 18/18/20 where Strength 18 splits

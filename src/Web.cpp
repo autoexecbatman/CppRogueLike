@@ -82,7 +82,7 @@ namespace CppRL
 			creature.is_player() || ctx.map->is_in_fov(creature.position);
 		const std::string& name = creature.actorData.name;
 
-		// A ring of free action lets nothing hold its wearer, webs included.
+		// No web holds the wearer of a ring of free action.
 		if (creature.wears_ring_of(MagicalEffect::FREE_ACTION))
 		{
 			narrate(
