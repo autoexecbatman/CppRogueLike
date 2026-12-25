@@ -402,14 +402,6 @@ namespace CppRL
 			ctx.inputSystem &&
 			"InventoryUI::menu: called without an inputSystem");
 
-		// Closed by a use chosen from the row menu while it was on top: no key
-		// is read and nothing drawn, and MenuManager removes the screen after
-		// this frame.
-		if (!run)
-		{
-			return;
-		}
-
 		ctx.inputSystem->poll();
 		if (!handle_input(playerRef, ctx))
 		{
@@ -1728,8 +1720,7 @@ namespace CppRL
 				chosen == "Use" &&
 				handle_enter_item(player, menuCtx) == AfterUse::CLOSES)
 			{
-				// This menu is on top, so the inventory closes on its own next
-				// frame.
+				// The inventory is beneath this menu and closes with it.
 				menu_set_run_false();
 			}
 		};

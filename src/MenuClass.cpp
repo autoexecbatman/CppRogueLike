@@ -140,7 +140,7 @@ namespace CppRL
 		return std::make_unique<ListMenu>(
 			"SELECT CLASS",
 			std::move(entries),
-			std::function<void(GameContext&)>{},
+			backCommand,
 			std::function<void(GameContext&)>{},
 			ctx);
 	}

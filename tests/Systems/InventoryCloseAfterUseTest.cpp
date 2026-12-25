@@ -191,8 +191,7 @@ namespace CppRL
 		}
 
 		// Right-click on the scroll's row and choose Use: the row menu closes,
-		// and so does the inventory beneath it, on the next frame and without
-		// reading that frame's key.
+		// and the inventory beneath it closes in the same frame.
 		[[noreturn]] void
 		using_the_teleport_scroll_from_the_row_menu_closes_the_inventory()
 		{
@@ -214,23 +213,9 @@ namespace CppRL
 			exit_unless(
 				open.ctx.gameState->get_time() > timeBefore,
 				"reading the scroll spent no turn");
-
-			// Enter on the frame after, with a potion now in the pack: the
-			// inventory closes without acting on it, so the potion is still
-			// there.
-			exit_unless(
-				InventoryOperations::add_item(
-					open.mock.player->inventoryData,
-					ItemCreator::create("health_potion", PLAYER_TILE, open.ctx))
-					.has_value(),
-				"the potion did not fit the pack");
-			open.press(GameKey::ENTER);
 			exit_unless(
 				open.mock.menus.empty(),
 				"the inventory is still open after the teleport");
-			exit_unless(
-				open.mock.player->inventoryData.items.size() == 1,
-				"the closing inventory acted on the next frame's key");
 			finish_the_child();
 		}
 
@@ -383,10 +368,6 @@ namespace CppRL
 			exit_unless(
 				open.ctx.gameState->get_time() > timeBefore,
 				"reading the confusion scroll spent no turn");
-
-			// The frame after the cursor closes: the inventory beneath it
-			// closes without showing.
-			open.press(GameKey::NONE);
 			exit_unless(
 				open.mock.menus.empty(),
 				"the inventory came back after the scroll was aimed");
@@ -413,8 +394,6 @@ namespace CppRL
 			exit_unless(
 				open.ctx.gameState->get_time() == timeBefore,
 				"a cancelled fireball spent a turn");
-
-			open.press(GameKey::NONE);
 			exit_unless(
 				open.mock.menus.empty(),
 				"the inventory came back after the fireball was cancelled");

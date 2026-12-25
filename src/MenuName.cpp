@@ -16,9 +16,8 @@ namespace CppRL
 
 	namespace
 	{
-		// The box is sized to the viewport. A fixed 32 tiles is 2048 pixels on
-		// a 1280 pixel screen, which put startX at -6 tiles: the hint line was
-		// drawn from -320 and the screen showed only its tail, "sc] Skip".
+		// The box is at most MENU_MAX_W_TILES wide and always leaves this
+		// margin on each side, so all of it is on the screen.
 		constexpr int MENU_MARGIN_TILES = 2;
 		constexpr int MENU_MAX_W_TILES = 16;
 		constexpr int MENU_H_TILES = 4;
@@ -72,7 +71,7 @@ namespace CppRL
 		renderer->draw_text(
 			Vector2D{ textX, firstRowY + TEXT_ROW_PITCH },
 			renderer->fit_text_to_width(
-				"[Enter] Confirm  [Esc] Skip",
+				"[Enter] Confirm  [Esc] Back",
 				interior_width()),
 			ColorPairId::CYAN_BLACK);
 	}
@@ -136,8 +135,8 @@ namespace CppRL
 
 			case GameKey::ESCAPE:
 			{
-				ctx.playerBlueprint->name = "Player";
-				menu_set_run_false();
+				// To the score screen, where the dice are still placed.
+				back = true;
 				break;
 			}
 

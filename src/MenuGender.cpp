@@ -65,7 +65,7 @@ namespace CppRL
 		return std::make_unique<ListMenu>(
 			"SELECT GENDER",
 			std::move(entries),
-			std::function<void(GameContext&)>{},
+			backCommand,
 			std::function<void(GameContext&)>{},
 			ctx);
 	}

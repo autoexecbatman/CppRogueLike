@@ -1,0 +1,71 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MenuStackTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/MenuManager.cpp",
+      "original": "\t\t\twhile (!menus.empty() && !menus.back()->run)\n",
+      "mutated": "\t\t\tif (!menus.empty() && !menus.back()->run)\n",
+      "catches": "a finished menu staying for a frame of its own, where it reads another key"
+    },
+    {
+      "file": "src/MenuManager.cpp",
+      "original": "\t\t\t\t\tmenus.back()->menu_set_run_true();\n",
+      "mutated": "\t\t\t\t\tmenus.back()->menu_set_run_false();\n",
+      "catches": "going back leaving the screen before finished, so it closes too"
+    },
+    {
+      "file": "src/MenuGender.cpp",
+      "original": "\t\t\tstd::move(entries),\n\t\t\tbackCommand,\n",
+      "mutated": "\t\t\tstd::move(entries),\n\t\t\tstd::function<void(GameContext&)>{},\n",
+      "catches": "Escape on the gender screen closing it without showing the one before, so every menu closes and the game has no hero"
+    },
+    {
+      "file": "src/MenuRace.cpp",
+      "original": "\t\t\tstd::move(entries),\n\t\t\tbackCommand,\n",
+      "mutated": "\t\t\tstd::move(entries),\n\t\t\tstd::function<void(GameContext&)>{},\n",
+      "catches": "Escape on the race screen closing it without showing the one before, so every menu closes and the game has no hero"
+    },
+    {
+      "file": "src/MenuClass.cpp",
+      "original": "\t\t\tstd::move(entries),\n\t\t\tbackCommand,\n",
+      "mutated": "\t\t\tstd::move(entries),\n\t\t\tstd::function<void(GameContext&)>{},\n",
+      "catches": "Escape on the class screen closing it without showing the one before, so every menu closes and the game has no hero"
+    },
+    {
+      "file": "src/MenuAbilityScores.cpp",
+      "original": "\t\t\t\tback = true;\n",
+      "mutated": "",
+      "catches": "Escape on the ability score screen doing nothing"
+    },
+    {
+      "file": "src/MenuAbilityScores.cpp",
+      "original": "\t\t\t\tback = true;\n",
+      "mutated": "\t\t\t\tmenu_set_run_false();\n",
+      "catches": "Escape on the ability score screen closing it without showing the one before, so every menu closes and the game has no hero"
+    },
+    {
+      "file": "src/MenuName.cpp",
+      "original": "\t\t\tcase GameKey::ESCAPE:\n\t\t\t{\n\t\t\t\t// To the score screen, where the dice are still placed.\n\t\t\t\tback = true;\n\t\t\t\tbreak;\n",
+      "mutated": "\t\t\tcase GameKey::ESCAPE:\n\t\t\t{\n\t\t\t\tctx.playerBlueprint->name = \"Player\";\n\t\t\t\tmenu_set_run_false();\n\t\t\t\tbreak;\n",
+      "catches": "Escape on the name screen making the hero instead of going back"
+    },
+    {
+      "file": "src/MenuName.cpp",
+      "original": "\t\t\t\tback = true;\n",
+      "mutated": "",
+      "catches": "Escape on the name screen doing nothing"
+    }
+  ]
+}

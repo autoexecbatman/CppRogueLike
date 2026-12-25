@@ -860,6 +860,17 @@ namespace CppRL
 		EXPECT_DEATH(renderer.end_frame(), "end_frame: no frame is open");
 	}
 
+	// Play begins once there is a hero, so a round with none means that every
+	// menu closed before the hero was made.
+	TEST_F(AssertProbeDeathTest, ARoundWithNoPlayerAborts)
+	{
+		ASSERT_EQ(ctx.player(), nullptr)
+			<< "the mock has a player, so nothing here is being measured";
+		EXPECT_DEATH(
+			ctx.gameLoopCoordinator->update(ctx),
+			"GameLoopCoordinator::update: called without a player");
+	}
+
 	// The run's outcome is stored, not read off the player, so a lost run with
 	// a player who still has hit points is the two drifting apart. The death
 	// screen refuses to open on it.

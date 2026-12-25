@@ -18,7 +18,13 @@ namespace CppRL
 		void restore_game_display(GameContext& ctx);
 
 	public:
-		// Core menu management
+		// One frame of the open menus, which only the top one is given. When it
+		// goes back it leaves and the menu beneath is open again. Every
+		// finished menu then on top leaves too, so none reads another key.
+		//
+		// Example, the cursor that aims a spell above the spell list that
+		// finished by opening it, on the frame Enter confirms the target:
+		//   handle_menus(menus, ctx);   // -> menus is empty
 		void handle_menus(
 			std::deque<std::unique_ptr<BaseMenu>>& menus,
 			GameContext& ctx);

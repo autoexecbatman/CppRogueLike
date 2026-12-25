@@ -18,8 +18,9 @@
 // writes back the six allocated scores before pushing the name menu.
 //
 // Keys: up and down choose an ability, 1 to 7 put that die of the pool on it,
-// backspace takes the last die back off it, and enter accepts once the class
-// minimum is met.
+// backspace takes the last die back off it, enter accepts once the class
+// minimum is met, and escape goes back to the class menu, where choosing a
+// class rolls seven new dice.
 
 #include <optional>
 #include <string>

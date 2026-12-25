@@ -684,6 +684,9 @@ namespace CppRL
 	{
 		assert(ctx.gui && "GameLoopCoordinator::update: called without a gui");
 		assert(
+			ctx.player() &&
+			"GameLoopCoordinator::update: called without a player");
+		assert(
 			ctx.traps && "GameLoopCoordinator::update: called without traps");
 		assert(
 			ctx.spellTiles &&

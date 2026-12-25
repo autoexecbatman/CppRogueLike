@@ -86,7 +86,7 @@ namespace CppRL
 		return std::make_unique<ListMenu>(
 			"SELECT RACE",
 			std::move(entries),
-			std::function<void(GameContext&)>{},
+			backCommand,
 			std::function<void(GameContext&)>{},
 			ctx);
 	}

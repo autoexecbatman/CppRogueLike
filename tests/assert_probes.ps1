@@ -243,6 +243,11 @@ $probes = @(
         anchor = 'assert(frameOpen && "end_frame: no frame is open");'
     },
     @{
+        test   = "AssertProbeDeathTest.ARoundWithNoPlayerAborts"
+        file   = "src/GameLoopCoordinator.cpp"
+        anchor = 'assert(ctx.player() && "GameLoopCoordinator::update: called without a player");'
+    },
+    @{
         test   = "AssertProbeDeathTest.ALostRunWithALivingPlayerAborts"
         file   = "src/GameLoopCoordinator.cpp"
         anchor = 'assert(ctx.player()->is_dead() && "open_end_of_run_screen: the run is lost while the player still has hit points");'

@@ -39,12 +39,6 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "\t\tif (!run)\n\t\t{\n\t\t\treturn;\n\t\t}\n\n\t\tctx.inputSystem->poll();\n",
-      "mutated": "\t\tctx.inputSystem->poll();\n",
-      "catches": "an inventory closed from the row menu acting on the next frame's key before it goes"
-    },
-    {
-      "file": "src/InventoryUI.cpp",
       "original": "\t\t\t\t\tif (listEntries[entryIdx].kind ==\n\t\t\t\t\t\t\tBackpackEntry::Kind::ITEM &&\n\t\t\t\t\t\thandle_enter_item(player, ctx) == AfterUse::CLOSES)\n\t\t\t\t\t{\n\t\t\t\t\t\treturn false;\n",
       "mutated": "\t\t\t\t\tif (listEntries[entryIdx].kind ==\n\t\t\t\t\t\t\tBackpackEntry::Kind::ITEM &&\n\t\t\t\t\t\thandle_enter_item(player, ctx) == AfterUse::CLOSES)\n\t\t\t\t\t{\n\t\t\t\t\t\treturn true;\n",
       "catches": "a click on the row ignoring a use that closes the screen"

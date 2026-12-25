@@ -205,6 +205,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/WordingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HeadlessRendererTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/FrameBoundaryTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/MenuStackTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RunOutcomeTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RunEndTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/SellMenuTest.cpp

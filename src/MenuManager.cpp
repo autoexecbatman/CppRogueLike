@@ -30,7 +30,9 @@ namespace CppRL
 				}
 			}
 
-			if (!menus.empty() && !menus.back()->run)
+			// A finished menu leaves with the one above it, before it reads
+			// another key.
+			while (!menus.empty() && !menus.back()->run)
 			{
 				menus.pop_back();
 				menuWasPopped = true;

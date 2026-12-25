@@ -214,7 +214,7 @@ namespace CppRL
 			ColorPairId::CYAN_BLACK);
 		draw_text_row(
 			FIRST_HINT_ROW + 1,
-			"[backspace] take a die back   [Enter] done",
+			"[backspace] take a die back   [Enter] done   [Esc] back",
 			ColorPairId::CYAN_BLACK);
 	}
 
@@ -277,6 +277,13 @@ namespace CppRL
 					menu_set_run_false();
 					ctx.menus->push_back(std::make_unique<MenuName>(ctx));
 				}
+				break;
+			}
+
+			case GameKey::ESCAPE:
+			{
+				// To the class screen; the dice placed are lost.
+				back = true;
 				break;
 			}
 

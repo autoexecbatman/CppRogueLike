@@ -36,6 +36,9 @@ namespace CppRL
 		MenuName(MenuName&&) = delete;
 		MenuName& operator=(MenuName&&) = delete;
 
+		// One frame of the screen. Enter makes the hero, named what was typed
+		// or "Player" when nothing was, and Escape goes back to the ability
+		// scores without making one.
 		void menu(GameContext& ctx) override;
 	};
 
