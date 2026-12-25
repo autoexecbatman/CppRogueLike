@@ -51,8 +51,8 @@
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
-      "original": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?\n\t\t\t*printedStrength",
-      "mutated": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?(static_cast<void>(roll_dice(&dice, MONSTER_ABILITY_DICE)), *printedStrength)",
+      "original": "\t\tconst MonsterStrength strength = givenStrength.has_value() ?\n\t\t\t*givenStrength",
+      "mutated": "\t\tconst MonsterStrength strength = givenStrength.has_value() ?(static_cast<void>(roll_dice(&dice, MONSTER_ABILITY_DICE)), *givenStrength)",
       "catches": "a Strength of its own that still spends a die, shifting every later score"
     },
     {

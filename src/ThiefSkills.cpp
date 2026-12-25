@@ -18,10 +18,10 @@ namespace CppRL
 
 		// The Dexterity rows there are. A score outside them reads the nearest
 		// end.
-		constexpr int LOWEST_PRINTED_DEXTERITY = 9;
-		constexpr int HIGHEST_PRINTED_DEXTERITY = 19;
+		constexpr int LOWEST_LISTED_DEXTERITY = 9;
+		constexpr int HIGHEST_LISTED_DEXTERITY = 19;
 		constexpr std::size_t DEXTERITY_ROWS =
-			HIGHEST_PRINTED_DEXTERITY - LOWEST_PRINTED_DEXTERITY + 1;
+			HIGHEST_LISTED_DEXTERITY - LOWEST_LISTED_DEXTERITY + 1;
 
 		// What Dexterity adds. Only the first five skills have a column; Detect
 		// Noise, Climb Walls and Read Languages take nothing from it.
@@ -194,10 +194,10 @@ namespace CppRL
 		// there reads the row at the end it passed.
 		const int clamped = std::clamp(
 			dexterity,
-			LOWEST_PRINTED_DEXTERITY,
-			HIGHEST_PRINTED_DEXTERITY);
+			LOWEST_LISTED_DEXTERITY,
+			HIGHEST_LISTED_DEXTERITY);
 		const std::size_t row =
-			static_cast<std::size_t>(clamped - LOWEST_PRINTED_DEXTERITY);
+			static_cast<std::size_t>(clamped - LOWEST_LISTED_DEXTERITY);
 		return DEXTERITY_ADJUSTMENT.at(row).at(column.value());
 	}
 

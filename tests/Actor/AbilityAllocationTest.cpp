@@ -266,9 +266,9 @@ namespace CppRL
 		}
 #endif
 
-		const std::vector<int> pool = roll_method_six_pool(dice);
+		const std::vector<int> pool = roll_ability_dice(dice);
 
-		ASSERT_EQ(pool.size(), METHOD_SIX_DICE);
+		ASSERT_EQ(pool.size(), ABILITY_DICE_COUNT);
 #ifdef TESTING_MODE
 		EXPECT_EQ(pool, (std::vector<int>{ 4, 4, 2, 1, 6, 3, 5 }));
 #endif

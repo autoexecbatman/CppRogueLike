@@ -5,9 +5,7 @@
 // The rules are AbilityAllocationTest's. What is checked here is what the screen
 // makes of them: the row format, the race shown only where it does something, the
 // pool behind the digits that spend it, the status line, and which die a typed
-// character names. Until these were free functions the screen was judged by eye
-// through docs/shoot_game.py, which found a box three rows too tall and a hint line
-// cut off at "[Enter]" - real defects, found twice, by looking.
+// character names.
 //
 // Every expected string here is worked out from the std::format specification in
 // MenuAbilityScores.cpp rather than copied from a run.
@@ -203,7 +201,7 @@ namespace CppRL
 		EXPECT_EQ(allocation_status_line(allocation), "Ready.");
 	}
 
-	// '1' is the first die and the method rolls seven, so '8' names none. The
+	// '1' is the first die and seven are rolled, so '8' names none. The
 	// input system reports zero for no key at all, which must not come out as a
 	// die either.
 	TEST(AbilityAllocationTextTest, ADigitNamesADieOnlyInsideThePoolsRange)
@@ -217,13 +215,13 @@ namespace CppRL
 		EXPECT_FALSE(die_index_for_character('a').has_value());
 	}
 
-	// The last digit the hint line offers is the last die the method rolls, so
-	// the two cannot drift apart.
+	// The digit equal to the number of dice names the last die, and the next
+	// digit names none.
 	TEST(AbilityAllocationTextTest, TheLastSpendableDigitIsTheLastDieRolled)
 	{
-		const int lastDigit = '1' + static_cast<int>(METHOD_SIX_DICE) - 1;
+		const int lastDigit = '1' + static_cast<int>(ABILITY_DICE_COUNT) - 1;
 
-		EXPECT_EQ(die_index_for_character(lastDigit), METHOD_SIX_DICE - 1);
+		EXPECT_EQ(die_index_for_character(lastDigit), ABILITY_DICE_COUNT - 1);
 		EXPECT_FALSE(die_index_for_character(lastDigit + 1).has_value());
 	}
 

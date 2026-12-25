@@ -879,8 +879,6 @@ namespace CppRL
 		}
 	}
 
-	// Applies damage and shows the number floating off the creature.
-	//
 	void Creature::regenerate_from_constitution(
 		int roundsElapsed,
 		const DataManager& dataManager)
@@ -898,8 +896,7 @@ namespace CppRL
 			return;
 		}
 
-		// A point each time the listed number of turns has run, reckoned in
-		// rounds.
+		// A point each time that many turns have run, reckoned in rounds.
 		if (roundsElapsed % (turnsBetweenPoints * ROUNDS_PER_TURN) == 0)
 		{
 			[[maybe_unused]] const int healed = healthPool->regenerate(1);
@@ -1012,8 +1009,6 @@ namespace CppRL
 		}
 	}
 
-	// HealthPool does the arithmetic and FloatingTextSystem decides how the
-	// number looks; this states who was hurt and joins the two.
 	int Creature::take_damage(
 		int damage,
 		GameContext& ctx,
@@ -1047,6 +1042,9 @@ namespace CppRL
 		}
 	}
 
+	// Applies damage and shows the number floating off the creature.
+	// HealthPool does the arithmetic and FloatingTextSystem decides how the
+	// number looks; this states who was hurt and joins the two.
 	int Creature::take_damage_hit_points(
 		int damage,
 		GameContext& ctx,
@@ -1477,12 +1475,9 @@ namespace CppRL
 		return std::ranges::any_of(equippedItems, grants_the_effect);
 	}
 
-	// A creature's own state, or the one worn source the game has for one: the
-	// gauntlets of swimming and climbing, which give their wearer a triton's
-	// speed in water and so cross the water this game models swimming as. A
-	// creature that lives in water breathes it; one that is only visiting does
-	// not. The gauntlets of swimming carry a wearer across water and say
-	// nothing about air, which is the gap the helm of underwater action fills.
+	// A creature that swims by itself needs no air, nor does the wearer of a
+	// helm of underwater action. The gauntlets of swimming carry their wearer
+	// across water and give no air.
 	bool Creature::needs_air_underwater() const noexcept
 	{
 		if (has_state(ActorState::CAN_SWIM))
@@ -1726,8 +1721,7 @@ namespace CppRL
 			return false;
 		}
 
-		// A weapon made for a stronger arm cannot be drawn by this one: the
-		// first Baldur's Gate's composite bow "Requires: 18 Strength".
+		// A weapon made for a stronger arm cannot be drawn by this one.
 		if (!can_draw(*this, *item))
 		{
 			ctx.messageSystem->message(

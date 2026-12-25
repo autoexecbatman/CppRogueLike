@@ -46,7 +46,7 @@ namespace CppRL
 
 	MenuAbilityScores::MenuAbilityScores(GameContext& ctx) :
 		allocation(
-			roll_method_six_pool(*ctx.dice),
+			roll_ability_dice(*ctx.dice),
 			ctx.playerBlueprint->creatureClass,
 			racial_ability_modifiers(ctx.playerBlueprint->playerRaceState))
 	{
@@ -90,9 +90,9 @@ namespace CppRL
 		{
 			return std::nullopt;
 		}
-		// A digit past the last die the method rolls names nothing either.
+		// A digit past the last die rolled names nothing either.
 		const std::size_t dieIndex = static_cast<std::size_t>(dieNumber);
-		if (dieIndex >= METHOD_SIX_DICE)
+		if (dieIndex >= ABILITY_DICE_COUNT)
 		{
 			return std::nullopt;
 		}

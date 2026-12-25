@@ -830,7 +830,7 @@ namespace CppRL
 		{
 			// A Strength given as a score starts at 10, the middle of 3d6, for
 			// the author to set.
-			constexpr MonsterStrength startingPrintedStrength{
+			constexpr MonsterStrength startingStrength{
 				10,
 				MONSTER_STRENGTH_EXCEPTIONAL_NONE,
 			};
@@ -840,7 +840,7 @@ namespace CppRL
 			}
 			else
 			{
-				working.strength = startingPrintedStrength;
+				working.strength = startingStrength;
 			}
 		}
 		else if (field == FieldId::DMG_TYPE)

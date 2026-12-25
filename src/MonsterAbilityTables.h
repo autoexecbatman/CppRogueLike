@@ -387,7 +387,7 @@ namespace CppRL
 	{
 		assert(
 			rating != IntelligenceRating::NON &&
-			"monster_rating_column: Tables 9 to 11 print no column for a non-intelligent creature");
+			"monster_rating_column: a non-intelligent creature has no column");
 		return static_cast<std::size_t>(rating) - 1;
 	}
 
@@ -502,7 +502,7 @@ namespace CppRL
 		Creature& creature,
 		CreatureSize size,
 		IntelligenceRating rating,
-		std::optional<MonsterStrength> printedStrength,
+		std::optional<MonsterStrength> givenStrength,
 		RandomDice& dice);
 
 	// end of file: MonsterAbilityTables.h

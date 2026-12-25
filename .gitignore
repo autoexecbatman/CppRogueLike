@@ -402,9 +402,8 @@ FodyWeavers.xsd
 /tile_debug
 /tile_previews
 
-# D&D Reference Materials
+# Reference documents
 *.pdf
-add-2e-the-complete-advanced-dungeons-dragons-2nd-edition-archive_compress.pdf
 /CLAUDE.md
 /AGENTS.md
 /test_detail.json

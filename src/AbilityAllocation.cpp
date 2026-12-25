@@ -71,28 +71,28 @@ namespace CppRL
 	std::optional<ClassMinimum> class_ability_minimum(
 		CreatureClass creatureClass)
 	{
-		// Every class needs 9 in one ability.
-		constexpr int TABLE_THIRTEEN_MINIMUM = 9;
+		// Every class a player can choose needs 9 in one ability.
+		constexpr int CLASS_ABILITY_MINIMUM = 9;
 
 		switch (creatureClass)
 		{
 		case CreatureClass::FIGHTER:
 		{
-			return ClassMinimum{ Ability::STRENGTH, TABLE_THIRTEEN_MINIMUM };
+			return ClassMinimum{ Ability::STRENGTH, CLASS_ABILITY_MINIMUM };
 		}
 		case CreatureClass::ROGUE:
 		{
-			return ClassMinimum{ Ability::DEXTERITY, TABLE_THIRTEEN_MINIMUM };
+			return ClassMinimum{ Ability::DEXTERITY, CLASS_ABILITY_MINIMUM };
 		}
 		case CreatureClass::CLERIC:
 		{
-			return ClassMinimum{ Ability::WISDOM, TABLE_THIRTEEN_MINIMUM };
+			return ClassMinimum{ Ability::WISDOM, CLASS_ABILITY_MINIMUM };
 		}
 		case CreatureClass::WIZARD:
 		{
 			return ClassMinimum{
 				Ability::INTELLIGENCE,
-				TABLE_THIRTEEN_MINIMUM,
+				CLASS_ABILITY_MINIMUM,
 			};
 		}
 		case CreatureClass::MONSTER:
@@ -104,11 +104,11 @@ namespace CppRL
 		return std::nullopt;
 	}
 
-	std::vector<int> roll_method_six_pool(RandomDice& dice)
+	std::vector<int> roll_ability_dice(RandomDice& dice)
 	{
 		std::vector<int> pool;
-		pool.reserve(METHOD_SIX_DICE);
-		for (std::size_t die = 0; die < METHOD_SIX_DICE; ++die)
+		pool.reserve(ABILITY_DICE_COUNT);
+		for (std::size_t die = 0; die < ABILITY_DICE_COUNT; ++die)
 		{
 			pool.push_back(dice.d6());
 		}
@@ -128,7 +128,7 @@ namespace CppRL
 	int AbilityAllocation::allocated(Ability ability) const
 	{
 		const std::vector<int>& dice = placed.at(ability_index(ability));
-		return METHOD_SIX_STARTING_SCORE +
+		return ABILITY_STARTING_SCORE +
 			std::accumulate(dice.begin(), dice.end(), 0);
 	}
 

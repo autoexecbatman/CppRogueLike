@@ -35,13 +35,13 @@ namespace CppRL
 		Creature& creature,
 		CreatureSize size,
 		IntelligenceRating rating,
-		std::optional<MonsterStrength> printedStrength,
+		std::optional<MonsterStrength> givenStrength,
 		RandomDice& dice)
 	{
 		// One 3d6 per score, Strength first and Charisma last. A Strength that
 		// is given takes no die.
-		const MonsterStrength strength = printedStrength.has_value() ?
-			*printedStrength :
+		const MonsterStrength strength = givenStrength.has_value() ?
+			*givenStrength :
 			monster_strength_score(
 				roll_dice(&dice, MONSTER_ABILITY_DICE),
 				size);

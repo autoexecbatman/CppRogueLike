@@ -15,15 +15,15 @@
   "mutations": [
     {
       "file": "src/AbilityAllocation.h",
-      "original": "inline constexpr int METHOD_SIX_STARTING_SCORE = 8;",
-      "mutated": "inline constexpr int METHOD_SIX_STARTING_SCORE = 10;",
-      "catches": "an ability starting somewhere other than the 8 the method names"
+      "original": "inline constexpr int ABILITY_STARTING_SCORE = 8;",
+      "mutated": "inline constexpr int ABILITY_STARTING_SCORE = 10;",
+      "catches": "an ability starting somewhere other than 8"
     },
     {
       "file": "src/AbilityAllocation.h",
-      "original": "inline constexpr std::size_t METHOD_SIX_DICE = 7;",
-      "mutated": "inline constexpr std::size_t METHOD_SIX_DICE = 6;",
-      "catches": "a pool of the wrong size, which is the whole of what the method gives"
+      "original": "inline constexpr std::size_t ABILITY_DICE_COUNT = 7;",
+      "mutated": "inline constexpr std::size_t ABILITY_DICE_COUNT = 6;",
+      "catches": "a pool of six dice in place of seven"
     },
     {
       "file": "src/AbilityAllocation.h",
@@ -63,15 +63,15 @@
     },
     {
       "file": "src/AbilityAllocation.cpp",
-      "original": "\t\treturn ClassMinimum{ Ability::DEXTERITY, TABLE_THIRTEEN_MINIMUM };",
-      "mutated": "\t\treturn ClassMinimum{ Ability::STRENGTH, TABLE_THIRTEEN_MINIMUM };",
-      "catches": "a thief judged on the fighter's row"
+      "original": "\t\treturn ClassMinimum{ Ability::DEXTERITY, CLASS_ABILITY_MINIMUM };",
+      "mutated": "\t\treturn ClassMinimum{ Ability::STRENGTH, CLASS_ABILITY_MINIMUM };",
+      "catches": "a thief judged on Strength in place of Dexterity"
     },
     {
       "file": "src/AbilityAllocation.cpp",
-      "original": "\tconstexpr int TABLE_THIRTEEN_MINIMUM = 9;",
-      "mutated": "\tconstexpr int TABLE_THIRTEEN_MINIMUM = 8;",
-      "catches": "a minimum that every untouched allocation already meets, so the gate never closes"
+      "original": "\tconstexpr int CLASS_ABILITY_MINIMUM = 9;",
+      "mutated": "\tconstexpr int CLASS_ABILITY_MINIMUM = 8;",
+      "catches": "a minimum the starting 8 already meets, so a human fighter is accepted with no die spent"
     },
     {
       "file": "src/Player.cpp",

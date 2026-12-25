@@ -37,9 +37,9 @@ namespace CppRL
 	{
 		// this priest cannot affect this undead at all
 		BEYOND_POWER,
-		ROLL_REQUIRED, // a number: 1d20 must meet or beat rollNeeded
-		ALWAYS_TURNED, // "T": turned without a roll
-		DESTROYED, // "D": the undead is destroyed outright
+		ROLL_REQUIRED, // 1d20 must meet or beat rollNeeded
+		ALWAYS_TURNED, // turned without a roll
+		DESTROYED, // the undead is destroyed outright
 	};
 
 	struct TurningResult
@@ -50,22 +50,22 @@ namespace CppRL
 
 	// The table's own encoding. A negative value is an outcome that needs no
 	// roll; anything positive is a d20 target.
-	inline constexpr int TURNING_BEYOND_POWER = -1; // "--"
-	inline constexpr int TURNING_ALWAYS = -2; // "T"
-	inline constexpr int TURNING_DESTROY = -3; // "D"
+	inline constexpr int TURNING_BEYOND_POWER = -1; // cannot be affected
+	inline constexpr int TURNING_ALWAYS = -2; // turned without a roll
+	inline constexpr int TURNING_DESTROY = -3; // destroyed without a roll
 
 	inline constexpr int TURNING_MIN_HIT_DICE = 1;
 	inline constexpr int TURNING_MAX_HIT_DICE = 11;
-	inline constexpr std::size_t TURNING_PRINTED_COLUMNS = 12;
+	inline constexpr std::size_t TURNING_COLUMN_COUNT = 12;
 
 	// The last column covers 14 and up, so no level above this reads
 	// differently.
 	inline constexpr int TURNING_MAX_PRIEST_LEVEL = 14;
 
 	// The lowest priest level each column covers: 1 through 9, then 10-11,
-	// 12-13, and 14 and up. This is the only place the columns' levels are
-	// written down.
-	inline constexpr std::array<int, TURNING_PRINTED_COLUMNS>
+	// 12-13, and 14 and up. turning_column_for_level finds a level's column
+	// from these.
+	inline constexpr std::array<int, TURNING_COLUMN_COUNT>
 		TURNING_COLUMN_FIRST_LEVEL = {
 			1,
 			2,
@@ -84,7 +84,7 @@ namespace CppRL
 	// Rows are undead hit dice 1 through 11, the last row serving anything
 	// tougher.
 	inline constexpr std::array<
-		std::array<int, TURNING_PRINTED_COLUMNS>,
+		std::array<int, TURNING_COLUMN_COUNT>,
 		TURNING_MAX_HIT_DICE>
 		TURNING_TABLE = { {
 			// Twelve values a row: levels 1 to 9, then 10-11, 12-13, and 14 and
@@ -115,7 +115,7 @@ namespace CppRL
 		std::size_t column = 0;
 
 		for (
-			std::size_t candidate = 0; candidate < TURNING_PRINTED_COLUMNS;
+			std::size_t candidate = 0; candidate < TURNING_COLUMN_COUNT;
 			++candidate)
 		{
 			if (TURNING_COLUMN_FIRST_LEVEL[candidate] <= priestLevel)

@@ -15,8 +15,8 @@
   "mutations": [
     {
       "file": "src/MonsterAbilityTables.cpp",
-      "original": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?\n\t\t\t*printedStrength",
-      "mutated": "\t\tconst MonsterStrength strength = printedStrength.has_value() ?MonsterStrength{ printedStrength->score, 0 }",
+      "original": "\t\tconst MonsterStrength strength = givenStrength.has_value() ?\n\t\t\t*givenStrength",
+      "mutated": "\t\tconst MonsterStrength strength = givenStrength.has_value() ?MonsterStrength{ givenStrength->score, 0 }",
       "catches": "a record's own 18/00 built as a plain 18"
     },
     {
@@ -27,14 +27,14 @@
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
-      "original": "\t\t\t*printedStrength :\n\t\t\tmonster_strength_score(\n\t\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),\n\t\t\t\tsize);\n",
-      "mutated": "\t\t\t*printedStrength :\n\t\t\tmonster_strength_score(\n\t\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),CreatureSize::MEDIUM);\n",
+      "original": "\t\t\t*givenStrength :\n\t\t\tmonster_strength_score(\n\t\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),\n\t\t\t\tsize);\n",
+      "mutated": "\t\t\t*givenStrength :\n\t\t\tmonster_strength_score(\n\t\t\t\troll_dice(&dice, MONSTER_ABILITY_DICE),CreatureSize::MEDIUM);\n",
       "catches": "a rolled Strength read from the man-sized column whatever the monster's size"
     },
     {
       "file": "src/MonsterAbilityTables.cpp",
-      "original": "\tconst MonsterStrength strength = printedStrength.has_value()",
-      "mutated": "\tconst MonsterStrength strength = printedStrength.has_value() && false",
+      "original": "\tconst MonsterStrength strength = givenStrength.has_value()",
+      "mutated": "\tconst MonsterStrength strength = givenStrength.has_value() && false",
       "catches": "a Strength of its own ignored and one rolled instead, spending a die"
     },
     {

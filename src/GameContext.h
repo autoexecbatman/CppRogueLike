@@ -221,15 +221,14 @@ namespace CppRL
 
 		// The six as the creation screen allocated them, before the race is
 		// paid. They start at the score every ability starts at, so a blueprint
-		// that never reached the allocation screen still builds a legal
-		// character rather than a blank one.
+		// that never reached the allocation screen holds that score in all six.
 		std::array<int, ABILITY_COUNT> abilityScores{
-			METHOD_SIX_STARTING_SCORE,
-			METHOD_SIX_STARTING_SCORE,
-			METHOD_SIX_STARTING_SCORE,
-			METHOD_SIX_STARTING_SCORE,
-			METHOD_SIX_STARTING_SCORE,
-			METHOD_SIX_STARTING_SCORE,
+			ABILITY_STARTING_SCORE,
+			ABILITY_STARTING_SCORE,
+			ABILITY_STARTING_SCORE,
+			ABILITY_STARTING_SCORE,
+			ABILITY_STARTING_SCORE,
+			ABILITY_STARTING_SCORE,
 		};
 	};
 

@@ -15,9 +15,9 @@
   "mutations": [
     {
       "file": "src/MenuAbilityScores.cpp",
-      "original": "\tif (dieIndex >= METHOD_SIX_DICE)",
-      "mutated": "\tif (dieIndex > METHOD_SIX_DICE)",
-      "catches": "an eighth digit naming a die the method never rolled"
+      "original": "\tif (dieIndex >= ABILITY_DICE_COUNT)",
+      "mutated": "\tif (dieIndex > ABILITY_DICE_COUNT)",
+      "catches": "an eighth digit naming a die that was never rolled"
     },
     {
       "file": "src/MenuAbilityScores.cpp",

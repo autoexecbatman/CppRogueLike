@@ -27,8 +27,8 @@
     },
     {
       "file": "src/ThiefSkills.cpp",
-      "original": "constexpr int HIGHEST_PRINTED_DEXTERITY = 19;",
-      "mutated": "constexpr int HIGHEST_PRINTED_DEXTERITY = 18;",
+      "original": "constexpr int HIGHEST_LISTED_DEXTERITY = 19;",
+      "mutated": "constexpr int HIGHEST_LISTED_DEXTERITY = 18;",
       "catches": "the table's last row dropped, so 19 reads 18's"
     },
     {

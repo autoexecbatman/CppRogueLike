@@ -16,21 +16,21 @@
 //
 // Usage:
 //
-//   const std::vector<int> pool = roll_method_six_pool(*ctx.dice);   // seven d6
+//   const std::vector<int> pool = roll_ability_dice(*ctx.dice);   // seven d6
 //   AbilityAllocation allocation{ pool, CreatureClass::FIGHTER, racial_ability_modifiers(race) };
 //
 //   allocation.allocated(Ability::STRENGTH);        // -> 8, nothing spent yet
 //   allocation.can_spend(Ability::STRENGTH, 0);     // -> true, the first die fits
 //   allocation.spend(Ability::STRENGTH, 0);         // that die leaves the pool
 //   allocation.score(Ability::STRENGTH);            // -> allocated plus the race
-//   allocation.unmet_minimum();                     // -> the row, or nullopt
+//   allocation.unmet_minimum();                     // -> a minimum, or nullopt
 //   allocation.take_back(Ability::STRENGTH);        // the last die put there returns
 //   allocation.allocated_scores();                  // the six, for the blueprint
 //
 // `allocated` is what the character is built with and `score` is what the
 // player reads: a halfling's Strength shows one lower than it was allocated,
 // and the class minimum judges the lower number, because the race is paid
-// before the character exists.
+// once the character is built.
 
 #include <array>
 #include <optional>
@@ -45,10 +45,10 @@ namespace CppRL
 	class RandomDice;
 
 	// The score every ability starts at.
-	inline constexpr int METHOD_SIX_STARTING_SCORE = 8;
-	// How many dice a character spends.
-	inline constexpr std::size_t METHOD_SIX_DICE = 7;
-	// The score no ability may pass.
+	inline constexpr int ABILITY_STARTING_SCORE = 8;
+	// How many dice a new character gets.
+	inline constexpr std::size_t ABILITY_DICE_COUNT = 7;
+	// The score no die may carry an ability past.
 	inline constexpr int ABILITY_MAXIMUM = 18;
 
 	// The six, in the order every sheet and screen prints them.
@@ -109,8 +109,9 @@ namespace CppRL
 		int score{ 0 };
 	};
 
-	// What a class cannot be played without: Fighter 9 Strength, Thief 9
-	// Dexterity, Cleric 9 Wisdom and Mage 9 Intelligence. A monster has no row.
+	// What a class cannot be played without: Fighter 9 Strength, Rogue 9
+	// Dexterity, Cleric 9 Wisdom and Wizard 9 Intelligence. A monster needs
+	// nothing.
 	//
 	// Example:
 	//   class_ability_minimum(CreatureClass::CLERIC)->score;   // -> 9
@@ -118,12 +119,12 @@ namespace CppRL
 	[[nodiscard]] std::optional<ClassMinimum> class_ability_minimum(
 		CreatureClass creatureClass);
 
-	// The seven six-sided dice a new character spends, in the order they came
+	// The seven six-sided dice a new character gets, in the order they came
 	// up.
 	//
 	// Example, dice forced to 4, 4, 2, 1, 6, 3, 5:
-	//   roll_method_six_pool(dice);   // -> { 4, 4, 2, 1, 6, 3, 5 }
-	[[nodiscard]] std::vector<int> roll_method_six_pool(RandomDice& dice);
+	//   roll_ability_dice(dice);   // -> { 4, 4, 2, 1, 6, 3, 5 }
+	[[nodiscard]] std::vector<int> roll_ability_dice(RandomDice& dice);
 
 	class AbilityAllocation
 	{
@@ -178,7 +179,7 @@ namespace CppRL
 		// Returns the last die placed on that ability to the end of the pool.
 		void take_back(Ability ability);
 
-		// The class row this allocation does not yet satisfy, judged on
+		// The class minimum this allocation does not yet meet, judged on
 		// `score`, or nullopt when the character may be accepted.
 		[[nodiscard]] std::optional<ClassMinimum> unmet_minimum() const;
 

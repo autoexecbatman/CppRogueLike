@@ -67,16 +67,16 @@ namespace CppRL
 	// not on the dice alone.
 	//
 	// Example, a halfling fighter who has spent nothing, then one who has met
-	// the row:
+	// the minimum:
 	//   allocation_status_line(fresh);   // -> "Needs Strength 9"
 	//   allocation_status_line(ready);   // -> "Ready."
 	[[nodiscard]] std::string allocation_status_line(
 		const AbilityAllocation& allocation);
 
-	// Which die of the pool a typed character names, counting from '1'. The
-	// pool holds METHOD_SIX_DICE of them, so a digit past the last and anything
-	// that is not one of those digits name none - including the zero the input
-	// system gives for no key.
+	// Which die of the pool a typed character names, counting from '1'. A full
+	// pool holds ABILITY_DICE_COUNT dice. A digit past that, any other
+	// character and the zero the input system gives for no key name none.
+	// can_spend refuses a digit past the dice still left.
 	//
 	// Example:
 	//   die_index_for_character('1');   // -> 0
