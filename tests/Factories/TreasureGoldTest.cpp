@@ -103,13 +103,12 @@ namespace CppRL
 	{
 		const auto light =
 			ItemCreator::create_with_gold_amount(Vector2D{ 10, 10 }, 999, ctx);
-		EXPECT_EQ(light->enhancement.weight, 0)
+		EXPECT_EQ(light->weight, 0)
 			<< "a purse under a thousand is pocket change";
 
 		const auto heavy =
 			ItemCreator::create_with_gold_amount(Vector2D{ 10, 10 }, 7500, ctx);
-		EXPECT_EQ(heavy->enhancement.weight, 7)
-			<< "the part-thousand must not round up";
+		EXPECT_EQ(heavy->weight, 7) << "the part-thousand must not round up";
 	}
 
 } // namespace CppRL

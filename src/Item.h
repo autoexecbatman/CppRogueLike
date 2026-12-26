@@ -95,6 +95,8 @@ namespace CppRL
 		std::string itemKey; // JSON registry key
 		// What the item is called until its type is identified.
 		std::string appearance{};
+		// Pounds, enhanced or not. 0 is too light to count.
+		int weight{ 0 };
 		// Item category classification
 		ItemClass itemClass{ ItemClass::UNKNOWN };
 		ItemEnhancement enhancement; // Enhancement data

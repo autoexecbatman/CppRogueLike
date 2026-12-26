@@ -39,9 +39,16 @@
     },
     {
       "file": "src/ItemCreator.cpp",
-      "original": "\titem->enhancement.weight = InventoryOperations::coin_weight(goldAmount);",
-      "mutated": "\titem->enhancement.weight = params.weight;",
-      "catches": "a pile answering with the record's constant, which is the zero this issue opened on"
+      "original": "\titem->weight = InventoryOperations::coin_weight(goldAmount);",
+      "mutated": "\titem->weight = params.weight;",
+      "catches": "a pile answering with the record's constant, which is the zero this issue opened on",
+      "test": "TreasureGoldTest.APileWeighsWhatItsCoinsWeigh",
+      "right": 7,
+      "wrong": 0,
+      "says": [
+        "heavy->weight",
+        "Which is: 0"
+      ]
     }
   ]
 }

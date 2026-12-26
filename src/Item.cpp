@@ -55,6 +55,7 @@ namespace CppRL
 		baseValue = source.at("baseValue").get<int>();
 		itemKey = source.at("itemKey").get<std::string>();
 		appearance = source.at("appearance").get<std::string>();
+		weight = source.at("weight").get<int>();
 		itemClass = parse_item_class(source.at("itemClass").get<std::string>());
 
 		// Load enhancement data
@@ -116,6 +117,7 @@ namespace CppRL
 		output["baseValue"] = baseValue;
 		output["itemKey"] = itemKey;
 		output["appearance"] = appearance;
+		output["weight"] = weight;
 		output["itemClass"] = std::string{ encode_item_class(itemClass) };
 
 		// Save enhancement data

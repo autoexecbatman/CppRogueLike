@@ -65,7 +65,7 @@ namespace CppRL
 				Vector2D{ 0, 0 },
 				ActorData{ TileRef{}, "thing", ColorPairId::WHITE_BLACK });
 			item->set_value(value);
-			item->enhancement.weight = weight;
+			item->weight = weight;
 			return item;
 		}
 

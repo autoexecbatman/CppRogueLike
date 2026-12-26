@@ -184,7 +184,7 @@ namespace CppRL
 
 		const Item* corpse = corpse_on_the_floor();
 		ASSERT_NE(corpse, nullptr);
-		EXPECT_EQ(corpse->enhancement.weight, bodyWeight);
+		EXPECT_EQ(corpse->weight, bodyWeight);
 	}
 
 	// Everything it carried goes, not merely the first thing.

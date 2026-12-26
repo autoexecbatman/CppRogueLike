@@ -15,15 +15,28 @@
   "mutations": [
     {
       "file": "src/InventoryOperations.cpp",
-      "original": "\t\t\treturn get_total_weight(owner) + item.enhancement.weight <=\n\t\t\t\tget_max_weight(owner, dataManager);",
-      "mutated": "\t\t\treturn get_total_weight(owner) + item.enhancement.weight <\n\t\t\t\tget_max_weight(owner, dataManager);",
-      "catches": "an item that fits exactly being refused"
+      "original": "\t\t\treturn get_total_weight(owner) + item.weight <=\n\t\t\t\tget_max_weight(owner, dataManager);",
+      "mutated": "\t\t\treturn get_total_weight(owner) + item.weight <\n\t\t\t\tget_max_weight(owner, dataManager);",
+      "catches": "an item that fits exactly being refused",
+      "test": "CarryWeightTest.AnItemExactlyAtTheLimitFits",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "Actual: false",
+        "Expected: true"
+      ]
     },
     {
       "file": "src/InventoryOperations.cpp",
-      "original": "\t\t\treturn get_total_weight(owner) + item.enhancement.weight <=\n\t\t\t\tget_max_weight(owner, dataManager);",
-      "mutated": "\t\t\treturn item.enhancement.weight <=\n\t\t\t\tget_max_weight(owner, dataManager);",
-      "catches": "the pack's own weight ignored, so a full pack keeps accepting"
+      "original": "\t\t\treturn get_total_weight(owner) + item.weight <=\n\t\t\t\tget_max_weight(owner, dataManager);",
+      "mutated": "\t\t\treturn item.weight <=\n\t\t\t\tget_max_weight(owner, dataManager);",
+      "catches": "the pack's own weight ignored, so a full pack keeps accepting",
+      "test": "CarryWeightTest.WhatIsAlreadyCarriedCountsAgainstTheLimit",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the pack's own weight must count, not only the new item's"
+      ]
     },
     {
       "file": "src/InventoryOperations.cpp",

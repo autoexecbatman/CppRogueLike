@@ -227,7 +227,7 @@ namespace CppRL
 			for (const auto& item : owner.inventoryData.items)
 			{
 				assert(item && "the pack owns every entry it holds");
-				total += item->enhancement.weight;
+				total += item->weight;
 			}
 
 			// Worn gear is carried gear; only where it sits differs.
@@ -235,7 +235,7 @@ namespace CppRL
 			{
 				assert(
 					equipped.item && "an equipment slot owns the item in it");
-				total += equipped.item->enhancement.weight;
+				total += equipped.item->weight;
 			}
 
 			// The purse is carried too. Gold never enters the pack - a pile
@@ -267,7 +267,7 @@ namespace CppRL
 			const Creature& owner,
 			const DataManager& dataManager) noexcept
 		{
-			return get_total_weight(owner) + item.enhancement.weight <=
+			return get_total_weight(owner) + item.weight <=
 				get_max_weight(owner, dataManager);
 		}
 

@@ -159,7 +159,7 @@ namespace CppRL
 			.name = item.get_name(),
 			.stats = stats_of(item),
 			.worth = worth > 0 ? std::format("{} gp", worth) : std::string{},
-			.weight = std::format("{} lb", item.enhancement.weight),
+			.weight = std::format("{} lb", item.weight),
 		};
 	}
 

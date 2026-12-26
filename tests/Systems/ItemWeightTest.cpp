@@ -21,9 +21,16 @@
 #include <string>
 #include <string_view>
 
+#include <nlohmann/json.hpp>
+
+#include "src/Actor.h"
+#include "src/GameContext.h"
+#include "src/Item.h"
 #include "src/ItemClassification.h"
 #include "src/ItemCreator.h"
+#include "src/ItemEnhancements.h"
 #include "src/ItemRegistry.h"
+#include "src/Vector2D.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -263,8 +270,63 @@ namespace CppRL
 
 		ASSERT_TRUE(plateMail);
 		ASSERT_TRUE(dagger);
-		EXPECT_EQ(plateMail->enhancement.weight, 50);
-		EXPECT_EQ(dagger->enhancement.weight, 1);
+		EXPECT_EQ(plateMail->weight, 50);
+		EXPECT_EQ(dagger->weight, 1);
+	}
+
+	// An enhancement changes what an item does and what it is worth. It takes
+	// no pound off it, whether it was named or drawn.
+	TEST_F(ItemWeightTest, AnEnhancedItemWeighsWhatAPlainOneDoes)
+	{
+		GameContext ctx = mock.to_game_context();
+		for (const std::string& key : mock.itemRegistry.get_all_keys())
+		{
+			const int pounds = mock.itemRegistry.get_params(key).weight;
+
+			const auto named = ItemCreator::create_with_enhancement(
+				key,
+				Vector2D{ 0, 0 },
+				PrefixType::SHARP,
+				SuffixType::NONE,
+				ctx);
+			EXPECT_EQ(named->weight, pounds)
+				<< key << " with a named enhancement";
+
+			const auto drawn = ItemCreator::create(key, Vector2D{ 0, 0 }, ctx);
+			drawn->generate_random_enhancement(
+				MagicalPrefixes::ALLOWED,
+				mock.dice);
+			EXPECT_EQ(drawn->weight, pounds)
+				<< key << " with a drawn enhancement";
+		}
+	}
+
+	// A pile of coins stands beside the records, since its weight is in none
+	// of them.
+	TEST_F(ItemWeightTest, AnItemComesBackFromASaveWithItsWeight)
+	{
+		GameContext ctx = mock.to_game_context();
+		const auto weight_after_a_save = [](const Item& item)
+		{
+			nlohmann::json record;
+			item.save(record);
+			Item loaded{ Vector2D{ 0, 0 }, ActorData{} };
+			loaded.load(record);
+			return loaded.weight;
+		};
+
+		for (const std::string& key : mock.itemRegistry.get_all_keys())
+		{
+			const auto item = ItemCreator::create(key, Vector2D{ 0, 0 }, ctx);
+			EXPECT_EQ(
+				weight_after_a_save(*item),
+				mock.itemRegistry.get_params(key).weight)
+				<< key;
+		}
+
+		const auto coins =
+			ItemCreator::create_with_gold_amount(Vector2D{ 0, 0 }, 7000, ctx);
+		EXPECT_EQ(weight_after_a_save(*coins), 7) << "7000 coins";
 	}
 
 } // namespace CppRL

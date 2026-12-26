@@ -364,7 +364,7 @@ namespace CppRL
 		void load_pack(Player& player, int weight, GameContext& ctx)
 		{
 			auto burden = ItemCreator::create("dagger", player.position, ctx);
-			burden->enhancement.weight = weight;
+			burden->weight = weight;
 			[[maybe_unused]] const auto added = InventoryOperations::add_item(
 				player.inventoryData,
 				std::move(burden));

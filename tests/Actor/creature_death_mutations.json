@@ -33,9 +33,16 @@
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\tcorpse->enhancement.weight = get_corpse_weight();\n",
+      "original": "\tcorpse->weight = get_corpse_weight();\n",
       "mutated": "",
-      "catches": "a weightless body, so carrying corpses costs nothing"
+      "catches": "a weightless body, so carrying corpses costs nothing",
+      "test": "CreatureDeathTest.ACorpseWeighsWhatTheBodyWeighed",
+      "right": "the body's weight",
+      "wrong": 0,
+      "says": [
+        "corpse->weight",
+        "Which is: 0"
+      ]
     },
     {
       "file": "src/Creature.cpp",

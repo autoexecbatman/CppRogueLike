@@ -54,7 +54,7 @@
     },
     {
       "file": "src/ItemRow.cpp",
-      "original": "std::format(\"{} lb\", item.enhancement.weight)",
+      "original": "std::format(\"{} lb\", item.weight)",
       "mutated": "std::format(\"{} lb\", worth)",
       "catches": "a weight that repeats the worth",
       "test": "ItemRowTest.AWeightIsAlwaysGivenAndAWorthWhenThereIsOne",

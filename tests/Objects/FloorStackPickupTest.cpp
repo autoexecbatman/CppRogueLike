@@ -76,7 +76,7 @@ namespace CppRL
 			auto item = std::make_unique<Item>(
 				where,
 				ActorData{ TileRef{}, name, ColorPairId::WHITE_BLACK });
-			item->enhancement.weight = 1;
+			item->weight = 1;
 			Item& placed = *item;
 			InventoryOperations::add_item(*ctx.floorInventory, std::move(item));
 			return placed;

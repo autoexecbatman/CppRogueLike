@@ -15,9 +15,16 @@
   "mutations": [
     {
       "file": "src/ItemCreator.cpp",
-      "original": "\titem->enhancement.weight = params.weight;",
-      "mutated": "\titem->enhancement.weight = params.baseWeight;",
-      "catches": "the defect itself, an item weighing its draw odds"
+      "original": "\titem->weight = params.weight;",
+      "mutated": "\titem->weight = params.baseWeight;",
+      "catches": "the defect itself, an item weighing its draw odds",
+      "test": "ItemCreatorTest.AnItemWeighsItsWeightRatherThanItsSpawnRate",
+      "right": 7,
+      "wrong": 50,
+      "says": [
+        "carried",
+        "Which is: 50"
+      ]
     },
     {
       "file": "src/ItemRegistry.cpp",

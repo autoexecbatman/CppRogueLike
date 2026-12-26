@@ -195,7 +195,7 @@ namespace CppRL
 			item->set_value(params.value);
 			// What it costs to carry, which is a different question from how
 			// often it appears.
-			item->enhancement.weight = params.weight;
+			item->weight = params.weight;
 			return item;
 		}
 
@@ -248,7 +248,7 @@ namespace CppRL
 		item->set_value(goldAmount);
 		// A pile weighs what its coins weigh, by the purse's own rule, so a
 		// hoard reads the same on the floor as in hand.
-		item->enhancement.weight = InventoryOperations::coin_weight(goldAmount);
+		item->weight = InventoryOperations::coin_weight(goldAmount);
 		return item;
 	}
 

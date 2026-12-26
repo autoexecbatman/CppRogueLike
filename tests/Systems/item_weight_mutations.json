@@ -33,21 +33,40 @@
     },
     {
       "file": "src/ItemCreator.cpp",
-      "original": "\titem->enhancement.weight = params.weight;",
-      "mutated": "\titem->enhancement.weight = 0;",
-      "catches": "the weight in the data never reaching the item that is carried"
+      "original": "\titem->weight = params.weight;",
+      "mutated": "\titem->weight = 0;",
+      "catches": "the weight in the data never reaching the item that is carried",
+      "test": "ItemWeightTest.ACreatedItemCarriesItsRecordsWeight",
+      "right": 50,
+      "wrong": 0,
+      "says": [
+        "plateMail->weight",
+        "Which is: 0"
+      ]
     },
     {
       "file": "src/InventoryOperations.cpp",
-      "original": "\t\t\tfor (const EquippedItem& equipped : owner.equippedItems)\n\t\t\t{\n\t\t\t\tassert(\n\t\t\t\t\tequipped.item && \"an equipment slot owns the item in it\");\n\t\t\t\ttotal += equipped.item->enhancement.weight;\n\t\t\t}\n",
+      "original": "\t\t\tfor (const EquippedItem& equipped : owner.equippedItems)\n\t\t\t{\n\t\t\t\tassert(\n\t\t\t\t\tequipped.item && \"an equipment slot owns the item in it\");\n\t\t\t\ttotal += equipped.item->weight;\n\t\t\t}\n",
       "mutated": "",
-      "catches": "worn gear weighing nothing again, so armour is free once it is on"
+      "catches": "worn gear weighing nothing again, so armour is free once it is on",
+      "test": "CarryWeightTest.WhatIsWornCountsAgainstTheLimit",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "armour heavier than the carrier weighed nothing once it was worn"
+      ]
     },
     {
       "file": "src/InventoryOperations.cpp",
-      "original": "\t\t\tfor (const auto& item : owner.inventoryData.items)\n\t\t\t{\n\t\t\t\tassert(item && \"the pack owns every entry it holds\");\n\t\t\t\ttotal += item->enhancement.weight;\n\t\t\t}\n",
+      "original": "\t\t\tfor (const auto& item : owner.inventoryData.items)\n\t\t\t{\n\t\t\t\tassert(item && \"the pack owns every entry it holds\");\n\t\t\t\ttotal += item->weight;\n\t\t\t}\n",
       "mutated": "",
-      "catches": "the pack dropping out of the load once the body was added to it"
+      "catches": "the pack dropping out of the load once the body was added to it",
+      "test": "CarryWeightTest.WhatIsAlreadyCarriedCountsAgainstTheLimit",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the pack's own weight must count, not only the new item's"
+      ]
     },
     {
       "file": "src/InventoryOperations.cpp",
@@ -66,6 +85,19 @@
       "original": "\t\t\tint total = (owner.get_creature_class() == CreatureClass::MONSTER) ?\n\t\t\t\t0 :\n\t\t\t\tCLOTHING_POUNDS;",
       "mutated": "\t\t\tint total =0;",
       "catches": "the allowance dropped, which leaves every character five pounds light"
+    },
+    {
+      "file": "src/Item.cpp",
+      "original": "\t\tweight = source.at(\"weight\").get<int>();\n",
+      "mutated": "",
+      "catches": "a load that leaves every item weighing nothing",
+      "test": "ItemWeightTest.AnItemComesBackFromASaveWithItsWeight",
+      "right": 7,
+      "wrong": 0,
+      "says": [
+        "7000 coins",
+        "Which is: 0"
+      ]
     }
   ]
 }

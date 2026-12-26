@@ -208,7 +208,7 @@ namespace CppRL
 	TEST_F(ShopTransactionTest, APurchaseTooHeavyToCarryMovesNothing)
 	{
 		Item& onShelf = shelve("long_sword");
-		onShelf.enhancement.weight =
+		onShelf.weight =
 			InventoryOperations::get_max_weight(player, *ctx.dataManager) + 1;
 		player.adjust_gold(shop.get_buy_price(onShelf));
 		const int buyerGoldBefore = player.get_gold();
@@ -229,7 +229,7 @@ namespace CppRL
 	TEST_F(ShopTransactionTest, APurchaseExactlyAtTheCarryLimitGoesThrough)
 	{
 		Item& onShelf = shelve("long_sword");
-		onShelf.enhancement.weight =
+		onShelf.weight =
 			InventoryOperations::get_max_weight(player, *ctx.dataManager);
 		player.adjust_gold(shop.get_buy_price(onShelf));
 

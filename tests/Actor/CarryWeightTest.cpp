@@ -16,6 +16,8 @@
 
 #include <memory>
 
+#include <nlohmann/json.hpp>
+
 #include "src/Actor.h"
 #include "src/BodyPlanRegistry.h"
 #include "src/Colors.h"
@@ -50,7 +52,7 @@ namespace CppRL
 			auto item = std::make_unique<Item>(
 				Vector2D{ 0, 0 },
 				ActorData{ TileRef{}, "stone", ColorPairId::WHITE_BLACK });
-			item->enhancement.weight = weight;
+			item->weight = weight;
 			return item;
 		}
 
@@ -169,6 +171,36 @@ namespace CppRL
 				carrier,
 				*ctx.dataManager))
 			<< "the worn half of the load did not count";
+	}
+
+	// Saving a game takes nothing off the one who carries.
+	TEST_F(CarryWeightTest, TheLoadIsTheSameAfterASave)
+	{
+		constexpr int WORN = 50;
+		constexpr int PACKED = 4;
+		carrier.set_body_plan(mock.body_plans.get("humanoid"));
+		carrier.set_creature_class(CreatureClass::FIGHTER);
+		const int emptyHanded = InventoryOperations::get_total_weight(carrier);
+		carrier.wear(weighing(WORN), EquipmentSlot::BODY);
+		ASSERT_TRUE(
+			InventoryOperations::add_item(
+				carrier.inventoryData,
+				weighing(PACKED))
+				.has_value());
+
+		nlohmann::json record;
+		carrier.save(record);
+		Creature loaded{
+			Vector2D{ 0, 0 },
+			ActorData{ TileRef{}, "loaded", ColorPairId::WHITE_BLACK },
+		};
+		loaded.load(record);
+
+		ASSERT_EQ(loaded.equippedItems.size(), 1u);
+		ASSERT_EQ(loaded.inventoryData.items.size(), 1u);
+		EXPECT_EQ(
+			InventoryOperations::get_total_weight(loaded),
+			emptyHanded + WORN + PACKED);
 	}
 
 	// A character's clothes weigh five pounds. The game has no clothing item,

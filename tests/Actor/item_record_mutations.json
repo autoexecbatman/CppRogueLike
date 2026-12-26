@@ -39,6 +39,19 @@
       "original": "\t\tif (source.contains(\"pickable\"))\n\t\t{\n\t\t\tbehavior = load_behavior(source[\"pickable\"]);\n\t\t}",
       "mutated": "\t\tbehavior = load_behavior(source.at(\"pickable\"));",
       "catches": "an item with no behaviour refused, the one block that is legitimately absent"
+    },
+    {
+      "file": "src/Item.cpp",
+      "original": "weight = source.at(\"weight\").get<int>();",
+      "mutated": "weight = source.value(\"weight\", 0);",
+      "catches": "a record without a weight loading as a weightless item",
+      "test": "ItemSerializationTest.AnItemRecordWithNoWeightIsRefused",
+      "right": "refused",
+      "wrong": "loaded",
+      "says": [
+        "loaded->load(record)",
+        "Actual: it throws nothing"
+      ]
     }
   ]
 }

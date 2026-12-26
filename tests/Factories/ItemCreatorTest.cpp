@@ -191,7 +191,7 @@ namespace CppRL
 		mock.itemRegistry.load(apart.string());
 		auto item = ItemCreator::create("health_potion", Vector2D{ 0, 0 }, ctx);
 		ASSERT_TRUE(item);
-		const int carried = item->enhancement.weight;
+		const int carried = item->weight;
 
 		std::filesystem::remove(apart);
 

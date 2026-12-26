@@ -154,8 +154,7 @@ namespace CppRL
 				EXPECT_NE(found, underfoot.end())
 					<< monsterKey << " left no corpse";
 				Item* corpse = found == underfoot.end() ? nullptr : *found;
-				outcome.corpseWeight =
-					corpse == nullptr ? 0 : corpse->enhancement.weight;
+				outcome.corpseWeight = corpse == nullptr ? 0 : corpse->weight;
 
 				const bool isKey = entry == Entry::PICK_KEY;
 				ctx.inputSystem->queue_key(

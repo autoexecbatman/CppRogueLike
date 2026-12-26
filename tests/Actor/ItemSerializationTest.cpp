@@ -332,6 +332,17 @@ namespace CppRL
 			<< "a weapon with no hand requirement loaded quietly as one-handed";
 	}
 
+	// A record that names no weight is a broken record, not a weightless item.
+	TEST_F(ItemSerializationTest, AnItemRecordWithNoWeightIsRefused)
+	{
+		nlohmann::json record;
+		create_test_item()->save(record);
+		record.erase("weight");
+
+		const auto loaded = create_test_item();
+		EXPECT_THROW(loaded->load(record), nlohmann::json::exception);
+	}
+
 	// A scroll's animation was written as "scrollAnimation" and read as
 	// "animation", so it came back as whatever the default is. Any value but
 	// the default proves it survives.

@@ -2105,7 +2105,7 @@ namespace CppRL
 		auto corpse = std::make_unique<Item>(position, actorData);
 		corpse->actorData.name = corpseName;
 		corpse->actorData.tile = ctx.tileConfig->get("TILE_CORPSE");
-		corpse->enhancement.weight = get_corpse_weight();
+		corpse->weight = get_corpse_weight();
 		corpse->behavior =
 			CorpseFood{ corpseNutrition, corpseTaste, corpseEdibility };
 		InventoryOperations::add_item(*ctx.floorInventory, std::move(corpse));
