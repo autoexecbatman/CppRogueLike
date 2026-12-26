@@ -176,15 +176,19 @@ namespace CppRL
 		// A menu with a panel and a title and nothing else.
 		class TitledMenu : public BaseMenu
 		{
+		private:
+			ColorPairId titleColour{};
+
 		public:
-			explicit TitledMenu(GameContext& ctx)
+			TitledMenu(ColorPairId colour, GameContext& ctx) :
+				titleColour(colour)
 			{
 				menu_new(PANEL_WIDTH, PANEL_HEIGHT, PANEL_LEFT, 64, ctx);
 			}
 
 			void menu([[maybe_unused]] GameContext& ctx) override
 			{
-				menu_draw_title(SAMPLE_TITLE, ColorPairId::YELLOW_BLACK);
+				menu_draw_title(SAMPLE_TITLE, titleColour);
 			}
 		};
 
@@ -233,13 +237,21 @@ namespace CppRL
 			MockGameContext mock{};
 			GameContext ctx = mock.to_game_context();
 			ctx.renderer = &hidden.renderer;
-			TitledMenu menu{ ctx };
+			TitledMenu inGold{ ColorPairId::YELLOW_BLACK, ctx };
+			TitledMenu inSteel{ ColorPairId::CYAN_BLACK, ctx };
 
-			const auto draw_menu = [&]()
+			const auto draw_in_gold = [&]()
 			{
-				menu.menu(ctx);
+				inGold.menu(ctx);
 			};
-			const InkColumns ink = ink_columns(picture_of(draw_menu));
+			const auto draw_in_steel = [&]()
+			{
+				inSteel.menu(ctx);
+			};
+			// Only the letters change with the title's colour.
+			const InkColumns ink = ink_columns(difference_of(
+				picture_of(draw_in_gold),
+				picture_of(draw_in_steel)));
 
 			const int titleWidth = hidden.renderer.measure_title(SAMPLE_TITLE);
 			EXPECT_GE(ink.width(), titleWidth - LETTER_SIDE_BEARING)

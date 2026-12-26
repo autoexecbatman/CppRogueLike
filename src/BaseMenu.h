@@ -107,7 +107,10 @@ namespace CppRL
 		void menu_set_run_false() { run = false; }
 
 		void menu_draw_box();
-		void menu_draw_title(std::string_view title, ColorPairId colorPair);
+		// Draws the menu's title on a plate over the middle of the top beam.
+		void menu_draw_title(
+			std::string_view title,
+			ColorPairId colorPair) const;
 
 		virtual void menu(GameContext& ctx) = 0;
 

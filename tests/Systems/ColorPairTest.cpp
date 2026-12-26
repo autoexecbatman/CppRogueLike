@@ -1,7 +1,8 @@
 // file: ColorPairTest.cpp
 // The colour pairs as a closed set: each has its own row in the renderer's
-// table, its text can be read on the panel, and every colour the shipped data
-// names is one of them. Ivory is held to the same measure on the bars' fills.
+// table, its text can be read on the panel and on a title's plate, and every
+// colour the shipped data names is one of them. Ivory is held to the same
+// measure on the bars' fills.
 //
 // The round trip and the editor's cycle are covered by CodecRoundTripTest and
 // EnumCycleTest, which every enum with a string form goes through.
@@ -24,6 +25,7 @@
 #include <raylib.h>
 
 #include "src/Colors.h"
+#include "src/PanelDrawing.h"
 #include "src/Paths.h"
 #include "src/Renderer.h"
 #include "src/TileConfig.h"
@@ -91,6 +93,19 @@ namespace CppRL
 		{
 			EXPECT_GE(
 				contrast(text_colour(pair), UI_PANEL_FILL),
+				READABLE_CONTRAST)
+				<< color_pair_name(pair);
+		}
+	}
+
+	// A title may be in any of the colours, and its plate is lighter than the
+	// panel.
+	TEST(ColorPairTest, EveryTextColourCanBeReadOnATitlesPlate)
+	{
+		for (const ColorPairId pair : ALL_COLOR_PAIR)
+		{
+			EXPECT_GE(
+				contrast(text_colour(pair), TITLE_PLATE_FACE),
 				READABLE_CONTRAST)
 				<< color_pair_name(pair);
 		}

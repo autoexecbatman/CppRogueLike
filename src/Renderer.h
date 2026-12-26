@@ -425,15 +425,15 @@ namespace CppRL
 			Vector2D screenPos,
 			std::string_view text,
 			Color color) const;
-		// Draws a panel's title, in the title face. Its width is
-		// measure_title's; measure_text answers for the other face.
+		// Draws words in the title face, such as the pack's tabs. Their width
+		// is measure_title's; measure_text answers for the other face. A
+		// panel's title goes through draw_panel_title, which gives it a plate.
 		//
 		// Example:
-		//   const int width = renderer.measure_title("INVENTORY");
 		//   renderer.draw_title(
-		//       Vector2D{ (screenWidth - width) / 2, 16 },
-		//       "INVENTORY",
-		//       ColorPairId::YELLOW_BLACK);
+		//       Vector2D{ 128, 64 },
+		//       "Equipment",
+		//       ColorPairId::HIGHLIGHT_COLOR);
 		void draw_title(
 			Vector2D screenPos,
 			std::string_view title,

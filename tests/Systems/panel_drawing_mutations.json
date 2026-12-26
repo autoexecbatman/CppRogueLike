@@ -10,7 +10,7 @@
     "-Configuration",
     "Debug",
     "-Filter",
-    "--gtest_filter=PanelDrawingTest.*:AssertProbeDeathTest.ShadingAPanelSmallerThanItsShadowAborts"
+    "--gtest_filter=PanelDrawingTest.*:AssertProbeDeathTest.ShadingAPanelSmallerThanItsShadowAborts:AssertProbeDeathTest.ATitlesPlateWiderThanTheBeamAborts"
   ],
   "mutations": [
     {
@@ -132,6 +132,108 @@
       "original": "\t\t\t\tinteriorBottom - interiorTop);",
       "mutated": "\t\t\t\tinteriorBottom - interiorTop - UI_PANEL_BORDER);",
       "catches": "a divider's shadows that end before the bottom beam"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_TOP = 5;",
+      "mutated": "TITLE_PLATE_TOP = 28;",
+      "catches": "a plate that hangs over the first row of text"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_TOP = 5;",
+      "mutated": "TITLE_PLATE_TOP = -8;",
+      "catches": "a plate that sticks out above its panel"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_HEIGHT = 40;",
+      "mutated": "TITLE_PLATE_HEIGHT = 20;",
+      "catches": "a plate so low that the beam's bright line shows under it"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_MARGIN = 24;",
+      "mutated": "TITLE_PLATE_MARGIN = 4;",
+      "catches": "a title whose first letter touches the plate's edge"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_MARGIN = 24;",
+      "mutated": "TITLE_PLATE_MARGIN = 40;",
+      "catches": "a plate that covers the corners of a narrow panel"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_EDGE = 2;",
+      "mutated": "TITLE_PLATE_EDGE = 0;",
+      "catches": "a plate without its edges"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "CAPITAL_TOP = 5;",
+      "mutated": "CAPITAL_TOP = 3;",
+      "catches": "letters two pixels too low on the plate"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "CAPITAL_HEIGHT = 18;",
+      "mutated": "CAPITAL_HEIGHT = 33;",
+      "catches": "a title placed by its whole line, with the letters too high"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.x + (panelWidth - plateWidth) / 2,",
+      "mutated": "(panelWidth - plateWidth) / 2,",
+      "catches": "a plate placed in the window and not in its panel"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.x + (panelWidth - plateWidth) / 2,",
+      "mutated": "topLeft.x + (panelWidth - plateWidth) / 3,",
+      "catches": "a plate off the middle of its panel"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.y + TITLE_PLATE_TOP,",
+      "mutated": "TITLE_PLATE_TOP,",
+      "catches": "a plate at the top of the window and not of its panel"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TITLE_PLATE_HEIGHT,\n\t\t\tTITLE_PLATE_DARK_EDGE);",
+      "mutated": "TITLE_PLATE_HEIGHT,\n\t\t\tTITLE_PLATE_LIGHT_EDGE);",
+      "catches": "a plate lit from every side"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\tplateWidth - TITLE_PLATE_EDGE,",
+      "mutated": "\t\t\tplateWidth,",
+      "catches": "a plate whose right edge is as light as its left"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\tTITLE_PLATE_FACE);",
+      "mutated": "\t\t\tUI_PANEL_FILL);",
+      "catches": "a plate in the panel's own colour"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "renderer.measure_title(title) + 2 * TITLE_PLATE_MARGIN;",
+      "mutated": "renderer.measure_text(title) + 2 * TITLE_PLATE_MARGIN;",
+      "catches": "a plate as wide as the title would be in another face"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "plate.x + TITLE_PLATE_MARGIN,",
+      "mutated": "plate.x + TITLE_PLATE_MARGIN / 2,",
+      "catches": "a title that leans to the left of its plate"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "plateWidth <= panelWidth - 2 * GUI_FRAME_RULE_WIDTH &&",
+      "mutated": "plateWidth <= panelWidth - GUI_FRAME_RULE_WIDTH &&",
+      "catches": "a plate allowed to cover one of the corners"
     }
   ]
 }

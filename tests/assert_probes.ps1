@@ -258,6 +258,11 @@ $probes = @(
         anchor = 'assert(width >= SHADOW_DEPTH && height >= SHADOW_DEPTH && "draw_panel_shadow: the opening is smaller than the shadow");'
     },
     @{
+        test   = "AssertProbeDeathTest.ATitlesPlateWiderThanTheBeamAborts"
+        file   = "src/PanelDrawing.cpp"
+        anchor = 'assert(plateWidth <= panelWidth - 2 * GUI_FRAME_RULE_WIDTH && "draw_panel_title: the plate is wider than the top beam");'
+    },
+    @{
         test   = "AssertProbeDeathTest.LoadingASheetWithNoFileOfItsOwnAborts"
         file   = "src/Renderer.cpp"
         anchor = 'assert(source != sheet_sources::ALL.end() && "Renderer::load_tile_sheet: the sheet has no file of its own");'

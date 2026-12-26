@@ -56,7 +56,8 @@
 // aborts and names the function that drew.
 //
 // A test that checks how something looks draws it through picture_of, which
-// returns the pixels, and reads one of them with pixel_at.
+// returns the pixels, and reads one of them with pixel_at. difference_of
+// shows where two pictures differ, and painted_box how far that reaches.
 //
 // The renderer draws without Renderer::init, which opens a full-screen window
 // of its own. Text comes out in the game's own colours, since those are a table
@@ -64,6 +65,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstdarg>
 #include <cstdio>
@@ -303,6 +305,70 @@ namespace CppRL
 			static_cast<size_t>(row) *
 				static_cast<size_t>(HIDDEN_WINDOW_WIDTH) +
 			static_cast<size_t>(col));
+	}
+
+	// Whether two pixels look the same. Their transparency is left out:
+	// nothing stands behind a picture.
+	inline bool is_same_colour(Color one, Color other)
+	{
+		return one.r == other.r && one.g == other.g && one.b == other.b;
+	}
+
+	// A picture that is white where two others differ and black where they
+	// are the same. A word drawn in two colours leaves only its letters.
+	//
+	// Example, in a child:
+	//   const std::vector<Color> letters =
+	//       difference_of(picture_of(draw_in_gold), picture_of(draw_in_red));
+	inline std::vector<Color> difference_of(
+		const std::vector<Color>& one,
+		const std::vector<Color>& other)
+	{
+		std::vector<Color> difference{};
+		for (size_t index = 0; index < one.size(); ++index)
+		{
+			const bool isSame = is_same_colour(one.at(index), other.at(index));
+			difference.push_back(
+				isSame ? Color{ 0, 0, 0, 255 } : Color{ 255, 255, 255, 255 });
+		}
+		return difference;
+	}
+
+	// The first and last column and row a picture has any colour in.
+	struct PaintedBox
+	{
+		int left{ 0 };
+		int right{ -1 };
+		int top{ 0 };
+		int bottom{ -1 };
+	};
+
+	// Finds that box. A picture that is all black gives one whose right
+	// is -1.
+	inline PaintedBox painted_box(const std::vector<Color>& picture)
+	{
+		PaintedBox box{
+			.left = HIDDEN_WINDOW_WIDTH,
+			.right = -1,
+			.top = HIDDEN_WINDOW_HEIGHT,
+			.bottom = -1,
+		};
+		for (int row = 0; row < HIDDEN_WINDOW_HEIGHT; ++row)
+		{
+			for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
+			{
+				if (!is_same_colour(
+						pixel_at(picture, col, row),
+						Color{ 0, 0, 0, 255 }))
+				{
+					box.left = std::min(box.left, col);
+					box.right = std::max(box.right, col);
+					box.top = std::min(box.top, row);
+					box.bottom = std::max(box.bottom, row);
+				}
+			}
+		}
+		return box;
 	}
 
 	// A child body that opens a renderer, closes it, and passes: whether one

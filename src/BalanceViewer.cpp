@@ -11,6 +11,7 @@
 #include "InputSystem.h"
 #include "ItemFactory.h"
 #include "MonsterFactory.h"
+#include "PanelDrawing.h"
 #include "Renderer.h"
 
 namespace CppRL
@@ -62,13 +63,11 @@ namespace CppRL
 			screenHeight,
 			*ctx.tileConfig);
 
-		std::string title =
-			std::format("BALANCE VIEWER  --  Dungeon Level {}", dungeonLevel);
-		int titleW = ctx.renderer->measure_title(title);
-		int titleX = (screenWidth - titleW) / 2;
-		ctx.renderer->draw_title(
-			Vector2D{ titleX, fontOff },
-			title,
+		draw_panel_title(
+			*ctx.renderer,
+			Vector2D{ 0, 0 },
+			screenWidth,
+			std::format("BALANCE VIEWER  --  Dungeon Level {}", dungeonLevel),
 			ColorPairId::YELLOW_BLACK);
 
 		std::string_view hint = "[ESC] or [SPACE] to close";

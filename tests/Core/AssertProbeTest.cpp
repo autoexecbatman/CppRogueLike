@@ -893,6 +893,21 @@ namespace CppRL
 		EXPECT_DEATH(draw_panel_shadow(Vector2D{ 0, 0 }, 200, 47), refusal);
 	}
 
+	// Without a window a title measures 0, so its plate is 48 wide. The two
+	// corners take 60 of the panel, which leaves it 47.
+	TEST_F(AssertProbeDeathTest, ATitlesPlateWiderThanTheBeamAborts)
+	{
+		const Renderer renderer{};
+		EXPECT_DEATH(
+			draw_panel_title(
+				renderer,
+				Vector2D{ 0, 0 },
+				107,
+				"TRADE",
+				ColorPairId::YELLOW_BLACK),
+			"plate is wider than the top beam");
+	}
+
 	// GUI1 is the second frame of GUI0 and has no file of its own.
 	TEST_F(AssertProbeDeathTest, LoadingASheetWithNoFileOfItsOwnAborts)
 	{

@@ -2,6 +2,7 @@
 //
 // The map's zoom moves the map. A menu or a panel that fills the window keeps
 // its place, its size and its frame, and a centred menu stands in the middle.
+// Each of them has its title on a plate.
 //
 // Eight screens, listed in screens() below, are drawn into a picture each at
 // the zoom the game opens with and again at every other one, and the pictures
@@ -41,6 +42,7 @@
 #include "src/MenuName.h"
 #include "src/MenuTrade.h"
 #include "src/NotificationMenu.h"
+#include "src/PanelDrawing.h"
 #include "src/Player.h"
 #include "src/Renderer.h"
 #include "src/TileRef.h"
@@ -66,45 +68,6 @@ namespace CppRL
 			"The title is the widest line"
 		};
 
-		// The first and last column and row a picture has any colour in.
-		struct PaintedBox
-		{
-			int left{ 0 };
-			int right{ -1 };
-			int top{ 0 };
-			int bottom{ -1 };
-		};
-
-		// Whether a pixel is any colour but black.
-		bool is_painted(Color pixel)
-		{
-			return pixel.r > 0 || pixel.g > 0 || pixel.b > 0;
-		}
-
-		PaintedBox painted_box(const std::vector<Color>& pixels)
-		{
-			PaintedBox box{
-				.left = HIDDEN_WINDOW_WIDTH,
-				.right = -1,
-				.top = HIDDEN_WINDOW_HEIGHT,
-				.bottom = -1,
-			};
-			for (int row = 0; row < HIDDEN_WINDOW_HEIGHT; ++row)
-			{
-				for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
-				{
-					if (is_painted(pixel_at(pixels, col, row)))
-					{
-						box.left = std::min(box.left, col);
-						box.right = std::max(box.right, col);
-						box.top = std::min(box.top, row);
-						box.bottom = std::max(box.bottom, row);
-					}
-				}
-			}
-			return box;
-		}
-
 		// How many pixels two pictures of one size differ in.
 		int differing_pixels(
 			const std::vector<Color>& first,
@@ -115,7 +78,7 @@ namespace CppRL
 			{
 				const Color& one = first.at(index);
 				const Color& other = second.at(index);
-				if (one.r != other.r || one.g != other.g || one.b != other.b)
+				if (!is_same_colour(one, other))
 				{
 					++count;
 				}
@@ -340,6 +303,39 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// Draws every screen and checks a title's plate hangs in the middle of
+		// its top border.
+		[[noreturn]] void every_screen_has_its_title_on_a_plate()
+		{
+			DrawnInterface drawn{};
+			for (const NamedScreen& screen : screens())
+			{
+				const std::vector<Color> picture =
+					drawn.picture_of_menu(*screen.open(drawn.ctx));
+				const int panelTop = painted_box(picture).top;
+				const int firstTextRow = panel_text_row_y(panelTop, 0);
+				int left{ HIDDEN_WINDOW_WIDTH };
+				int right{ -1 };
+				for (int row = panelTop; row < firstTextRow; ++row)
+				{
+					for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
+					{
+						if (is_same_colour(
+								pixel_at(picture, col, row),
+								TITLE_PLATE_FACE))
+						{
+							left = std::min(left, col);
+							right = std::max(right, col);
+						}
+					}
+				}
+				EXPECT_GE(right, 0) << screen.name << " has no plate";
+				EXPECT_NEAR(left, HIDDEN_WINDOW_WIDTH - 1 - right, UNEVEN_PIXEL)
+					<< screen.name << ": the plate is off the middle";
+			}
+			finish_the_child();
+		}
+
 		// Checks the bottom panel's columns against the ones the game opens
 		// with.
 		[[noreturn]] void the_bottom_panels_columns_stay_put()
@@ -383,6 +379,11 @@ namespace CppRL
 	TEST(InterfaceZoomTest, ACentredMenuStandsInTheMiddle)
 	{
 		expect_child_passes(&a_centred_menu_stands_in_the_middle);
+	}
+
+	TEST(InterfaceZoomTest, EveryScreenHasItsTitleOnAPlate)
+	{
+		expect_child_passes(&every_screen_has_its_title_on_a_plate);
 	}
 
 	TEST(InterfaceZoomTest, TheBottomPanelsColumnsStayPut)

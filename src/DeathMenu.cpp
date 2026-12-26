@@ -98,20 +98,12 @@ namespace CppRL
 			menuHeight,
 			*ctx.tileConfig);
 
+		menu_draw_title("* YOU HAVE DIED *", ColorPairId::RED_BLACK);
+
 		// Text sits inside the panel's border on every side.
 		const int textX = menuStartX + UI_PANEL_BORDER;
 		const int textWidth = menuWidth - 2 * UI_PANEL_BORDER;
 		int textY = menuStartY + UI_PANEL_BORDER;
-
-		// Title, centred across the panel rather than on the text column.
-		const std::string_view title = "* YOU HAVE DIED *";
-		const int titleX =
-			menuStartX + (menuWidth - renderer.measure_title(title)) / 2;
-		renderer.draw_title(
-			Vector2D{ titleX, textY },
-			title,
-			ColorPairId::RED_BLACK);
-		textY += TEXT_ROW_PITCH * 2;
 
 		renderer.draw_text(
 			Vector2D{ textX, textY },

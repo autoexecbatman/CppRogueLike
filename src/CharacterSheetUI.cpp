@@ -17,6 +17,7 @@
 #include "InputSystem.h"
 #include "ItemEnhancements.h"
 #include "LevelUpSystem.h"
+#include "PanelDrawing.h"
 #include "Player.h"
 #include "Renderer.h"
 #include "WeaponDamageRegistry.h"
@@ -392,12 +393,11 @@ namespace CppRL
 		ctx.renderer
 			->draw_frame(Vector2D{ 0, 0 }, screenW, screenH, *ctx.tileConfig);
 
-		std::string_view title = "CHARACTER SHEET";
-		int title_w = ctx.renderer->measure_title(title);
-		int title_x = (screenW - title_w) / 2;
-		ctx.renderer->draw_title(
-			Vector2D{ title_x, font_off },
-			title,
+		draw_panel_title(
+			*ctx.renderer,
+			Vector2D{ 0, 0 },
+			screenW,
+			"CHARACTER SHEET",
 			ColorPairId::YELLOW_BLACK);
 
 		std::string_view hint = "[ESC] or [SPACE] to close";

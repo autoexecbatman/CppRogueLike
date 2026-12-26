@@ -58,6 +58,7 @@
 #include "ItemClassification.h"
 #include "ItemRegistry.h"
 #include "MessageSystem.h"
+#include "PanelDrawing.h"
 #include "Pickable.h"
 #include "Player.h"
 #include "PlayerTurn.h"
@@ -287,12 +288,11 @@ namespace CppRL
 		ctx.renderer
 			->draw_frame(Vector2D{ 0, 0 }, screenW, screenH, *ctx.tileConfig);
 
-		std::string_view title = "INVENTORY";
-		int titleW = ctx.renderer->measure_title(title);
-		int titleX = (screenW - titleW) / 2;
-		ctx.renderer->draw_title(
-			Vector2D{ titleX, fontOff },
-			title,
+		draw_panel_title(
+			*ctx.renderer,
+			Vector2D{ 0, 0 },
+			screenW,
+			"INVENTORY",
 			ColorPairId::YELLOW_BLACK);
 
 		const CloseButtonArea closeBtn{ *ctx.renderer };

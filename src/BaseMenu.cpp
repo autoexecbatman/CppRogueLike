@@ -9,6 +9,7 @@
 #include "Colors.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "PanelDrawing.h"
 #include "Renderer.h"
 
 namespace CppRL
@@ -146,16 +147,15 @@ namespace CppRL
 
 	void BaseMenu::menu_draw_title(
 		std::string_view title,
-		ColorPairId colorPair)
+		ColorPairId colorPair) const
 	{
 		assert(
 			renderer && "BaseMenu::menu_draw_title called without a renderer");
 
-		int fontOff = (UI_PANEL_BORDER - renderer->get_font_size()) / 2;
-		int titleWidth = renderer->measure_title(title);
-		int pixelX = menuStartX + (menuWidth - titleWidth) / 2;
-		renderer->draw_title(
-			Vector2D{ pixelX, menuStartY + fontOff },
+		draw_panel_title(
+			*renderer,
+			Vector2D{ menuStartX, menuStartY },
+			menuWidth,
 			title,
 			colorPair);
 	}

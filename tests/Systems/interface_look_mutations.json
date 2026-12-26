@@ -44,15 +44,15 @@
       "catches": "a title drawn in one face and measured in the other"
     },
     {
-      "file": "src/BaseMenu.cpp",
-      "original": "renderer->draw_title(\n\t\t\tVector2D{ pixelX, menuStartY + fontOff },",
-      "mutated": "renderer->draw_text(\n\t\t\tVector2D{ pixelX, menuStartY + fontOff },",
+      "file": "src/PanelDrawing.cpp",
+      "original": "renderer.draw_title(\n",
+      "mutated": "renderer.draw_text(\n",
       "catches": "a menu writing its title in the face of its text"
     },
     {
-      "file": "src/BaseMenu.cpp",
-      "original": "int titleWidth = renderer->measure_title(title);",
-      "mutated": "int titleWidth = renderer->measure_text(title);",
+      "file": "src/PanelDrawing.cpp",
+      "original": "renderer.measure_title(title) + 2 * TITLE_PLATE_MARGIN;",
+      "mutated": "renderer.measure_text(title) + 2 * TITLE_PLATE_MARGIN;",
       "catches": "a menu's title centred by the width of another face"
     },
     {
@@ -114,6 +114,12 @@
       "original": "int widestText = ctx.renderer->measure_title(TITLE);",
       "mutated": "int widestText = 0;",
       "catches": "a right-click menu too narrow for its own title"
+    },
+    {
+      "file": "src/PanelDrawing.h",
+      "original": "TITLE_PLATE_FACE{ 44, 32, 27, 255 };",
+      "mutated": "TITLE_PLATE_FACE{ 58, 42, 34, 255 };",
+      "catches": "a plate too light for a grey title"
     }
   ]
 }

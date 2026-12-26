@@ -2,7 +2,8 @@
 //
 // How the inside of a panel looks: an even face in the middle that gets darker
 // towards every beam round it, and never brighter than the colour the text was
-// chosen for.
+// chosen for. And its title, which stands on a plate of its own over the top
+// beam, with no wood between its letters.
 //
 // A menu's panel and the panel at the bottom of the screen are drawn in a child
 // with a hidden window (tests/mocks/HiddenRenderer.h), and their pixels are
@@ -23,13 +24,16 @@
 #include <raylib.h>
 
 #include "src/ArmorClass.h"
+#include "src/Colors.h"
 #include "src/CreatureClass.h"
 #include "src/ExperienceReward.h"
 #include "src/GameContext.h"
 #include "src/Gui.h"
 #include "src/HealthPool.h"
+#include "src/PanelDrawing.h"
 #include "src/Player.h"
 #include "src/Renderer.h"
+#include "src/TileConfig.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
@@ -55,6 +59,17 @@ namespace CppRL
 		// The most two neighbouring pixels may differ by in one channel. More
 		// would show as a line.
 		constexpr int UNSEEN_STEP{ 1 };
+
+		// The most two margins that should be even may differ by: an odd
+		// number of pixels cannot be shared evenly.
+		constexpr int UNEVEN_PIXEL{ 1 };
+
+		// The same beside a word, whose first and last letter have empty
+		// sides of their own.
+		constexpr int LETTER_SIDE_BEARING{ 6 };
+
+		// The least a title keeps from its plate's edges.
+		constexpr int AIR_ROUND_A_TITLE{ 8 };
 
 		// How far the bottom panel stays free of text beside a beam.
 		constexpr int CLEAR_OF_TEXT{ 10 };
@@ -92,13 +107,6 @@ namespace CppRL
 					face.place.y + distance * face.inwards.y));
 			}
 			return colours;
-		}
-
-		// Whether two pixels look the same. Their transparency is left out:
-		// nothing stands behind the picture.
-		bool is_same_colour(Color one, Color other)
-		{
-			return one.r == other.r && one.g == other.g && one.b == other.b;
 		}
 
 		// Whether two pixels are at most one unseen step apart. Where two
@@ -251,6 +259,141 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// Checks a plate lies over the whole beam, clear of the corners and of
+		// the first text row, in the middle of its panel.
+		void expect_a_plate_over_the_beam(
+			std::string_view title,
+			const PaintedBox& plate,
+			int width)
+		{
+			const int panelRight = PANEL_PLACE.x + width - 1;
+			EXPECT_GE(plate.top, PANEL_PLACE.y) << title;
+			EXPECT_GE(plate.bottom, PANEL_PLACE.y + GUI_FRAME_TOP_RULE_DEPTH)
+				<< title << ": the beam shows under the plate";
+			EXPECT_LT(plate.bottom, panel_text_row_y(PANEL_PLACE.y, 0))
+				<< title << ": the plate covers the first text row";
+			EXPECT_GE(plate.left, PANEL_PLACE.x + GUI_FRAME_RULE_WIDTH)
+				<< title << ": the plate covers a corner";
+			EXPECT_NEAR(
+				plate.left - PANEL_PLACE.x,
+				panelRight - plate.right,
+				UNEVEN_PIXEL)
+				<< title << ": the plate is off the middle";
+		}
+
+		// Checks a title's letters stand in the middle of the plate, with air
+		// on every side and nothing but its face between them.
+		void expect_letters_on_the_plate(
+			std::string_view title,
+			const PaintedBox& plate,
+			const std::vector<Color>& inGold,
+			const std::vector<Color>& letterPixels)
+		{
+			const PaintedBox letters = painted_box(letterPixels);
+			EXPECT_GE(letters.left - plate.left, AIR_ROUND_A_TITLE) << title;
+			EXPECT_GE(letters.top - plate.top, AIR_ROUND_A_TITLE) << title;
+			EXPECT_NEAR(
+				letters.left - plate.left,
+				plate.right - letters.right,
+				LETTER_SIDE_BEARING)
+				<< title << ": the letters lean to one side";
+			EXPECT_NEAR(
+				letters.top - plate.top,
+				plate.bottom - letters.bottom,
+				UNEVEN_PIXEL)
+				<< title << ": the letters stand too high or too low";
+
+			int offTheFace{ 0 };
+			for (int row = letters.top; row <= letters.bottom; ++row)
+			{
+				for (int col = letters.left; col <= letters.right; ++col)
+				{
+					const bool isLetter =
+						pixel_at(letterPixels, col, row).r > 0;
+					if (!isLetter &&
+						!is_alike(pixel_at(inGold, col, row), TITLE_PLATE_FACE))
+					{
+						++offTheFace;
+					}
+				}
+			}
+			EXPECT_EQ(offTheFace, 0)
+				<< title
+				<< ": pixels between the letters that are not the plate";
+		}
+
+		// Checks a plate's edges: light above and on the left, dark below and
+		// on the right, and both lighter than the face.
+		void expect_a_light_and_a_dark_edge(
+			std::string_view title,
+			const PaintedBox& plate,
+			const std::vector<Color>& inGold)
+		{
+			const int middleCol = (plate.left + plate.right) / 2;
+			const int middleRow = (plate.top + plate.bottom) / 2;
+			const Color above = pixel_at(inGold, middleCol, plate.top);
+			const Color below = pixel_at(inGold, middleCol, plate.bottom);
+			EXPECT_GT(above.r, below.r) << title;
+			EXPECT_GT(below.r, TITLE_PLATE_FACE.r) << title;
+			EXPECT_TRUE(
+				is_same_colour(above, pixel_at(inGold, plate.left, middleRow)))
+				<< title << ": the left edge is not the light one";
+			EXPECT_TRUE(
+				is_same_colour(below, pixel_at(inGold, plate.right, middleRow)))
+				<< title << ": the right edge is not the dark one";
+		}
+
+		// Draws one title on the narrowest panel it can have, and checks its
+		// plate.
+		void expect_a_title_on_its_plate(
+			const Renderer& renderer,
+			const TileConfig& tileConfig,
+			std::string_view title)
+		{
+			const int width =
+				panel_width_for_text(renderer.measure_title(title));
+			const auto draw_panel = [&]()
+			{
+				renderer
+					.draw_frame(PANEL_PLACE, width, PANEL_HEIGHT, tileConfig);
+			};
+			const auto draw_titled_in = [&](ColorPairId colour)
+			{
+				draw_panel();
+				draw_panel_title(renderer, PANEL_PLACE, width, title, colour);
+			};
+			const std::vector<Color> bare = picture_of(draw_panel);
+			const std::vector<Color> inGold = picture_of(
+				[&]() { draw_titled_in(ColorPairId::YELLOW_BLACK); });
+			const std::vector<Color> inSteel =
+				picture_of([&]() { draw_titled_in(ColorPairId::CYAN_BLACK); });
+			// What the title adds to the panel, and what of that changes with
+			// its colour.
+			const PaintedBox plate = painted_box(difference_of(bare, inGold));
+			const std::vector<Color> letterPixels =
+				difference_of(inGold, inSteel);
+
+			expect_a_plate_over_the_beam(title, plate, width);
+			expect_letters_on_the_plate(title, plate, inGold, letterPixels);
+			expect_a_light_and_a_dark_edge(title, plate, inGold);
+		}
+
+		// Checks a short title and a longer one.
+		[[noreturn]] void a_title_stands_on_its_plate()
+		{
+			HiddenRenderer hidden{};
+			load_menu_art(hidden.renderer);
+			MockGameContext mock{};
+			for (const std::string_view title : { "TRADE", "INVENTORY" })
+			{
+				expect_a_title_on_its_plate(
+					hidden.renderer,
+					mock.tile_config,
+					title);
+			}
+			finish_the_child();
+		}
+
 		// Draws the panel at the bottom of the screen and checks both faces of
 		// its two dividers against the beams at its ends.
 		[[noreturn]] void the_dividers_shade_the_bottom_panel()
@@ -337,6 +480,11 @@ namespace CppRL
 	TEST(PanelDrawingTest, APanelGetsDarkerTowardsItsBeams)
 	{
 		expect_child_passes(&a_panel_gets_darker_towards_its_beams);
+	}
+
+	TEST(PanelDrawingTest, ATitleStandsOnItsPlate)
+	{
+		expect_child_passes(&a_title_stands_on_its_plate);
 	}
 
 	TEST(PanelDrawingTest, TheDividersShadeTheBottomPanel)

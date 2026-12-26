@@ -54,6 +54,36 @@
       "original": "int pixelX = 2 * UI_PANEL_BORDER;",
       "mutated": "int pixelX = 2 * renderer.get_tile_size();",
       "catches": "the pack's tabs starting two map tiles in"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "\t\t\tmenuWidth,\n\t\t\ttitle,",
+      "mutated": "\t\t\tmenuHeight,\n\t\t\ttitle,",
+      "catches": "a menu's title centred over the wrong width"
+    },
+    {
+      "file": "src/DeathMenu.cpp",
+      "original": "\t\tmenu_draw_title(\"* YOU HAVE DIED *\", ColorPairId::RED_BLACK);\n",
+      "mutated": "",
+      "catches": "a death screen without its title"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\tscreenW,\n\t\t\t\"INVENTORY\",",
+      "mutated": "\t\t\tscreenH,\n\t\t\t\"INVENTORY\",",
+      "catches": "a pack titled off its middle"
+    },
+    {
+      "file": "src/CharacterSheetUI.cpp",
+      "original": "\t\t\tscreenW,\n\t\t\t\"CHARACTER SHEET\",",
+      "mutated": "\t\t\tscreenH,\n\t\t\t\"CHARACTER SHEET\",",
+      "catches": "a character sheet titled off its middle"
+    },
+    {
+      "file": "src/BalanceViewer.cpp",
+      "original": "\t\t\tscreenWidth,\n\t\t\tstd::format(",
+      "mutated": "\t\t\tscreenHeight,\n\t\t\tstd::format(",
+      "catches": "a balance viewer titled off its middle"
     }
   ]
 }
