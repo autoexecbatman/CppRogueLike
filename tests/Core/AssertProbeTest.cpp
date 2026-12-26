@@ -71,6 +71,7 @@
 #include "src/MenuSell.h"
 #include "src/MonsterAttacker.h"
 #include "src/MonsterCreator.h"
+#include "src/PanelDrawing.h"
 #include "src/Pickable.h"
 #include "src/Player.h"
 #include "src/PlayerController.h"
@@ -881,6 +882,15 @@ namespace CppRL
 		EXPECT_DEATH(
 			renderer.draw_frame(Vector2D{ 0, 0 }, 200, 200, tileConfig),
 			"Renderer::draw_frame called before sheets are loaded");
+	}
+
+	// In a panel smaller than its shadow, the shadow would come out on the
+	// far side. The assertion comes before any raylib call.
+	TEST_F(AssertProbeDeathTest, ShadingAPanelSmallerThanItsShadowAborts)
+	{
+		const char* const refusal = "opening is smaller than the shadow";
+		EXPECT_DEATH(draw_panel_shadow(Vector2D{ 0, 0 }, 47, 200), refusal);
+		EXPECT_DEATH(draw_panel_shadow(Vector2D{ 0, 0 }, 200, 47), refusal);
 	}
 
 	// GUI1 is the second frame of GUI0 and has no file of its own.

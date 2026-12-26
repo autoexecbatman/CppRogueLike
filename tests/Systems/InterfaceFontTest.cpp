@@ -18,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <raylib.h>
 
@@ -154,14 +155,14 @@ namespace CppRL
 		};
 
 		// The leftmost and rightmost column holding any colour but black.
-		InkColumns ink_columns(const Image& picture)
+		InkColumns ink_columns(const std::vector<Color>& picture)
 		{
-			InkColumns ink{ .first = picture.width, .last = -1 };
-			for (int row = 0; row < picture.height; ++row)
+			InkColumns ink{ .first = HIDDEN_WINDOW_WIDTH, .last = -1 };
+			for (int row = 0; row < HIDDEN_WINDOW_HEIGHT; ++row)
 			{
-				for (int col = 0; col < picture.width; ++col)
+				for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
 				{
-					const Color pixel = GetImageColor(picture, col, row);
+					const Color pixel = pixel_at(picture, col, row);
 					if (pixel.r > 0 || pixel.g > 0 || pixel.b > 0)
 					{
 						ink.first = std::min(ink.first, col);
@@ -208,20 +209,14 @@ namespace CppRL
 			const int titleWidth = hidden.renderer.measure_title(SAMPLE_TITLE);
 			const int textWidth = hidden.renderer.measure_text(SAMPLE_TITLE);
 
-			const RenderTexture2D canvas =
-				LoadRenderTexture(HIDDEN_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
-			BeginTextureMode(canvas);
-			ClearBackground(Color{ 0, 0, 0, 255 });
-			hidden.renderer.draw_title(
-				Vector2D{ 100, 100 },
-				SAMPLE_TITLE,
-				ColorPairId::YELLOW_BLACK);
-			EndTextureMode();
-
-			const Image picture = LoadImageFromTexture(canvas.texture);
-			const InkColumns ink = ink_columns(picture);
-			UnloadImage(picture);
-			UnloadRenderTexture(canvas);
+			const auto draw_sample = [&]()
+			{
+				hidden.renderer.draw_title(
+					Vector2D{ 100, 100 },
+					SAMPLE_TITLE,
+					ColorPairId::YELLOW_BLACK);
+			};
+			const InkColumns ink = ink_columns(picture_of(draw_sample));
 
 			EXPECT_GT(titleWidth, textWidth + LETTER_SIDE_BEARING)
 				<< "the title face measures like the text face";
@@ -240,17 +235,11 @@ namespace CppRL
 			ctx.renderer = &hidden.renderer;
 			TitledMenu menu{ ctx };
 
-			const RenderTexture2D canvas =
-				LoadRenderTexture(HIDDEN_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
-			BeginTextureMode(canvas);
-			ClearBackground(Color{ 0, 0, 0, 255 });
-			menu.menu(ctx);
-			EndTextureMode();
-
-			const Image picture = LoadImageFromTexture(canvas.texture);
-			const InkColumns ink = ink_columns(picture);
-			UnloadImage(picture);
-			UnloadRenderTexture(canvas);
+			const auto draw_menu = [&]()
+			{
+				menu.menu(ctx);
+			};
+			const InkColumns ink = ink_columns(picture_of(draw_menu));
 
 			const int titleWidth = hidden.renderer.measure_title(SAMPLE_TITLE);
 			EXPECT_GE(ink.width(), titleWidth - LETTER_SIDE_BEARING)

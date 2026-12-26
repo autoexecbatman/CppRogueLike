@@ -18,6 +18,7 @@
 #include "HungerSystem.h"
 #include "LogMessage.h"
 #include "MessageSystem.h"
+#include "PanelDrawing.h"
 #include "Player.h"
 #include "PlayerController.h"
 #include "Renderer.h"
@@ -363,6 +364,9 @@ namespace CppRL
 			const int dividerX :
 			{ columns.firstDivider, columns.secondDivider })
 		{
+			draw_divider_shadow(
+				Vector2D{ dividerX, interiorTop },
+				interiorBottom - interiorTop);
 			ctx.renderer->draw_tile_screen_sized(
 				Vector2D{ dividerX, baseY },
 				tileConfig.get("GUI_FRAME_T"),

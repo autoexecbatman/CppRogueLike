@@ -1,0 +1,137 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=PanelDrawingTest.*:AssertProbeDeathTest.ShadingAPanelSmallerThanItsShadowAborts"
+  ],
+  "mutations": [
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "SHADOW_DEPTH = 48;",
+      "mutated": "SHADOW_DEPTH = 64;",
+      "catches": "a shadow that reaches under the first letters of a menu"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "SHADOW_DEPTH = 48;",
+      "mutated": "SHADOW_DEPTH = 24;",
+      "catches": "a shadow so narrow that it reads as a line along the wood"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "SHADOW_AT_THE_BEAM{ 0, 0, 0, 153 };",
+      "mutated": "SHADOW_AT_THE_BEAM{ 0, 0, 0, 60 };",
+      "catches": "a shadow too faint to lift the wood off the panel"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "SHADOW_AT_THE_BEAM{ 0, 0, 0, 153 };",
+      "mutated": "SHADOW_AT_THE_BEAM{ 120, 90, 60, 153 };",
+      "catches": "a glow beside the wood, brighter than the colour text is read on"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "SHADOW_AT_ITS_END{ 0, 0, 0, 0 };",
+      "mutated": "SHADOW_AT_ITS_END{ 0, 0, 0, 40 };",
+      "catches": "a shadow that ends in an edge"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\twidth,\n\t\t\tSHADOW_DEPTH,\n\t\t\tSHADOW_AT_THE_BEAM,\n\t\t\tSHADOW_AT_ITS_END);",
+      "mutated": "\t\t\twidth,\n\t\t\tSHADOW_DEPTH,\n\t\t\tSHADOW_AT_ITS_END,\n\t\t\tSHADOW_AT_THE_BEAM);",
+      "catches": "the top beam's shadow upside down"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\twidth,\n\t\t\tSHADOW_DEPTH,\n\t\t\tSHADOW_AT_THE_BEAM,",
+      "mutated": "\t\t\twidth / 4,\n\t\t\tSHADOW_DEPTH,\n\t\t\tSHADOW_AT_THE_BEAM,",
+      "catches": "a shadow that stops before the end of the top beam"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.y + height - SHADOW_DEPTH,",
+      "mutated": "topLeft.y + height,",
+      "catches": "the bottom beam's shadow drawn on the beam's far side"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.x + width - SHADOW_DEPTH,",
+      "mutated": "topLeft.x + width,",
+      "catches": "the right beam's shadow drawn on the beam's far side"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\ttopLeft.x,\n\t\t\ttopLeft.y,\n\t\t\tSHADOW_DEPTH,\n\t\t\theight,\n\t\t\tSHADOW_AT_THE_BEAM,\n\t\t\tSHADOW_AT_ITS_END);",
+      "mutated": "\t\t\ttopLeft.x,\n\t\t\ttopLeft.y,\n\t\t\tSHADOW_DEPTH,\n\t\t\theight,\n\t\t\tSHADOW_AT_ITS_END,\n\t\t\tSHADOW_AT_THE_BEAM);",
+      "catches": "the left beam's shadow turned round"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.x - SHADOW_DEPTH,",
+      "mutated": "topLeft.x,",
+      "catches": "a divider that shades nothing to its left"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "topLeft.x + GUI_FRAME_RULE_WIDTH,",
+      "mutated": "topLeft.x,",
+      "catches": "a divider whose right shadow starts under its own wood"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "width >= SHADOW_DEPTH &&",
+      "mutated": "true &&",
+      "catches": "a panel narrower than its shadow, which would come out on the far side"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "height >= SHADOW_DEPTH &&",
+      "mutated": "true &&",
+      "catches": "the same for a panel lower than its shadow"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "screenPos.x + GUI_FRAME_RULE_WIDTH,",
+      "mutated": "screenPos.x,",
+      "catches": "a menu's shadow measured from the panel's edge, half of it under wood"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "screenPos.y + GUI_FRAME_TOP_RULE_DEPTH,",
+      "mutated": "screenPos.y + GUI_FRAME_BOTTOM_RULE_DEPTH,",
+      "catches": "a bright line of two pixels between the top beam and its shadow"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "width - 2 * GUI_FRAME_RULE_WIDTH,",
+      "mutated": "width - GUI_FRAME_RULE_WIDTH,",
+      "catches": "the right shadow pushed under the right beam"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "height - GUI_FRAME_TOP_RULE_DEPTH - GUI_FRAME_BOTTOM_RULE_DEPTH);",
+      "mutated": "height - GUI_FRAME_TOP_RULE_DEPTH);",
+      "catches": "the bottom shadow pushed under the bottom beam"
+    },
+    {
+      "file": "src/Gui.cpp",
+      "original": "Vector2D{ dividerX, interiorTop },",
+      "mutated": "Vector2D{ dividerX - DIVIDER_CELL_OFFSET, interiorTop },",
+      "catches": "a divider's shadows measured from its cell instead of its wood"
+    },
+    {
+      "file": "src/Gui.cpp",
+      "original": "\t\t\t\tinteriorBottom - interiorTop);",
+      "mutated": "\t\t\t\tinteriorBottom - interiorTop - UI_PANEL_BORDER);",
+      "catches": "a divider's shadows that end before the bottom beam"
+    }
+  ]
+}

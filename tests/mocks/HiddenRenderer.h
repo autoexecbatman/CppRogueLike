@@ -55,6 +55,9 @@
 // other sheet it draws from. In Debug, drawing from a sheet nobody loaded
 // aborts and names the function that drew.
 //
+// A test that checks how something looks draws it through picture_of, which
+// returns the pixels, and reads one of them with pixel_at.
+//
 // The renderer draws without Renderer::init, which opens a full-screen window
 // of its own. Text comes out in the game's own colours, since those are a table
 // and need no window.
@@ -65,7 +68,9 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <string_view>
+#include <vector>
 
 #include <raylib.h>
 
@@ -258,6 +263,46 @@ namespace CppRL
 	inline void load_menu_art(Renderer& renderer)
 	{
 		load_sheet(renderer, TileSheet::SHEET_FRAME);
+	}
+
+	// Draws on black, over the size of the hidden window, and returns the
+	// pixels row by row from the top.
+	//
+	// Example, in a child:
+	//   HiddenRenderer hidden{};
+	//   const auto draw_box = []()
+	//   { DrawRectangle(10, 20, 5, 5, Color{ 9, 8, 7, 255 }); };
+	//   const std::vector<Color> picture = picture_of(draw_box);
+	//   pixel_at(picture, 10, 20).r;   // -> 9
+	//   pixel_at(picture, 9, 20).r;    // -> 0
+	inline std::vector<Color> picture_of(const std::function<void()>& draw)
+	{
+		const RenderTexture2D canvas =
+			LoadRenderTexture(HIDDEN_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
+		BeginTextureMode(canvas);
+		ClearBackground(Color{ 0, 0, 0, 255 });
+		draw();
+		EndTextureMode();
+
+		Image image = LoadImageFromTexture(canvas.texture);
+		// A texture that was drawn into is stored bottom row first.
+		ImageFlipVertical(&image);
+		Color* colors = LoadImageColors(image);
+		std::vector<Color> pixels(colors, colors + image.width * image.height);
+		UnloadImageColors(colors);
+		UnloadImage(image);
+		UnloadRenderTexture(canvas);
+		return pixels;
+	}
+
+	// One pixel of what picture_of returned. Refuses, by exception, a place
+	// outside the picture.
+	inline Color pixel_at(const std::vector<Color>& picture, int col, int row)
+	{
+		return picture.at(
+			static_cast<size_t>(row) *
+				static_cast<size_t>(HIDDEN_WINDOW_WIDTH) +
+			static_cast<size_t>(col));
 	}
 
 	// A child body that opens a renderer, closes it, and passes: whether one

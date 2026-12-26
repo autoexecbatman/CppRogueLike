@@ -439,9 +439,10 @@ namespace CppRL
 			std::string_view title,
 			ColorPairId colorPair) const;
 
-		// Draws a panel: the dark fill and the wooden frame round it. The
-		// corners are set against the edges and the runs between them are
-		// tiled, so the frame closes on any rectangle.
+		// Draws a panel: the dark fill, the wooden frame round it, and the
+		// shadow the frame casts on the fill. The corners are set against the
+		// edges and the runs between them are tiled, so the frame closes on
+		// any rectangle.
 		void draw_frame(
 			Vector2D screenPos,
 			int width,

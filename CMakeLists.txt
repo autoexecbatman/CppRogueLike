@@ -446,6 +446,8 @@ set(SOURCE_FILES # Add Source Files Here !
     # UI - New UI classes
     ${PROJECT_SOURCE_DIR}/CloseButtonArea.cpp
     ${PROJECT_SOURCE_DIR}/CloseButtonArea.h
+    ${PROJECT_SOURCE_DIR}/PanelDrawing.cpp
+    ${PROJECT_SOURCE_DIR}/PanelDrawing.h
     ${PROJECT_SOURCE_DIR}/InventoryUI.cpp
     ${PROJECT_SOURCE_DIR}/InventoryUI.h
     ${PROJECT_SOURCE_DIR}/LevelUpUI.cpp

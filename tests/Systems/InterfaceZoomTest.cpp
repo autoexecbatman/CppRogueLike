@@ -93,10 +93,7 @@ namespace CppRL
 			{
 				for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
 				{
-					const size_t index = static_cast<size_t>(row) *
-							static_cast<size_t>(HIDDEN_WINDOW_WIDTH) +
-						static_cast<size_t>(col);
-					if (is_painted(pixels.at(index)))
+					if (is_painted(pixel_at(pixels, col, row)))
 					{
 						box.left = std::min(box.left, col);
 						box.right = std::max(box.right, col);
@@ -156,27 +153,13 @@ namespace CppRL
 			}
 
 			// One frame of a menu, drawn on black, as a list of pixels.
-			std::vector<Color> picture_of(BaseMenu& menu)
+			std::vector<Color> picture_of_menu(BaseMenu& menu)
 			{
-				const RenderTexture2D canvas = LoadRenderTexture(
-					HIDDEN_WINDOW_WIDTH,
-					HIDDEN_WINDOW_HEIGHT);
-				BeginTextureMode(canvas);
-				ClearBackground(Color{ 0, 0, 0, 255 });
-				menu.menu(ctx);
-				EndTextureMode();
-
-				Image image = LoadImageFromTexture(canvas.texture);
-				// A texture that was drawn into is stored bottom row first.
-				ImageFlipVertical(&image);
-				Color* colors = LoadImageColors(image);
-				std::vector<Color> pixels(
-					colors,
-					colors + image.width * image.height);
-				UnloadImageColors(colors);
-				UnloadImage(image);
-				UnloadRenderTexture(canvas);
-				return pixels;
+				const auto draw_menu = [&]()
+				{
+					menu.menu(ctx);
+				};
+				return picture_of(draw_menu);
 			}
 		};
 
@@ -304,7 +287,8 @@ namespace CppRL
 			const std::vector<NamedScreen> all = screens();
 			for (const NamedScreen& screen : all)
 			{
-				expected.push_back(drawn.picture_of(*screen.open(drawn.ctx)));
+				expected.push_back(
+					drawn.picture_of_menu(*screen.open(drawn.ctx)));
 				EXPECT_GE(painted_box(expected.back()).right, 0)
 					<< screen.name << " drew nothing, so nothing is compared";
 			}
@@ -314,7 +298,7 @@ namespace CppRL
 				for (size_t index = 0; index < all.size(); ++index)
 				{
 					const std::vector<Color> picture =
-						drawn.picture_of(*all.at(index).open(drawn.ctx));
+						drawn.picture_of_menu(*all.at(index).open(drawn.ctx));
 					EXPECT_EQ(differing_pixels(expected.at(index), picture), 0)
 						<< all.at(index).name << " at a tile of "
 						<< renderer.get_tile_size();
@@ -337,7 +321,7 @@ namespace CppRL
 					const std::string_view title =
 						SAMPLE_TITLE.substr(0, length);
 					const PaintedBox box = painted_box(
-						drawn.picture_of(*list_menu(title, drawn.ctx)));
+						drawn.picture_of_menu(*list_menu(title, drawn.ctx)));
 					EXPECT_NEAR(
 						box.left,
 						HIDDEN_WINDOW_WIDTH - 1 - box.right,

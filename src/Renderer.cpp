@@ -23,6 +23,7 @@
 #include "FighterSheet.h"
 #include "Item.h"
 #include "ItemClassification.h"
+#include "PanelDrawing.h"
 #include "PlayerMotion.h"
 #include "Renderer.h"
 #include "TileConfig.h"
@@ -1349,6 +1350,13 @@ namespace CppRL
 			"Renderer::draw_frame called before sheets are loaded");
 
 		DrawRectangle(screenPos.x, screenPos.y, width, height, UI_PANEL_FILL);
+		draw_panel_shadow(
+			Vector2D{
+				screenPos.x + GUI_FRAME_RULE_WIDTH,
+				screenPos.y + GUI_FRAME_TOP_RULE_DEPTH,
+			},
+			width - 2 * GUI_FRAME_RULE_WIDTH,
+			height - GUI_FRAME_TOP_RULE_DEPTH - GUI_FRAME_BOTTOM_RULE_DEPTH);
 
 		const auto draw_cell =
 			[&](int pixelX, int pixelY, std::string_view tileName)

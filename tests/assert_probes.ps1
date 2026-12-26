@@ -253,6 +253,11 @@ $probes = @(
         anchor = 'assert(sheetsLoaded && "Renderer::draw_frame called before sheets are loaded");'
     },
     @{
+        test   = "AssertProbeDeathTest.ShadingAPanelSmallerThanItsShadowAborts"
+        file   = "src/PanelDrawing.cpp"
+        anchor = 'assert(width >= SHADOW_DEPTH && height >= SHADOW_DEPTH && "draw_panel_shadow: the opening is smaller than the shadow");'
+    },
+    @{
         test   = "AssertProbeDeathTest.LoadingASheetWithNoFileOfItsOwnAborts"
         file   = "src/Renderer.cpp"
         anchor = 'assert(source != sheet_sources::ALL.end() && "Renderer::load_tile_sheet: the sheet has no file of its own");'
