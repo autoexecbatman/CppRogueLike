@@ -84,6 +84,66 @@
       "original": "\t\t\tscreenWidth,\n\t\t\tstd::format(",
       "mutated": "\t\t\tscreenHeight,\n\t\t\tstd::format(",
       "catches": "a balance viewer titled off its middle"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "Vector2D{ menuStartX + UI_PANEL_BORDER, rowTop },",
+      "mutated": "Vector2D{ menuStartX, rowTop },",
+      "catches": "a menu's highlight that begins on the beam"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "\t\t\t\tmenuWidth - 2 * UI_PANEL_BORDER);",
+      "mutated": "\t\t\t\tmenuWidth - UI_PANEL_BORDER);",
+      "catches": "a menu's highlight that ends on the beam"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "Vector2D{ UI_PANEL_BORDER, row_top_y(row) },",
+      "mutated": "Vector2D{ UI_PANEL_BORDER, row_top_y(row + 1) },",
+      "catches": "the pack's highlight one row too low"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\tctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);",
+      "mutated": "\t\t\tctx.renderer->get_screen_width() - UI_PANEL_BORDER);",
+      "catches": "the pack's highlight that ends on the beam"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "draw_highlight(Vector2D{ tab.pixelX, tabY }, tab.width);",
+      "mutated": "draw_highlight(Vector2D{ tab.pixelX, tabY }, tab.width + 8);",
+      "catches": "a tab's highlight wider than its word"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\tif (isOpen)\n",
+      "mutated": "\t\t\tif (!isOpen)\n",
+      "catches": "the closed tabs highlighted instead of the open one"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TEXT_RAISE = 3;",
+      "mutated": "TEXT_RAISE = 2;",
+      "catches": "tails and brackets that touch the line below them"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "TEXT_RAISE = 3;",
+      "mutated": "TEXT_RAISE = 6;",
+      "catches": "brackets that touch the line above them"
+    },
+    {
+      "file": "src/BaseMenu.cpp",
+      "original": "int glyphY = text_y_in_row(rowTop, fontSize);",
+      "mutated": "int glyphY = rowTop;",
+      "catches": "a menu that places its letters by itself, on the lower line"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "Vector2D{ tab.pixelX, tabY },\n\t\t\t\ttab.text,",
+      "mutated": "Vector2D{ tab.pixelX, tabY + 4 },\n\t\t\t\ttab.text,",
+      "catches": "a tab's word on the lower line"
     }
   ]
 }

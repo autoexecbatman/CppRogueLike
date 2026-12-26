@@ -3,8 +3,8 @@
 // file: PanelDrawing.h
 //
 // What the code draws on a panel by itself, from rectangles and gradients,
-// with no art: the shadow its beams cast on it, and the plate its title
-// stands on.
+// with no art: the shadow its beams cast on it, the plate its title stands
+// on, and the highlight under the chosen row.
 //
 // A beam is a piece of the panel's wooden frame: one along each edge, and in
 // the panel at the bottom of the screen the two dividers as well. The shadow is
@@ -28,8 +28,18 @@
 //       "INVENTORY",
 //       ColorPairId::YELLOW_BLACK);
 //
-// All of them draw into the frame that is open, so they need a window and
-// belong between Renderer::begin_frame and Renderer::end_frame.
+// The chosen row gets its highlight before its text, which is then drawn in
+// ColorPairId::HIGHLIGHT_COLOR:
+//
+//   draw_highlight(Vector2D{ 64, 128 }, 1152);
+//   ctx.renderer->draw_text(
+//       Vector2D{ 64, text_y_in_row(128, fontSize) },
+//       "Load Game",
+//       ColorPairId::HIGHLIGHT_COLOR);
+//
+// Every function named draw_ draws into the frame that is open, so it needs a
+// window and belongs between Renderer::begin_frame and Renderer::end_frame.
+// text_y_in_row only calculates.
 
 #include <string_view>
 
@@ -83,6 +93,24 @@ namespace CppRL
 		int panelWidth,
 		std::string_view title,
 		ColorPairId colorPair);
+
+	// Draws the highlight under one row of text: a bar as tall as the row,
+	// with a gold line along its top and its bottom. topLeft and width are
+	// the text's own column, over which the bar is even; past both ends it
+	// fades out, inside the border a panel keeps free of text.
+	//
+	// Example, for a row across a panel that fills a window 1280 wide:
+	//   draw_highlight(Vector2D{ 64, 128 }, 1152);
+	//   // even over columns 64 to 1215, gone at 32 and at 1247
+	void draw_highlight(Vector2D topLeft, int width);
+
+	// Where a line in the text face is drawn so that all its letters stand
+	// inside their row, clear of the highlight's two lines. rowTop is the
+	// row's first pixel.
+	//
+	// Example, for the first row of a panel at the top of the window:
+	//   text_y_in_row(64, 33);   // -> 61, the letters fill 66 to 93
+	[[nodiscard]] int text_y_in_row(int rowTop, int fontSize);
 
 	// end of file: PanelDrawing.h
 

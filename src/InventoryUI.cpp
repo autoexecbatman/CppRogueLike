@@ -112,7 +112,7 @@ namespace CppRL
 
 		int row_text_y(int fontSize, int row)
 		{
-			return row_top_y(row) + (UI_TEXT_ROW_PITCH - fontSize) / 2;
+			return text_y_in_row(row_top_y(row), fontSize);
 		}
 	} // namespace
 
@@ -353,24 +353,16 @@ namespace CppRL
 			band.has_value() ? colour_for(*band) : ColorPairId::WHITE_BLACK);
 	}
 
-	// Draws the highlight bar across the panel, under a row's text.
+	// Draws the highlight across the panel, under a row's text.
 	void InventoryUI::draw_highlight_row(int row, GameContext& ctx)
 	{
 		assert(
 			ctx.renderer &&
 			"InventoryUI::draw_highlight_row called without a renderer");
 
-		int barX = UI_PANEL_BORDER;
-		int barW = ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER;
-
-		ColorPair pair =
-			ctx.renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
-		DrawRectangle(
-			barX,
-			row_top_y(row),
-			barW,
-			UI_TEXT_ROW_PITCH,
-			pair.background);
+		draw_highlight(
+			Vector2D{ UI_PANEL_BORDER, row_top_y(row) },
+			ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);
 	}
 
 	InventoryUI::InventoryUI(
@@ -685,18 +677,11 @@ namespace CppRL
 			const bool isOpen = tab.screen == activeScreen;
 			if (isOpen)
 			{
-				ColorPair pair =
-					ctx.renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
-				DrawRectangle(
-					tab.pixelX - TAB_HIT_PADDING,
-					tabY,
-					tab.width + TAB_HIT_PADDING * 2,
-					UI_TEXT_ROW_PITCH,
-					pair.background);
+				draw_highlight(Vector2D{ tab.pixelX, tabY }, tab.width);
 			}
 
 			ctx.renderer->draw_title(
-				Vector2D{ tab.pixelX, row_text_y(fontSize, TAB_ROW) },
+				Vector2D{ tab.pixelX, tabY },
 				tab.text,
 				row_color(isOpen, ColorPairId::WHITE_BLACK));
 		}

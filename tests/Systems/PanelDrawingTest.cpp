@@ -2,8 +2,9 @@
 //
 // How the inside of a panel looks: an even face in the middle that gets darker
 // towards every beam round it, and never brighter than the colour the text was
-// chosen for. And its title, which stands on a plate of its own over the top
-// beam, with no wood between its letters.
+// chosen for. Its title, which stands on a plate of its own over the top
+// beam, with no wood between its letters. And the highlight under the chosen
+// row, which is even under the text and fades out past both ends.
 //
 // A menu's panel and the panel at the bottom of the screen are drawn in a child
 // with a hidden window (tests/mocks/HiddenRenderer.h), and their pixels are
@@ -70,6 +71,15 @@ namespace CppRL
 
 		// The least a title keeps from its plate's edges.
 		constexpr int AIR_ROUND_A_TITLE{ 8 };
+
+		// Where the sample highlight stands.
+		constexpr Vector2D HIGHLIGHT_PLACE{ 101, 67 };
+		constexpr int HIGHLIGHT_WIDTH{ 300 };
+
+		// The least a highlight takes to fade out, and the most one channel
+		// may change from one pixel to the next on the way.
+		constexpr int SHORTEST_FADE{ 24 };
+		constexpr int SOFT_STEP{ 8 };
 
 		// How far the bottom panel stays free of text beside a beam.
 		constexpr int CLEAR_OF_TEXT{ 10 };
@@ -394,6 +404,100 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// Checks one row of a highlight: the colour asked for all along the
+		// text, and past both ends a fade that never gets brighter again and
+		// has no hard edge.
+		void expect_even_then_fading(
+			const std::vector<Color>& picture,
+			const PaintedBox& painted,
+			int row,
+			Color expected)
+		{
+			const int textRight = HIGHLIGHT_PLACE.x + HIGHLIGHT_WIDTH - 1;
+			for (int col = HIGHLIGHT_PLACE.x; col <= textRight; ++col)
+			{
+				EXPECT_TRUE(
+					is_same_colour(pixel_at(picture, col, row), expected))
+					<< "column " << col << ", row " << row;
+			}
+
+			const std::vector<BeamFace> ends{
+				{ "left end", { painted.left - 1, row }, { 1, 0 } },
+				{ "right end", { painted.right + 1, row }, { -1, 0 } },
+			};
+			for (const BeamFace& end : ends)
+			{
+				const std::vector<Color> colours = colours_from(
+					picture,
+					end,
+					HIGHLIGHT_PLACE.x - painted.left + 2);
+				for (size_t step = 1; step < colours.size(); ++step)
+				{
+					const int rise =
+						colours.at(step).r - colours.at(step - 1).r;
+					EXPECT_GE(rise, 0) << end.name << ", row " << row;
+					EXPECT_LE(rise, SOFT_STEP)
+						<< end.name << ", row " << row << ": a hard edge";
+				}
+			}
+		}
+
+		// Draws a highlight on a panel's fill and checks every row of it.
+		[[noreturn]] void a_highlight_fades_out_past_its_text()
+		{
+			HiddenRenderer hidden{};
+			const auto draw_fill = []()
+			{
+				DrawRectangle(
+					0,
+					0,
+					HIDDEN_WINDOW_WIDTH,
+					HIDDEN_WINDOW_HEIGHT,
+					UI_PANEL_FILL);
+			};
+			const auto draw_highlighted = [&]()
+			{
+				draw_fill();
+				draw_highlight(HIGHLIGHT_PLACE, HIGHLIGHT_WIDTH);
+			};
+			const std::vector<Color> picture = picture_of(draw_highlighted);
+			const PaintedBox painted =
+				painted_box(difference_of(picture_of(draw_fill), picture));
+
+			const int lastRow = HIGHLIGHT_PLACE.y + UI_TEXT_ROW_PITCH - 1;
+			EXPECT_EQ(painted.top, HIGHLIGHT_PLACE.y);
+			EXPECT_EQ(painted.bottom, lastRow);
+			const int fade = HIGHLIGHT_PLACE.x - painted.left;
+			EXPECT_GE(fade, SHORTEST_FADE);
+			EXPECT_LE(fade, UI_PANEL_BORDER - GUI_FRAME_RULE_WIDTH)
+				<< "the fade reaches the panel's beam";
+			EXPECT_NEAR(
+				fade,
+				painted.right - (HIGHLIGHT_PLACE.x + HIGHLIGHT_WIDTH - 1),
+				UNEVEN_PIXEL)
+				<< "one end is longer than the other";
+
+			// One gold line above and one below, and the bar between them.
+			const Color bar =
+				Renderer::get_color_pair(ColorPairId::HIGHLIGHT_COLOR)
+					.background;
+			const Color gold =
+				pixel_at(picture, HIGHLIGHT_PLACE.x, HIGHLIGHT_PLACE.y);
+			EXPECT_GT(gold.r, bar.r + SOFT_STEP);
+			EXPECT_GT(gold.r, gold.g);
+			EXPECT_GT(gold.g, gold.b);
+			for (int row = HIGHLIGHT_PLACE.y; row <= lastRow; ++row)
+			{
+				const bool isLine = row == HIGHLIGHT_PLACE.y || row == lastRow;
+				expect_even_then_fading(
+					picture,
+					painted,
+					row,
+					isLine ? gold : bar);
+			}
+			finish_the_child();
+		}
+
 		// Draws the panel at the bottom of the screen and checks both faces of
 		// its two dividers against the beams at its ends.
 		[[noreturn]] void the_dividers_shade_the_bottom_panel()
@@ -485,6 +589,11 @@ namespace CppRL
 	TEST(PanelDrawingTest, ATitleStandsOnItsPlate)
 	{
 		expect_child_passes(&a_title_stands_on_its_plate);
+	}
+
+	TEST(PanelDrawingTest, AHighlightFadesOutPastItsText)
+	{
+		expect_child_passes(&a_highlight_fades_out_past_its_text);
 	}
 
 	TEST(PanelDrawingTest, TheDividersShadeTheBottomPanel)

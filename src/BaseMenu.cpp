@@ -83,7 +83,7 @@ namespace CppRL
 		int pixelX = menuStartX + UI_PANEL_BORDER;
 		int rowTop = panel_text_row_y(menuStartY, 0);
 		renderer->draw_text(
-			Vector2D{ pixelX, rowTop + (UI_TEXT_ROW_PITCH - fontSize) / 2 },
+			Vector2D{ pixelX, text_y_in_row(rowTop, fontSize) },
 			"Item                       Price",
 			ColorPairId::CYAN_BLACK);
 	}
@@ -92,20 +92,13 @@ namespace CppRL
 	{
 		int fontSize = renderer->get_font_size();
 		int rowTop = panel_text_row_y(menuStartY, row);
-		int glyphY = rowTop + (UI_TEXT_ROW_PITCH - fontSize) / 2;
+		int glyphY = text_y_in_row(rowTop, fontSize);
 
 		if (isHighlighted)
 		{
-			int bar_x = menuStartX + UI_PANEL_BORDER;
-			int bar_w = menuWidth - 2 * UI_PANEL_BORDER;
-			ColorPair pair =
-				renderer->get_color_pair(ColorPairId::HIGHLIGHT_COLOR);
-			DrawRectangle(
-				bar_x,
-				rowTop,
-				bar_w,
-				UI_TEXT_ROW_PITCH,
-				pair.background);
+			draw_highlight(
+				Vector2D{ menuStartX + UI_PANEL_BORDER, rowTop },
+				menuWidth - 2 * UI_PANEL_BORDER);
 			renderer->draw_text(
 				Vector2D{ pixelX, glyphY },
 				text,

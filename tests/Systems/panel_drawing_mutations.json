@@ -234,6 +234,84 @@
       "original": "plateWidth <= panelWidth - 2 * GUI_FRAME_RULE_WIDTH &&",
       "mutated": "plateWidth <= panelWidth - GUI_FRAME_RULE_WIDTH &&",
       "catches": "a plate allowed to cover one of the corners"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "HIGHLIGHT_FADE = 32;",
+      "mutated": "HIGHLIGHT_FADE = 12;",
+      "catches": "a highlight that ends in a hard edge"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "HIGHLIGHT_FADE = 32;",
+      "mutated": "HIGHLIGHT_FADE = 40;",
+      "catches": "a highlight that runs over the panel's beam"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "HIGHLIGHT_LINE_THICKNESS = 1;",
+      "mutated": "HIGHLIGHT_LINE_THICKNESS = 2;",
+      "catches": "a line so thick the letters touch it"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "HIGHLIGHT_LINE = TITLE_PLATE_LIGHT_EDGE;",
+      "mutated": "HIGHLIGHT_LINE = TITLE_PLATE_DARK_EDGE;",
+      "catches": "a line nobody can tell from the bar"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "gone{ color.r, color.g, color.b, 0 };",
+      "mutated": "gone{ color.r, color.g, color.b, 90 };",
+      "catches": "a fade that stops short of nothing"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "gone{ color.r, color.g, color.b, 0 };",
+      "mutated": "gone{ 0, 0, 0, 0 };",
+      "catches": "a fade through black, with a dark rim"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\t\tgone,\n\t\t\t\tcolor);",
+      "mutated": "\t\t\t\tcolor,\n\t\t\t\tgone);",
+      "catches": "the left end fading the wrong way"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\t\tcolor,\n\t\t\t\tgone);",
+      "mutated": "\t\t\t\tgone,\n\t\t\t\tcolor);",
+      "catches": "the right end fading the wrong way"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\t\ttopLeft.x - HIGHLIGHT_FADE,",
+      "mutated": "\t\t\t\ttopLeft.x,",
+      "catches": "no fade on the left"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\t\ttopLeft.x + width,\n\t\t\t\ttopLeft.y,\n\t\t\t\tHIGHLIGHT_FADE,",
+      "mutated": "\t\t\t\ttopLeft.x,\n\t\t\t\ttopLeft.y,\n\t\t\t\tHIGHLIGHT_FADE,",
+      "catches": "no fade on the right"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "UI_TEXT_ROW_PITCH - HIGHLIGHT_LINE_THICKNESS;",
+      "mutated": "UI_TEXT_ROW_PITCH;",
+      "catches": "the lower line lying on the next row"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "{ topLeft.y, lowerLine }",
+      "mutated": "{ lowerLine }",
+      "catches": "no line above the bar"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "(ColorPairId::HIGHLIGHT_COLOR).background);",
+      "mutated": "(ColorPairId::HIGHLIGHT_COLOR).foreground);",
+      "catches": "a bar in the colour of its own text"
     }
   ]
 }

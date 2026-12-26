@@ -2,7 +2,8 @@
 //
 // The map's zoom moves the map. A menu or a panel that fills the window keeps
 // its place, its size and its frame, and a centred menu stands in the middle.
-// Each of them has its title on a plate.
+// Each of them has its title on a plate, and the row or tab that is chosen has
+// one and the same highlight.
 //
 // Eight screens, listed in screens() below, are drawn into a picture each at
 // the zoom the game opens with and again at every other one, and the pictures
@@ -30,6 +31,7 @@
 #include "src/BalanceViewer.h"
 #include "src/BaseMenu.h"
 #include "src/CharacterSheetUI.h"
+#include "src/Colors.h"
 #include "src/CreatureClass.h"
 #include "src/DeathMenu.h"
 #include "src/ExperienceReward.h"
@@ -62,6 +64,9 @@ namespace CppRL
 		// How far apart the two margins of a centred menu may be: an odd
 		// number of pixels cannot be shared evenly.
 		constexpr int UNEVEN_PIXEL{ 1 };
+
+		// The text row the pack's first slot stands on, below its tabs.
+		constexpr int FIRST_ROW_OF_THE_PACK{ 2 };
 
 		// Long enough that its menus take many widths, one per length.
 		constexpr std::string_view SAMPLE_TITLE{
@@ -145,6 +150,8 @@ namespace CppRL
 			}
 		}
 
+		// A menu of two rows with the cursor on the first, whose letters and
+		// brackets reach below the line the words stand on.
 		std::unique_ptr<BaseMenu> list_menu(
 			std::string_view title,
 			GameContext& ctx)
@@ -154,7 +161,7 @@ namespace CppRL
 				std::string{ title },
 				std::vector<MenuEntry>{
 					MenuEntry{
-						.label = "Up",
+						.label = "Up [jpgqy]",
 						.hotkey = 0,
 						.command = choose_nothing,
 					},
@@ -336,6 +343,93 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// Checks the highlight lies under one row: its gold line runs even
+		// and untouched above and below exactly the text's columns, and is
+		// fading one pixel past them.
+		void expect_highlight(
+			std::string_view name,
+			const std::vector<Color>& picture,
+			Vector2D textPlace,
+			int textWidth)
+		{
+			const Color bar =
+				Renderer::get_color_pair(ColorPairId::HIGHLIGHT_COLOR)
+					.background;
+			const int textRight = textPlace.x + textWidth - 1;
+			const int lastRow = textPlace.y + UI_TEXT_ROW_PITCH - 1;
+			const Color gold = pixel_at(picture, textPlace.x, textPlace.y);
+			EXPECT_GT(gold.r, bar.r) << name << " has no gold line";
+			for (const int line : { textPlace.y, lastRow })
+			{
+				for (int col = textPlace.x; col <= textRight; ++col)
+				{
+					EXPECT_TRUE(
+						is_same_colour(pixel_at(picture, col, line), gold))
+						<< name << ": the line is broken at " << col << ", "
+						<< line;
+				}
+				EXPECT_LT(pixel_at(picture, textPlace.x - 1, line).r, gold.r)
+					<< name << ": the bar begins too far left";
+				EXPECT_LT(pixel_at(picture, textRight + 1, line).r, gold.r)
+					<< name << ": the bar ends too far right";
+			}
+			// The row under the top line and the one over the bottom line
+			// are free of letters.
+			for (const int clear : { textPlace.y + 1, lastRow - 1 })
+			{
+				for (int col = textPlace.x; col <= textRight; ++col)
+				{
+					EXPECT_TRUE(
+						is_same_colour(pixel_at(picture, col, clear), bar))
+						<< name << ": a letter touches the line at " << col
+						<< ", " << clear;
+				}
+			}
+		}
+
+		// Draws a menu and the pack, and checks the highlight on the menu's
+		// chosen row, the pack's chosen row and the pack's open tab.
+		[[noreturn]] void every_highlight_is_the_same()
+		{
+			DrawnInterface drawn{};
+			const std::vector<Color> menu =
+				drawn.picture_of_menu(*list_menu("Main menu", drawn.ctx));
+			const PaintedBox panel = painted_box(menu);
+			const int panelWidth = panel.right - panel.left + 1;
+			expect_highlight(
+				"list menu",
+				menu,
+				Vector2D{
+					panel.left + UI_PANEL_BORDER,
+					panel_text_row_y(panel.top, 0),
+				},
+				panelWidth - 2 * UI_PANEL_BORDER);
+
+			InventoryUI packScreen{
+				drawn.ctx.player_concrete(),
+				InventoryScreen::EQUIPMENT,
+				drawn.ctx,
+			};
+			const std::vector<Color> pack = drawn.picture_of_menu(packScreen);
+			expect_highlight(
+				"the pack's first row",
+				pack,
+				Vector2D{
+					UI_PANEL_BORDER,
+					panel_text_row_y(0, FIRST_ROW_OF_THE_PACK),
+				},
+				HIDDEN_WINDOW_WIDTH - 2 * UI_PANEL_BORDER);
+
+			const InventoryActions::TabBox openTab =
+				InventoryActions::tab_boxes(drawn.hidden.renderer).front();
+			expect_highlight(
+				"the pack's open tab",
+				pack,
+				Vector2D{ openTab.pixelX, panel_text_row_y(0, 0) },
+				openTab.width);
+			finish_the_child();
+		}
+
 		// Checks the bottom panel's columns against the ones the game opens
 		// with.
 		[[noreturn]] void the_bottom_panels_columns_stay_put()
@@ -384,6 +478,11 @@ namespace CppRL
 	TEST(InterfaceZoomTest, EveryScreenHasItsTitleOnAPlate)
 	{
 		expect_child_passes(&every_screen_has_its_title_on_a_plate);
+	}
+
+	TEST(InterfaceZoomTest, EveryHighlightIsTheSame)
+	{
+		expect_child_passes(&every_highlight_is_the_same);
 	}
 
 	TEST(InterfaceZoomTest, TheBottomPanelsColumnsStayPut)

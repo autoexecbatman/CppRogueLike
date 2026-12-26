@@ -34,6 +34,42 @@ namespace CppRL
 		// the letter's own height, its faint edge rows included.
 		constexpr int CAPITAL_TOP = 5;
 		constexpr int CAPITAL_HEIGHT = 18;
+
+		// How far a highlight fades out past each end of its text, and how
+		// thick the line along its top and its bottom is, in pixels.
+		constexpr int HIGHLIGHT_FADE = 32;
+		constexpr int HIGHLIGHT_LINE_THICKNESS = 1;
+		constexpr Color HIGHLIGHT_LINE = TITLE_PLATE_LIGHT_EDGE;
+		// The text face's letters stand low in their line, by this much.
+		constexpr int TEXT_RAISE = 3;
+
+		// Draws a strip that is even over its width and fades out past both
+		// ends.
+		void draw_fading_strip(
+			Vector2D topLeft,
+			int width,
+			int height,
+			Color color)
+		{
+			// The same colour, seen through: a fade towards black would show
+			// as a dark rim.
+			const Color gone{ color.r, color.g, color.b, 0 };
+			DrawRectangleGradientH(
+				topLeft.x - HIGHLIGHT_FADE,
+				topLeft.y,
+				HIGHLIGHT_FADE,
+				height,
+				gone,
+				color);
+			DrawRectangle(topLeft.x, topLeft.y, width, height, color);
+			DrawRectangleGradientH(
+				topLeft.x + width,
+				topLeft.y,
+				HIGHLIGHT_FADE,
+				height,
+				color,
+				gone);
+		}
 	} // namespace
 
 	void draw_panel_shadow(Vector2D topLeft, int width, int height)
@@ -136,6 +172,31 @@ namespace CppRL
 			},
 			title,
 			colorPair);
+	}
+
+	void draw_highlight(Vector2D topLeft, int width)
+	{
+		draw_fading_strip(
+			topLeft,
+			width,
+			UI_TEXT_ROW_PITCH,
+			Renderer::get_color_pair(ColorPairId::HIGHLIGHT_COLOR).background);
+
+		const int lowerLine =
+			topLeft.y + UI_TEXT_ROW_PITCH - HIGHLIGHT_LINE_THICKNESS;
+		for (const int lineTop : { topLeft.y, lowerLine })
+		{
+			draw_fading_strip(
+				Vector2D{ topLeft.x, lineTop },
+				width,
+				HIGHLIGHT_LINE_THICKNESS,
+				HIGHLIGHT_LINE);
+		}
+	}
+
+	int text_y_in_row(int rowTop, int fontSize)
+	{
+		return rowTop + (UI_TEXT_ROW_PITCH - fontSize) / 2 - TEXT_RAISE;
 	}
 
 	// end of file: PanelDrawing.cpp
