@@ -198,6 +198,19 @@ namespace CppRL
 			"a slot this body does not have");
 	}
 
+	// Every lookup answers with the first item it finds in a slot, so a second
+	// one would be worn and never reached.
+	TEST_F(AssertProbeDeathTest, WearingASecondItemInOneSlotAborts)
+	{
+		std::unique_ptr<Creature> creature = make_creature();
+		creature->set_body_plan({ EquipmentSlot::BODY });
+		creature->wear(make_item("leather armor"), EquipmentSlot::BODY);
+
+		EXPECT_DEATH(
+			creature->wear(make_item("chain mail"), EquipmentSlot::BODY),
+			"a slot that already holds an item");
+	}
+
 	// Hit dice are rolled from dice with a floor above zero, so a roll at or
 	// below it is a caller that has stopped rolling dice. HealthPool itself
 	// refuses nothing, and a pool of zero is a creature born dead.

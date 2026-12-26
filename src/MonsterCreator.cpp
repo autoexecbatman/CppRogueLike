@@ -73,7 +73,8 @@ namespace CppRL
 
 			// Authored data, so a mismatch is a typo in the file rather than an
 			// impossible state: it says which monster and which slot.
-			if (!creature->can_equip(*carriedItem, carried.slot))
+			if (creature->is_slot_occupied(carried.slot) ||
+				!creature->can_equip(*carriedItem, carried.slot))
 			{
 				throw std::runtime_error(
 					std::format(

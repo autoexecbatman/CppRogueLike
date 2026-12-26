@@ -235,7 +235,7 @@ namespace CppRL
 		std::vector<Buff> activeBuffs;
 
 		// What this creature is currently wearing or wielding. Every entry sits
-		// in a slot its body plan grants.
+		// in a slot its body plan grants, and no slot holds two.
 		std::vector<EquippedItem> equippedItems;
 
 		// The race and age a character lives by. A player always has one and a
@@ -636,14 +636,34 @@ namespace CppRL
 			DamageType damageType) const noexcept;
 
 		// Puts an item into one of this creature's slots and takes ownership of
-		// it. The slot must be one the body plan grants: wearing boots on a
-		// wolf is a data error, not a runtime outcome.
+		// it. The slot must be one the body plan grants, and empty: boots on a
+		// wolf, or two swords in one hand, are a data error, not a runtime
+		// outcome.
 		void wear(std::unique_ptr<Item> item, EquipmentSlot slot);
+
+		// Puts an item on, and what it displaces into the pack: both hands for
+		// a two-handed weapon. Answers false, with nothing taken off and the
+		// item in the pack, when the item does not belong in the slot, is a bow
+		// too strong to draw, or meets a cursed item.
+		//
+		// Example, wearing a cursed dagger and ordinary leather armor:
+		//   orc.equip_item(std::move(sword), EquipmentSlot::RIGHT_HAND, ctx);
+		//   // -> false, the dagger worn and the sword in the pack
+		//   orc.equip_item(std::move(mail), EquipmentSlot::BODY, ctx);
+		//   // -> true, the mail worn and the leather in the pack
 		bool equip_item(
 			std::unique_ptr<Item> item,
 			EquipmentSlot slot,
 			GameContext& ctx);
-		bool unequip_item(EquipmentSlot slot, GameContext& ctx);
+
+		// Takes off what the slot holds, into the pack, or onto the floor when
+		// the pack cannot take it. Answers false for an empty slot and for a
+		// cursed item, which stays on.
+		//
+		// Example, wearing a cursed dagger and ordinary leather armor:
+		//   orc.unequip_item(EquipmentSlot::BODY, ctx);         // -> true
+		//   orc.unequip_item(EquipmentSlot::RIGHT_HAND, ctx);   // -> false
+		[[nodiscard]] bool unequip_item(EquipmentSlot slot, GameContext& ctx);
 		bool is_slot_occupied(EquipmentSlot slot) const noexcept;
 		bool is_item_equipped(uint64_t itemUniqueId) const noexcept;
 		bool is_dual_wielding() const noexcept;

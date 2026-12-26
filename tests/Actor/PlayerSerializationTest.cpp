@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -194,6 +195,33 @@ namespace CppRL
 		// Check second item
 		EXPECT_EQ(loaded->equippedItems[1].slot, EquipmentSlot::BODY);
 		EXPECT_NE(loaded->equippedItems[1].item, nullptr);
+	}
+
+	// One item to a slot, whatever the file says.
+	TEST_F(PlayerSerializationTest, TwoItemsInOneSlotAreRefused)
+	{
+		auto original = create_test_player();
+		original->equippedItems.emplace_back(
+			ItemCreator::create("long_sword", Vector2D{ 0, 0 }, ctx),
+			EquipmentSlot::RIGHT_HAND);
+		nlohmann::json record;
+		original->save(record);
+		nlohmann::json& worn = record.at("equippedItems");
+		const nlohmann::json sword = worn.at(0);
+		worn.push_back(sword);
+
+		Player loaded{ Vector2D{ 0, 0 } };
+		try
+		{
+			loaded.load(record);
+			FAIL() << "read, items worn: " << loaded.equippedItems.size();
+		}
+		catch (const std::runtime_error& refusal)
+		{
+			EXPECT_STREQ(
+				refusal.what(),
+				"Creature::load -- two items in the right_hand slot");
+		}
 	}
 
 	TEST_F(PlayerSerializationTest, NoEquippedItems_HandledGracefully)

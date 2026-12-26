@@ -132,7 +132,7 @@ namespace CppRL
 	TEST_F(WornResistanceTest, ARemovedRingProtectsNothing)
 	{
 		wear("ring_of_fire_resistance", EquipmentSlot::RIGHT_RING);
-		player->unequip_item(EquipmentSlot::RIGHT_RING, ctx);
+		ASSERT_TRUE(player->unequip_item(EquipmentSlot::RIGHT_RING, ctx));
 
 		EXPECT_EQ(fire_strength(), 0);
 	}

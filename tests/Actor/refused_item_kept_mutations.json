@@ -8,22 +8,46 @@
     "-File",
     "tests/run_suite.ps1",
     "-Configuration",
-    "Release",
+    "Debug",
     "-Filter",
     "--gtest_filter=CreatureEquipmentUseTest.*"
   ],
   "mutations": [
     {
       "file": "src/Creature.cpp",
-      "original": "\t[[maybe_unused]] const auto pickUpItemResult =\n\t\t\t\tInventoryOperations::add_item(inventoryData, std::move(item));",
-      "mutated": "\t[[maybe_unused]] const auto pickUpItemResult =\n\t\t\t\tInventoryOperations::add_item_to_inventory(inventoryData, std::move(item), *this, *ctx.dataManager);",
-      "catches": "an item a slot refuses sent back through the weight gate, which destroys it on an overloaded carrier"
+      "original": "\t\tauto return_to_pack = [this, &item]()\n\t\t{\n\t\t\t[[maybe_unused]] const auto returned =\n\t\t\t\tInventoryOperations::add_item(inventoryData, std::move(item));\n\t\t\tassert(\n\t\t\t\treturned.has_value() &&\n\t\t\t\t\"Creature::equip_item: a refused item could not go back to the pack\");\n",
+      "mutated": "\t\tauto return_to_pack = [this, &item, &ctx]()\n\t\t{\n\t\t\t[[maybe_unused]] const auto returned =\n\t\t\t\tInventoryOperations::add_item_to_inventory(\n\t\t\t\t\tinventoryData, std::move(item), *this, *ctx.dataManager);\n",
+      "catches": "a refused item sent back through the weight gate, which destroys it on an overloaded carrier",
+      "test": "CreatureEquipmentUseTest.AnOverloadedCreatureKeepsWhatItCannotPutOn",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the refused sword was destroyed rather than put back"
+      ]
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t[[maybe_unused]] const auto returnedToPack =\n\t\t\t\tInventoryOperations::add_item(inventoryData, std::move(item));",
-      "mutated": "\t[[maybe_unused]] const auto returnedToPack =\n\t\t\t\tInventoryOperations::add_item_to_inventory(inventoryData, std::move(item), *this, *ctx.dataManager);",
-      "catches": "a bow too strong to draw sent back through the weight gate, which destroys it on an overloaded carrier"
+      "original": "\t\t\treturn_to_pack();\n\t\t\treturn false;\n\t\t}\n\n\t\t// A weapon made for a stronger arm",
+      "mutated": "\t\t\treturn false;\n\t\t}\n\n\t\t// A weapon made for a stronger arm",
+      "catches": "an item its slot refuses destroyed",
+      "test": "CreatureEquipmentUseTest.AnOverloadedCreatureKeepsWhatItCannotPutOn",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the refused sword was destroyed rather than put back"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\treturn_to_pack();\n\t\t\treturn false;\n\t\t}\n\n\t\t// A two-handed weapon takes both hands.\n",
+      "mutated": "\t\t\treturn false;\n\t\t}\n\n\t\t// A two-handed weapon takes both hands.\n",
+      "catches": "a bow too strong to draw destroyed",
+      "test": "CreatureEquipmentUseTest.AnOverloadedCreatureKeepsTheBowItCannotDraw",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the undrawable bow was destroyed rather than put back"
+      ]
     },
     {
       "file": "src/Creature.cpp",

@@ -15,9 +15,16 @@
   "mutations": [
     {
       "file": "src/MonsterCreator.cpp",
-      "original": "\t\tif (!creature->can_equip(*carriedItem, carried.slot))",
-      "mutated": "\t\tif (false)",
-      "catches": "authored equipment armed without being checked against its slot"
+      "original": "\t\t\t\t!creature->can_equip(*carriedItem, carried.slot))\n",
+      "mutated": "\t\t\t\tfalse)\n",
+      "catches": "authored equipment armed without being checked against its slot",
+      "test": "MonsterCreatorTest.EquipmentThatDoesNotFitItsSlotIsRefused",
+      "right": "std::runtime_error",
+      "wrong": "no refusal",
+      "says": [
+        "build_from_new_record(params, ctx)",
+        "it throws nothing"
+      ]
     },
     {
       "file": "src/Creature.cpp",

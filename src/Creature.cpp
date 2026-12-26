@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -68,9 +69,9 @@ namespace CppRL
 
 	// An entry exists because something put an item in a slot, so one holding
 	// nothing is a slot that lost what it was carrying. Asserted here, at the
-	// single site every entry passes through - wear, equip_item, the put-back
-	// in unequip_item and the load path all reach it - rather than at each of
-	// the readers that dereference it.
+	// single site every entry passes through - wear, equip_item and the load
+	// path all reach it - rather than at each of the readers that dereference
+	// it.
 	EquippedItem::EquippedItem(
 		std::unique_ptr<Item> worn,
 		EquipmentSlot wornIn) :
@@ -90,6 +91,22 @@ namespace CppRL
 				return equipped.item->uniqueId == uniqueId;
 			};
 		};
+
+		// Whether a worn item refuses to come off.
+		bool is_bound_to_wearer(const Item& worn) noexcept
+		{
+			return worn.get_enhancement().blessing == BlessingStatus::CURSED;
+		}
+
+		void say_it_stays_on(const Item& worn, MessageSystem& messages)
+		{
+			messages.message(
+				ColorPairId::RED_BLACK,
+				std::format(
+					"The {} is cursed and cannot be removed!",
+					worn.get_name()),
+				MessageCompletion::FINISHED);
+		}
 	} // namespace
 
 	namespace
@@ -460,6 +477,13 @@ namespace CppRL
 		{
 			const EquipmentSlot slot =
 				parse_equipment_slot(itemEntry.at("slot").get<std::string>());
+			if (is_slot_occupied(slot))
+			{
+				throw std::runtime_error(
+					std::format(
+						"Creature::load -- two items in the {} slot",
+						encode_equipment_slot(slot)));
+			}
 			auto item = std::make_unique<Item>(
 				Vector2D{ 0, 0 },
 				ActorData{ TileRef{}, "temp", ColorPairId::WHITE_BLACK });
@@ -1215,6 +1239,9 @@ namespace CppRL
 		assert(
 			has_slot(slot) &&
 			"Creature::wear called with a slot this body does not have");
+		assert(
+			!is_slot_occupied(slot) &&
+			"Creature::wear called with a slot that already holds an item");
 
 		equippedItems.push_back(EquippedItem(std::move(item), slot));
 	}
@@ -1692,6 +1719,17 @@ namespace CppRL
 			return false;
 		}
 
+		// Back to the pack it came out of: carrying it again adds no weight, so
+		// no weight gate.
+		auto return_to_pack = [this, &item]()
+		{
+			[[maybe_unused]] const auto returned =
+				InventoryOperations::add_item(inventoryData, std::move(item));
+			assert(
+				returned.has_value() &&
+				"Creature::equip_item: a refused item could not go back to the pack");
+		};
+
 		if (!can_equip(*item, slot))
 		{
 			if (ctx.messageSystem->is_debug_mode())
@@ -1711,13 +1749,7 @@ namespace CppRL
 					item->get_name() + " in slot " +
 					std::to_string(static_cast<int>(slot)));
 			}
-			// Back to the pack it came out of: carrying it again adds no
-			// weight, so no weight gate
-			[[maybe_unused]] const auto pickUpItemResult =
-				InventoryOperations::add_item(inventoryData, std::move(item));
-			assert(
-				pickUpItemResult.has_value() &&
-				"Creature::equip_item: an item the slot refused could not go back to the pack");
+			return_to_pack();
 			return false;
 		}
 
@@ -1730,30 +1762,47 @@ namespace CppRL
 					"You are not strong enough to draw the {}.",
 					item->get_name()),
 				MessageCompletion::FINISHED);
-			// Back to the pack it came out of, as for a slot that refuses it
-			[[maybe_unused]] const auto returnedToPack =
-				InventoryOperations::add_item(inventoryData, std::move(item));
-			assert(
-				returnedToPack.has_value() &&
-				"Creature::equip_item: a bow too strong to draw could not go back to the pack");
+			return_to_pack();
 			return false;
 		}
 
-		// Unequip existing item in the slot first
-		unequip_item(slot, ctx);
-
-		// Special handling for two-handed weapons - use ItemClass system
-		if (slot == EquipmentSlot::RIGHT_HAND)
+		// A two-handed weapon takes both hands.
+		const bool takesBothHands =
+			slot == EquipmentSlot::RIGHT_HAND && item->is_two_handed_weapon();
+		std::vector<EquipmentSlot> slotsTaken{ slot };
+		if (takesBothHands)
 		{
-			if (item->is_two_handed_weapon())
+			slotsTaken.push_back(EquipmentSlot::LEFT_HAND);
+		}
+
+		// Everything in the way is asked before any of it comes off.
+		for (const EquipmentSlot taken : slotsTaken)
+		{
+			const Item* worn = get_equipped_item(taken);
+			if (worn && is_bound_to_wearer(*worn))
 			{
-				// Two-handed weapon - also unequip left hand
-				unequip_item(EquipmentSlot::LEFT_HAND, ctx);
-				ctx.messageSystem->message(
-					ColorPairId::WHITE_BLACK,
-					"You grip the " + item->get_name() + " with both hands.",
-					MessageCompletion::FINISHED);
+				say_it_stays_on(*worn, *ctx.messageSystem);
+				return_to_pack();
+				return false;
 			}
+		}
+		for (const EquipmentSlot taken : slotsTaken)
+		{
+			if (is_slot_occupied(taken))
+			{
+				[[maybe_unused]] const bool cameOff = unequip_item(taken, ctx);
+				assert(
+					cameOff &&
+					"Creature::equip_item: an item that was free to come off stayed on");
+			}
+		}
+
+		if (takesBothHands)
+		{
+			ctx.messageSystem->message(
+				ColorPairId::WHITE_BLACK,
+				"You grip the " + item->get_name() + " with both hands.",
+				MessageCompletion::FINISHED);
 		}
 
 		// Add equipped item
@@ -1799,17 +1848,9 @@ namespace CppRL
 
 		if (found != equippedItems.end())
 		{
-			// Cursed items are magically bound to the wearer. Only a Remove
-			// Curse spell breaks the bond.
-			if (found->item->get_enhancement().blessing ==
-				BlessingStatus::CURSED)
+			if (is_bound_to_wearer(*found->item))
 			{
-				ctx.messageSystem->message(
-					ColorPairId::RED_BLACK,
-					std::format(
-						"The {} is cursed and cannot be removed!",
-						found->item->get_name()),
-					MessageCompletion::FINISHED);
+				say_it_stays_on(*found->item, *ctx.messageSystem);
 				return false;
 			}
 

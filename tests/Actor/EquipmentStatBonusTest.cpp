@@ -151,7 +151,7 @@ namespace CppRL
 		int boosted_str = player->get_strength();
 		EXPECT_EQ(boosted_str, original_str + 3);
 
-		player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx);
+		ASSERT_TRUE(player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx));
 
 		EXPECT_EQ(player->get_strength(), original_str);
 	}
@@ -179,7 +179,7 @@ namespace CppRL
 		int boosted_dex = player->get_dexterity();
 		EXPECT_EQ(boosted_dex, original_dex + 2);
 
-		player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx);
+		ASSERT_TRUE(player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx));
 
 		EXPECT_EQ(player->get_dexterity(), original_dex);
 	}
@@ -218,7 +218,7 @@ namespace CppRL
 		EXPECT_EQ(player->get_strength(), original_str + 3);
 		EXPECT_EQ(player->get_dexterity(), original_dex + 2);
 
-		player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx);
+		ASSERT_TRUE(player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx));
 
 		EXPECT_EQ(player->get_strength(), original_str);
 		EXPECT_EQ(player->get_dexterity(), original_dex);
@@ -274,7 +274,7 @@ namespace CppRL
 		player->equip_item(std::move(item), EquipmentSlot::NECK, ctx);
 		EXPECT_EQ(player->get_strength(), original_str + 3);
 
-		player->unequip_item(EquipmentSlot::NECK, ctx);
+		ASSERT_TRUE(player->unequip_item(EquipmentSlot::NECK, ctx));
 
 		EXPECT_EQ(player->get_strength(), original_str);
 	}
@@ -314,7 +314,7 @@ namespace CppRL
 		player->equip_item(std::move(item1), EquipmentSlot::RIGHT_HAND, ctx);
 		player->equip_item(std::move(item2), EquipmentSlot::LEFT_HAND, ctx);
 
-		player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx);
+		ASSERT_TRUE(player->unequip_item(EquipmentSlot::RIGHT_HAND, ctx));
 
 		EXPECT_EQ(player->get_strength(), original_str + 1);
 	}

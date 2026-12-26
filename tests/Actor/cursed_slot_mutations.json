@@ -1,0 +1,129 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=EquipmentUseTest.*:PlayerSerializationTest.*:MonsterCreatorTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tif (worn && is_bound_to_wearer(*worn))\n",
+      "mutated": "\t\t\tif (worn && !worn)\n",
+      "catches": "nobody asking whether what is in the way comes off",
+      "test": "EquipmentUseTest.ACursedItemKeepsItsSlot",
+      "right": "the long sword stays in the pack",
+      "wrong": "the assertion that the dagger came off stops the program",
+      "says": [
+        "an item that was free to come off stayed on"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\t\tsay_it_stays_on(*worn, *ctx.messageSystem);\n\t\t\t\treturn_to_pack();\n\t\t\t\treturn false;\n",
+      "mutated": "\t\t\t\tsay_it_stays_on(*worn, *ctx.messageSystem);\n\t\t\t\treturn false;\n",
+      "catches": "a kept-out item destroyed",
+      "test": "EquipmentUseTest.ACursedItemKeepsItsSlot",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "pack_holds(newcomer)",
+        "long_sword left the pack"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\t\tsay_it_stays_on(*worn, *ctx.messageSystem);\n\t\t\t\treturn_to_pack();\n\t\t\t\treturn false;\n",
+      "mutated": "\t\t\t\tsay_it_stays_on(*worn, *ctx.messageSystem);\n\t\t\t\treturn_to_pack();\n\t\t\t\treturn true;\n",
+      "catches": "a kept-out item costing a turn",
+      "test": "EquipmentUseTest.ACursedItemKeepsItsSlot",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "long_sword: a refused item spent a turn"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\t\tsay_it_stays_on(*worn, *ctx.messageSystem);\n\t\t\t\treturn_to_pack();\n\t\t\t\treturn false;\n",
+      "mutated": "\t\t\t\tsay_it_stays_on(*item, *ctx.messageSystem);\n\t\t\t\treturn_to_pack();\n\t\t\t\treturn false;\n",
+      "catches": "the message naming the item that was kept out",
+      "test": "EquipmentUseTest.ACursedItemKeepsItsSlot",
+      "right": "The dagger is cursed and cannot be removed!",
+      "wrong": "The long sword is cursed and cannot be removed!",
+      "says": [
+        "The long sword is cursed",
+        "The dagger is cursed"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tslotsTaken.push_back(EquipmentSlot::LEFT_HAND);\n",
+      "mutated": "",
+      "catches": "a two-handed sword that forgets the left hand",
+      "test": "EquipmentUseTest.ACursedShieldKeepsATwoHandedSwordOut",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "two_handed_sword: a refused item spent a turn"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\t\treturn false;\n\t\t\t}\n\t\t}\n\t\tfor (const EquipmentSlot taken : slotsTaken)\n\t\t{\n\t\t\tif (is_slot_occupied(taken))\n",
+      "mutated": "\t\t\t\treturn false;\n\t\t\t}\n\t\t\tif (is_slot_occupied(taken))\n",
+      "catches": "the right hand emptied before the left one is asked",
+      "test": "EquipmentUseTest.ACursedShieldKeepsATwoHandedSwordOut",
+      "right": 2,
+      "wrong": 1,
+      "says": [
+        "two_handed_sword: what is worn changed",
+        "Which is: 1"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tif (is_slot_occupied(taken))\n",
+      "mutated": "\t\t\tif (taken == slot && is_slot_occupied(taken))\n",
+      "catches": "a shield left on beside a two-handed sword",
+      "test": "EquipmentUseTest.ATwoHandedSwordTakesTheSlotsOfOrdinaryItems",
+      "right": "nullptr",
+      "wrong": "the small shield",
+      "says": [
+        "player->get_equipped_item(EquipmentSlot::LEFT_HAND)",
+        "nullptr"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tif (is_slot_occupied(slot))\n\t\t\t{\n\t\t\t\tthrow",
+      "mutated": "\t\t\tif (!is_slot_occupied(slot) && false)\n\t\t\t{\n\t\t\t\tthrow",
+      "catches": "a save with two items in one slot read as it is",
+      "test": "PlayerSerializationTest.TwoItemsInOneSlotAreRefused",
+      "right": "refused",
+      "wrong": 2,
+      "says": [
+        "read, items worn: 2"
+      ]
+    },
+    {
+      "file": "src/MonsterCreator.cpp",
+      "original": "\t\t\tif (creature->is_slot_occupied(carried.slot) ||\n\t\t\t\t!creature",
+      "mutated": "\t\t\tif (!creature",
+      "catches": "a record that arms one hand twice",
+      "test": "MonsterCreatorTest.TwoItemsForOneSlotAreRefused",
+      "right": "refused with the monster and the slot named",
+      "wrong": "the assertion in wear stops the program",
+      "says": [
+        "a slot that already holds an item"
+      ]
+    }
+  ]
+}

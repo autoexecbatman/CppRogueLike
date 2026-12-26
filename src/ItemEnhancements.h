@@ -130,7 +130,7 @@ namespace CppRL
 		std::optional<int> lightningResistance{};
 		// Resists poison damage.
 		std::optional<int> poisonResistance{};
-		// CURSED binds the item to its wearer until Remove Curse breaks it.
+		// CURSED binds the item to its wearer.
 		std::optional<BlessingStatus> blessing{};
 		// MAGICAL marks the item magical and is what EXCLUDED strips.
 		EnhancementMagic magic{ EnhancementMagic::MUNDANE };

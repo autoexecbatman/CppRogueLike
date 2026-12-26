@@ -15,9 +15,15 @@
   "mutations": [
     {
       "file": "src/Creature.cpp",
-      "original": "\tstd::format(\n\t\t\t\t\t\t\"The {} is cursed and cannot be removed!\",\n\t\t\t\t\t\tfound->item->get_name()),",
-      "mutated": "\tstd::format(\n\t\t\t\t\t\t\"The {} is cursed and cannot be removed!\",\n\t\t\t\t\t\tfound->item->actorData.name),",
-      "catches": "the cursed message naming the bare base name"
+      "original": "\t\t\t\t\t\"The {} is cursed and cannot be removed!\",\n\t\t\t\t\tworn.get_name()),\n",
+      "mutated": "\t\t\t\t\t\"The {} is cursed and cannot be removed!\",\n\t\t\t\t\tworn.actorData.name),\n",
+      "catches": "the cursed message naming the bare base name",
+      "test": "ItemNameMessageTest.ACursedItemNamesItsWholeNameWhenItWillNotComeOff",
+      "right": "The Sharp long sword (cursed) is cursed and cannot be removed!",
+      "wrong": "The long sword is cursed and cannot be removed!",
+      "says": [
+        "The long sword is cursed and cannot be removed!"
+      ]
     },
     {
       "file": "src/Pickup.cpp",

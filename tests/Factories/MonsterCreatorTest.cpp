@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "src/Creature.h"
@@ -70,6 +71,30 @@ namespace CppRL
 			[[maybe_unused]] const auto refused =
 				build_from_new_record(params, ctx),
 			std::runtime_error);
+	}
+
+	// One item to a slot, so a second sword for the same hand is a mistake in
+	// the record.
+	TEST_F(MonsterCreatorTest, TwoItemsForOneSlotAreRefused)
+	{
+		MonsterParams params = mock.monsterRegistry.get_params("goblin");
+		params.equipment.clear();
+		params.equipment.push_back({ EquipmentSlot::RIGHT_HAND, "dagger" });
+		params.equipment.push_back({ EquipmentSlot::RIGHT_HAND, "club" });
+
+		try
+		{
+			const auto goblin = build_from_new_record(params, ctx);
+			FAIL() << "built, items worn: " << goblin->equippedItems.size();
+		}
+		catch (const std::runtime_error& refusal)
+		{
+			EXPECT_NE(
+				std::string_view{ refusal.what() }.find(
+					"cannot carry 'club' in the right_hand slot"),
+				std::string_view::npos)
+				<< refusal.what();
+		}
 	}
 
 	// The equipment every monster is actually authored with fits the slot named

@@ -73,6 +73,11 @@ $probes = @(
         anchor = 'assert(has_slot(slot) && "Creature::wear called with a slot this body does not have");'
     },
     @{
+        test   = "AssertProbeDeathTest.WearingASecondItemInOneSlotAborts"
+        file   = "src/Creature.cpp"
+        anchor = 'assert(!is_slot_occupied(slot) && "Creature::wear called with a slot that already holds an item");'
+    },
+    @{
         test   = "AssertProbeDeathTest.HitDiceAtZeroAbort"
         file   = "src/Creature.cpp"
         anchor = 'assert(hitPoints > 0 && "Creature::set_hit_dice called with a roll at or below zero");'
