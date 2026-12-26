@@ -1,0 +1,183 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=ItemRowTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "isRanged ? \"rng\" : \"dmg\"",
+      "mutated": "isRanged ? \"dmg\" : \"rng\"",
+      "catches": "a bow said to strike and a dagger to shoot",
+      "test": "ItemRowTest.ARowHasTheFourTexts",
+      "right": "[1d4 dmg]",
+      "wrong": "[1d4 rng]",
+      "says": [
+        "weapon.stats",
+        "Which is: \"[1d4 rng]\""
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "item.is_armor() || item.is_shield()",
+      "mutated": "item.is_armor()",
+      "catches": "a shield that does not say what it is good for",
+      "test": "ItemRowTest.ARowHasTheFourTexts",
+      "right": "[AC -1]",
+      "wrong": "",
+      "says": [
+        "shield.stats",
+        "Which is: \"\""
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "worth > 0 ?",
+      "mutated": "worth >= 0 ?",
+      "catches": "a worthless thing listed as 0 gp",
+      "test": "ItemRowTest.AWeightIsAlwaysGivenAndAWorthWhenThereIsOne",
+      "right": "",
+      "wrong": "0 gp",
+      "says": [
+        "corpse.worth",
+        "Which is: \"0 gp\""
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "std::format(\"{} lb\", item.enhancement.weight)",
+      "mutated": "std::format(\"{} lb\", worth)",
+      "catches": "a weight that repeats the worth",
+      "test": "ItemRowTest.AWeightIsAlwaysGivenAndAWorthWhenThereIsOne",
+      "right": "8 lb",
+      "wrong": "0 lb",
+      "says": [
+        "corpse.weight",
+        "Which is: \"0 lb\""
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "bonus.value == 0",
+      "mutated": "bonus.value < 0",
+      "catches": "a bonus of nothing in the item's line",
+      "test": "ItemRowTest.TheSummaryNamesEveryBonus",
+      "right": "gauntlets of dexterity  DEX +2",
+      "wrong": "gauntlets of dexterity  STR +0 DEX +2 CON +0 INT +0 WIS +0 CHA +0",
+      "says": [
+        "gauntlets of dexterity  STR +0 DEX +2 CON +0 INT +0 WIS +0 CHA +0"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "{ enhancement_bonuses(item), ability_bonuses(item) }",
+      "mutated": "{ enhancement_bonuses(item) }",
+      "catches": "gauntlets that keep quiet about the Dexterity they give",
+      "test": "ItemRowTest.TheSummaryNamesEveryBonus",
+      "right": "gauntlets of dexterity  DEX +2",
+      "wrong": "gauntlets of dexterity",
+      "says": [
+        "Which is: \"gauntlets of dexterity\""
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "std::max(statsWidth, renderer",
+      "mutated": "std::max(0, renderer",
+      "catches": "stats as wide as the last row's and not as the widest",
+      "test": "ItemRowTest.ColumnsAreAsWideAsTheirTexts",
+      "right": 606,
+      "wrong": 765,
+      "says": [
+        "columns.statsLeft",
+        "Which is: 765"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "right - weightWidth - COLUMN_GAP",
+      "mutated": "right - weightWidth",
+      "catches": "a worth that runs into the weight",
+      "test": "ItemRowTest.ColumnsAreAsWideAsTheirTexts",
+      "right": 24,
+      "wrong": 0,
+      "says": [
+        "(gap) >= (CLEAR_GAP), actual: 0 vs 12",
+        "worth and weight run together"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "statsLeft - COLUMN_GAP - left",
+      "mutated": "statsLeft - left",
+      "catches": "a name that may touch the stats",
+      "test": "ItemRowTest.ColumnsAreAsWideAsTheirTexts",
+      "right": 606,
+      "wrong": 630,
+      "says": [
+        "the name has not all that is left",
+        "Which is: 630"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "draw_from(right - renderer.measure_text(text), text);",
+      "mutated": "draw_from(right, text);",
+      "catches": "numbers that begin where they should end",
+      "test": "ItemRowTest.EachTextStandsInItsColumn",
+      "right": "less than 1010",
+      "wrong": 1083,
+      "says": [
+        "(weight.right) < (columns.weightRight), actual: 1083 vs 1010",
+        "120 lb"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "if (renderer.measure_text(name) <= width)",
+      "mutated": "if (renderer.measure_text(name) < width)",
+      "catches": "a name cut although it fits exactly",
+      "test": "ItemRowTest.ANameTooLongEndsInDots",
+      "right": 784,
+      "wrong": 668,
+      "says": [
+        "whole.right",
+        "Which is: 668"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "width - renderer.measure_text(CUT_MARK)",
+      "mutated": "width",
+      "catches": "the dots of a cut name printed past its column",
+      "test": "ItemRowTest.ANameTooLongEndsInDots",
+      "right": "less than 520",
+      "wrong": 536,
+      "says": [
+        "the name runs into the stats",
+        "actual: 536 vs 520"
+      ]
+    },
+    {
+      "file": "src/ItemRow.cpp",
+      "original": "\t\t\treturn renderer.fit_text_to_width(name, widthForLetters) +\n\t\t\t\tstd::string{ CUT_MARK };\n",
+      "mutated": "\t\t\treturn renderer.fit_text_to_width(name, widthForLetters);\n",
+      "catches": "a name cut with nothing to say so",
+      "test": "ItemRowTest.ANameTooLongEndsInDots",
+      "right": "the last pixels lie low",
+      "wrong": "letters stand there",
+      "says": [
+        "the cut name does not end in dots"
+      ]
+    }
+  ]
+}

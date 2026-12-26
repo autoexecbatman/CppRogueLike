@@ -44,6 +44,11 @@ namespace CppRL
 		constexpr int HIGHLIGHT_FADE = 32;
 		constexpr int HIGHLIGHT_LINE_THICKNESS = 1;
 		constexpr Color HIGHLIGHT_LINE = TITLE_PLATE_COLORS.lightEdge;
+
+		// An arrowhead has this many lines, each a pixel wider on both sides
+		// than the one nearer its tip.
+		constexpr int ARROW_HEIGHT = 9;
+
 		// The text face's letters stand low in their line, by this much.
 		constexpr int TEXT_RAISE = 3;
 
@@ -198,6 +203,22 @@ namespace CppRL
 				Vector2D{ topLeft.x, lineTop },
 				width,
 				HIGHLIGHT_LINE_THICKNESS,
+				HIGHLIGHT_LINE);
+		}
+	}
+
+	void draw_arrow(Vector2D middle, bool isPointingUp)
+	{
+		const int top = middle.y - ARROW_HEIGHT / 2;
+		for (int line = 0; line < ARROW_HEIGHT; ++line)
+		{
+			const int fromTheTip =
+				isPointingUp ? line : ARROW_HEIGHT - 1 - line;
+			DrawRectangle(
+				middle.x - fromTheTip,
+				top + line,
+				2 * fromTheTip + 1,
+				1,
 				HIGHLIGHT_LINE);
 		}
 	}

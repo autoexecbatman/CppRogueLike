@@ -39,9 +39,15 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "\t\t\t\t\tif (listEntries[entryIdx].kind ==\n\t\t\t\t\t\t\tBackpackEntry::Kind::ITEM &&\n\t\t\t\t\t\thandle_enter_item(player, ctx) == AfterUse::CLOSES)\n\t\t\t\t\t{\n\t\t\t\t\t\treturn false;\n",
-      "mutated": "\t\t\t\t\tif (listEntries[entryIdx].kind ==\n\t\t\t\t\t\t\tBackpackEntry::Kind::ITEM &&\n\t\t\t\t\t\thandle_enter_item(player, ctx) == AfterUse::CLOSES)\n\t\t\t\t\t{\n\t\t\t\t\t\treturn true;\n",
-      "catches": "a click on the row ignoring a use that closes the screen"
+      "original": "\t\t\t// A heading holds nothing to use, and that keeps the screen open.\n\t\t\treturn handle_enter_item(player, ctx) == AfterUse::STAYS_OPEN;\n",
+      "mutated": "\t\t\t// A heading holds nothing to use, and that keeps the screen open.\n\t\t\t[[maybe_unused]] const auto ignored = handle_enter_item(player, ctx);\n\t\t\treturn true;\n",
+      "catches": "a click on the row ignoring a use that closes the screen",
+      "test": "InventoryCloseAfterUseTest.ClickingTheTeleportScrollClosesTheInventory",
+      "right": 0,
+      "wrong": 1,
+      "says": [
+        "the inventory is still open after the teleport"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
@@ -93,9 +99,15 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "Vector2D{ CONTEXT_MENU_LEFT, row_top_y(mouseRow) },",
-      "mutated": "Vector2D{ CONTEXT_MENU_LEFT, mouseRow * UI_PANEL_BORDER },",
-      "catches": "the row menu placed as if a text row were as tall as the border, so it opens below the row it is about"
+      "original": "row_top_y(line_of(row, scrollOffset)),",
+      "mutated": "line_of(row, scrollOffset) * UI_PANEL_BORDER,",
+      "catches": "the row menu placed as if a text row were as tall as the border, so it opens below the row it is about",
+      "test": "InventoryCloseAfterUseTest.ClickingUseInTheRowMenuClosesTheInventory",
+      "right": 224,
+      "wrong": 256,
+      "says": [
+        "the click did not land on the row menu's first entry"
+      ]
     },
     {
       "file": "src/ContextMenu.cpp",

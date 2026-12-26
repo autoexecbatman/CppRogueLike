@@ -125,6 +125,14 @@ namespace CppRL
 	//   // even over columns 64 to 1215, gone at 32 and at 1247
 	void draw_highlight(Vector2D topLeft, int width);
 
+	// Draws a small gold arrowhead that points up or down, 17 pixels wide and
+	// 9 high, around a middle.
+	//
+	// Example, in the right border of a panel in a window 1280 wide:
+	//   draw_arrow(Vector2D{ 1233, 144 }, true);
+	//   // -> its tip is at 1233, 140
+	void draw_arrow(Vector2D middle, bool isPointingUp);
+
 	// Where a line in the text face is drawn so that all its letters stand
 	// inside their row, clear of the highlight's two lines. rowTop is the
 	// row's first pixel.

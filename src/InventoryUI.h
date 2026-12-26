@@ -3,8 +3,9 @@
 #include <array>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
+
+#include <raylib.h>
 
 #include "BaseMenu.h"
 #include "EquipmentSlot.h"
@@ -19,6 +20,28 @@ namespace CppRL
 	class Player;
 	struct GameContext;
 	class Renderer;
+
+	// Vertical layout, counted in text rows below the frame's top edge.
+	inline constexpr int TAB_ROW = 0;
+	inline constexpr int FIRST_CONTENT_ROW = 2;
+
+	inline constexpr std::array<ItemCategory, 15> CATEGORY_ORDER{ {
+		ItemCategory::CONSUMABLE,
+		ItemCategory::SCROLL,
+		ItemCategory::WEAPON,
+		ItemCategory::ARMOR,
+		ItemCategory::HELMET,
+		ItemCategory::SHIELD,
+		ItemCategory::GAUNTLETS,
+		ItemCategory::BOOTS,
+		ItemCategory::CLOAK,
+		ItemCategory::GIRDLE,
+		ItemCategory::JEWELRY,
+		ItemCategory::TOOL,
+		ItemCategory::TREASURE,
+		ItemCategory::QUEST_ITEM,
+		ItemCategory::UNKNOWN,
+	} };
 
 	enum class InventoryScreen
 	{
@@ -96,20 +119,49 @@ namespace CppRL
 		//   next_screen(InventoryScreen::USABLES);     // -> EQUIPMENT
 		[[nodiscard]] InventoryScreen next_screen(InventoryScreen screen);
 
-		// What an item's row says about its worth and its weight, ready to
-		// append.
+		// Which way a pane's rows go on past the edge of the window.
+		enum class ScrollDirection
+		{
+			UP,
+			DOWN,
+		};
+
+		// Where a pane's arrow stands that shows there are more rows that way:
+		// in the right border, beside the first or the last row shown. Drawing
+		// paints it and a click asks for it.
 		//
-		// One statement of it: the equipment screen and the backpack list
-		// describe the same item, and until this existed each wrote its own and
-		// only one of them mentioned weight. Weight is always shown, because
-		// the band at the top of the screen measures a total against a carrying
-		// limit and a row with no weight on it cannot be checked against that.
-		// Worth is shown only when there is any.
+		// Example, for the backpack in a window of 1280 by 704:
+		//   scroll_arrow(renderer, InventoryScreen::BACKPACK,
+		//       ScrollDirection::UP);
+		//   // -> 34 by 32 pixels, from 1216, 128
+		[[nodiscard]] Rectangle scroll_arrow(
+			const Renderer& renderer,
+			InventoryScreen screen,
+			ScrollDirection direction);
+
+		// What a pane has to show: how many rows there are and which of them
+		// is chosen. topRow is the row that has to be seen with it: the
+		// heading right above it, or the chosen row itself.
+		struct ShownRows
+		{
+			size_t rowCount{ 0 };
+			size_t chosenRow{ 0 };
+			size_t topRow{ 0 };
+		};
+
+		// The first row a pane shows. It stays where it was while the chosen
+		// row can be seen, moves no further than it must when it cannot, and
+		// leaves no line empty while there are rows for it. Where topRow and
+		// the chosen row do not both fit, the chosen row is shown.
 		//
-		// Example:
-		//   value_and_weight(leatherArmor);   // -> " (5 gp, 15 lb)"
-		//   value_and_weight(aCorpse);        // -> " (8 lb)", worth nothing
-		[[nodiscard]] std::string value_and_weight(const Item& item);
+		// Example, for 15 rows of which 13 fit:
+		//   first_shown_row(0, { 15, 12, 12 }, 13);   // -> 0
+		//   first_shown_row(0, { 15, 14, 14 }, 13);   // -> 2
+		//   first_shown_row(2, { 15, 5, 5 }, 13);     // -> 2
+		[[nodiscard]] size_t first_shown_row(
+			size_t firstRow,
+			const ShownRows& rows,
+			size_t rowsThatFit);
 
 		// The heading the backpack lists a category under.
 		//
@@ -134,60 +186,6 @@ namespace CppRL
 		Item* item{};
 	};
 
-	struct SlotDisplayInfo
-	{
-		EquipmentSlot slot{};
-		std::string_view label{};
-	};
-
-	// Vertical layout, counted in text rows below the frame's top edge.
-	inline constexpr int DETAIL_BAR_ROWS = 2;
-	inline constexpr int TAB_ROW = 0;
-	inline constexpr int FIRST_CONTENT_ROW = 2;
-	inline constexpr int SLOT_COUNT = 15;
-
-	inline constexpr std::array<SlotDisplayInfo, SLOT_COUNT> SLOT_TABLE{ {
-		{ EquipmentSlot::HEAD, "Head" },
-		{ EquipmentSlot::NECK, "Neck" },
-		{ EquipmentSlot::BODY, "Body" },
-		{ EquipmentSlot::GIRDLE, "Girdle" },
-		{ EquipmentSlot::CLOAK, "Cloak" },
-		{ EquipmentSlot::RIGHT_HAND, "Right Hand" },
-		{ EquipmentSlot::LEFT_HAND, "Left Hand" },
-		{ EquipmentSlot::RIGHT_RING, "Right Ring" },
-		{ EquipmentSlot::LEFT_RING, "Left Ring" },
-		{ EquipmentSlot::BRACERS, "Bracers" },
-		{ EquipmentSlot::GAUNTLETS, "Gauntlets" },
-		{ EquipmentSlot::BOOTS, "Boots" },
-		{ EquipmentSlot::MISSILE_WEAPON, "Missile" },
-		{ EquipmentSlot::MISSILES, "Ammo" },
-		{ EquipmentSlot::TOOL, "Tool" },
-	} };
-
-	inline constexpr std::array<ItemCategory, 15> CATEGORY_ORDER{ {
-		ItemCategory::CONSUMABLE,
-		ItemCategory::SCROLL,
-		ItemCategory::WEAPON,
-		ItemCategory::ARMOR,
-		ItemCategory::HELMET,
-		ItemCategory::SHIELD,
-		ItemCategory::GAUNTLETS,
-		ItemCategory::BOOTS,
-		ItemCategory::CLOAK,
-		ItemCategory::GIRDLE,
-		ItemCategory::JEWELRY,
-		ItemCategory::TOOL,
-		ItemCategory::TREASURE,
-		ItemCategory::QUEST_ITEM,
-		ItemCategory::UNKNOWN,
-	} };
-
-	inline constexpr std::array<ItemCategory, 3> USABLE_CATEGORIES{ {
-		ItemCategory::CONSUMABLE,
-		ItemCategory::SCROLL,
-		ItemCategory::UNKNOWN,
-	} };
-
 	class InventoryUI : public BaseMenu
 	{
 	private:
@@ -202,15 +200,15 @@ namespace CppRL
 
 		// State
 		InventoryScreen activeScreen{};
-		int equipmentCursor{};
-		int listCursor{};
-		int scrollOffset{};
+		size_t equipmentCursor{};
+		size_t listCursor{};
+		size_t scrollOffset{};
 		bool filterMode{};
 		EquipmentSlot filterSlot{};
 		Player& playerRef;
 
-		// Flat item list (shared by Backpack and Usables, rebuilt on tab
-		// switch)
+		// Flat item list, shared by Backpack and Usables and rebuilt every
+		// frame.
 		std::vector<BackpackEntry> listEntries;
 
 		// Data building
@@ -224,25 +222,45 @@ namespace CppRL
 			const GameContext& ctx) const;
 		bool is_usable_category(ItemCategory cat) const;
 
+		// The active pane as one list: its slots, or its headings and items.
+		// row_count, chosen_row, choose_row and is_heading are all the rest
+		// asks about which pane that is.
+		[[nodiscard]] size_t row_count() const;
+		[[nodiscard]] size_t chosen_row() const;
+		void choose_row(size_t row);
+		[[nodiscard]] bool is_heading(size_t row) const;
+		// Chooses the next row that is no heading, a step of 1 down or -1 up.
+		// At either end the cursor stays.
+		void move_cursor(int step);
+
+		// Which rows are on the screen, and which of them the pointer is on.
+		// The borders belong to no row.
+		void keep_chosen_row_shown(const Renderer& renderer);
+		[[nodiscard]] bool has_rows_past(
+			InventoryActions::ScrollDirection direction,
+			const Renderer& renderer) const;
+		[[nodiscard]] std::optional<size_t> row_at_pointer(
+			const Renderer& renderer) const;
+		[[nodiscard]] std::optional<InventoryActions::ScrollDirection>
+		arrow_at_pointer(const Renderer& renderer) const;
+		// Chooses the first row past an edge, which brings it in. Called only
+		// while has_rows_past says there is one.
+		void choose_past_edge(
+			InventoryActions::ScrollDirection direction,
+			const Renderer& renderer);
+
 		// Rendering (all use Renderer via GameContext)
 		void render_tab_bar(GameContext& ctx);
 		void render_load(GameContext& ctx);
 		void render_equipment_screen(const Player& player, GameContext& ctx);
 		void render_item_list_screen(GameContext& ctx);
+		void render_scroll_arrows(const Renderer& renderer) const;
 		void render_detail_bar(const Player& player, GameContext& ctx);
 
-		// Format helpers
-		std::string format_weapon_info(const Item& item) const;
-		std::string format_armor_info(const Item& item) const;
-		std::string format_stat_bonus_info(const Item& item) const;
-		std::string format_enhancement_info(const Item& item) const;
-		std::string format_value_info(const Item& item) const;
 		ItemCategory get_effective_category(const Item& item) const;
 
 		// Input handling (uses InputSystem via GameContext)
 		bool handle_input(Player& player, GameContext& ctx);
-		void handle_cursor_up();
-		void handle_cursor_down(GameContext& ctx);
 		void handle_tab_switch(int direction);
 		void handle_enter_equipment(Player& player, GameContext& ctx);
 		// Uses the item under the cursor and spends the turn, and says whether
@@ -253,17 +271,16 @@ namespace CppRL
 			Player& player,
 			GameContext& ctx);
 		void handle_drop(Player& player, GameContext& ctx);
-		// Opens the right-click menu for the row under the pointer, or nothing
-		// when that row has no action. Its entries call the same handlers the
-		// keyboard does.
-		void open_row_menu(Player& player, int mouseRow, GameContext& ctx);
-		// Shows a pane and puts its cursor at the top. The one way the active
-		// pane changes, so clicking a tab and pressing Tab cannot leave
-		// different state behind them.
+		// Opens the right-click menu for a row that is on the screen, or
+		// nothing when that row has no action. Its entries call the same
+		// handlers the keyboard does.
+		void open_row_menu(Player& player, size_t row, GameContext& ctx);
+		// Shows a pane, the backpack and the usables from their top. The slot
+		// chosen on the equipment pane stays. Clicking a tab and pressing a
+		// key both come here, so they leave the same state behind them.
 		void switch_to_screen(InventoryScreen screen);
 
 		// Cursor helpers
-		std::optional<int> get_next_item_index(int from, int direction) const;
 		Item* get_selected_item() const;
 
 		void draw_frame(GameContext& ctx);

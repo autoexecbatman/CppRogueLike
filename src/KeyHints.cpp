@@ -38,6 +38,26 @@ namespace CppRL
 		constexpr int AIR_ABOVE_THE_CAPS = 16;
 		constexpr int SPACE_BELOW_THE_CAPS = 52;
 
+		// Between two columns of hints.
+		constexpr int COLUMN_GAP = 20;
+
+		// One hint at its place: its cap is as wide as its key needs.
+		KeyCap cap_of(
+			const Renderer& renderer,
+			const KeyHint& hint,
+			Vector2D topLeft)
+		{
+			const int capWidth =
+				renderer.measure_text(hint.key) + 2 * KEY_CAP_PADDING;
+			return KeyCap{
+				.hint = hint,
+				.topLeft = topLeft,
+				.capWidth = capWidth,
+				.width =
+					capWidth + ACTION_GAP + renderer.measure_text(hint.action),
+			};
+		}
+
 		int height_of(std::span<const KeyCap> caps)
 		{
 			return caps.back().topLeft.y - caps.front().topLeft.y +
@@ -87,23 +107,59 @@ namespace CppRL
 		Vector2D place = topLeft;
 		for (const KeyHint& hint : hints)
 		{
-			const int capWidth =
-				renderer.measure_text(hint.key) + 2 * KEY_CAP_PADDING;
-			const int hintWidth =
-				capWidth + ACTION_GAP + renderer.measure_text(hint.action);
+			KeyCap cap = cap_of(renderer, hint, place);
 			const bool isFirstInItsRow = place.x == topLeft.x;
-			if (!isFirstInItsRow && place.x + hintWidth > topLeft.x + width)
+			if (!isFirstInItsRow && place.x + cap.width > topLeft.x + width)
 			{
 				place = Vector2D{ topLeft.x, place.y + CAP_ROW_PITCH };
+				cap.topLeft = place;
 			}
-			caps.push_back(
-				KeyCap{
-					.hint = hint,
-					.topLeft = place,
-					.capWidth = capWidth,
-					.width = hintWidth,
-				});
-			place.x += hintWidth + HINT_GAP;
+			caps.push_back(cap);
+			place.x += cap.width + HINT_GAP;
+		}
+		return caps;
+	}
+
+	std::vector<KeyCap> key_cap_columns(
+		const Renderer& renderer,
+		std::span<const KeyHint> hints,
+		Vector2D topLeft,
+		size_t columnCount)
+	{
+		assert(!hints.empty() && "key_cap_columns: there is no hint to place");
+		assert(columnCount > 0 && "key_cap_columns: there is no column");
+
+		const size_t rowsPerColumn =
+			(hints.size() + columnCount - 1) / columnCount;
+		std::vector<KeyCap> caps{};
+		for (const KeyHint& hint : hints)
+		{
+			caps.push_back(cap_of(renderer, hint, topLeft));
+		}
+
+		// How wide a column is shows once all its caps are measured.
+		int columnLeft = topLeft.x;
+		for (size_t first = 0; first < caps.size(); first += rowsPerColumn)
+		{
+			const size_t rows = std::min(rowsPerColumn, caps.size() - first);
+			const std::span<KeyCap> column =
+				std::span{ caps }.subspan(first, rows);
+			int widestCap{ 0 };
+			int widestAction{ 0 };
+			for (const KeyCap& cap : column)
+			{
+				widestCap = std::max(widestCap, cap.capWidth);
+				widestAction = std::max(widestAction, cap.width - cap.capWidth);
+			}
+
+			int capTop = topLeft.y;
+			for (KeyCap& cap : column)
+			{
+				cap.topLeft =
+					Vector2D{ columnLeft + widestCap - cap.capWidth, capTop };
+				capTop += CAP_ROW_PITCH;
+			}
+			columnLeft += widestCap + widestAction + COLUMN_GAP;
 		}
 		return caps;
 	}

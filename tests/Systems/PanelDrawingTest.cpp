@@ -569,6 +569,44 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// How many pixels of one row are painted.
+		int painted_in_row(const std::vector<Color>& picture, int row)
+		{
+			int painted{ 0 };
+			for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
+			{
+				painted += pixel_at(picture, col, row).r != 0 ? 1 : 0;
+			}
+			return painted;
+		}
+
+		// An arrow stands around the middle it is given and narrows to a tip
+		// on the side it points to.
+		[[noreturn]] void an_arrow_points_where_it_says()
+		{
+			const HiddenRenderer hidden{};
+			for (const bool isPointingUp : { true, false })
+			{
+				const auto draw_it = [&]()
+				{
+					draw_arrow(PANEL_PLACE, isPointingUp);
+				};
+				const std::vector<Color> picture = picture_of(draw_it);
+				const PaintedBox arrow = painted_box(picture);
+				EXPECT_EQ(arrow.left + arrow.right, 2 * PANEL_PLACE.x);
+				EXPECT_EQ(arrow.top + arrow.bottom, 2 * PANEL_PLACE.y);
+
+				const int tip = isPointingUp ? arrow.top : arrow.bottom;
+				const int foot = isPointingUp ? arrow.bottom : arrow.top;
+				EXPECT_EQ(painted_in_row(picture, tip), 1) << isPointingUp;
+				EXPECT_EQ(
+					painted_in_row(picture, foot),
+					arrow.right - arrow.left + 1)
+					<< isPointingUp;
+			}
+			finish_the_child();
+		}
+
 		// Runs one child and turns its code into a pass, a skip or a failure.
 		void expect_child_passes(void (*childBody)())
 		{
@@ -594,6 +632,11 @@ namespace CppRL
 	TEST(PanelDrawingTest, AHighlightFadesOutPastItsText)
 	{
 		expect_child_passes(&a_highlight_fades_out_past_its_text);
+	}
+
+	TEST(PanelDrawingTest, AnArrowPointsWhereItSays)
+	{
+		expect_child_passes(&an_arrow_points_where_it_says);
 	}
 
 	TEST(PanelDrawingTest, TheDividersShadeTheBottomPanel)

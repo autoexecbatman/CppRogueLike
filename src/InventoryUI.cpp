@@ -1,13 +1,18 @@
 // file: InventoryUI.cpp
 //
-// The inventory screen: what the player is wearing, what they are carrying, and what
-// of it can be used right now.
+// The inventory screen: what the player is wearing, what they are carrying,
+// and what of it can be used right now.
 //
-// Three tabs sharing one window. Equipment draws the body's slots and what sits in
-// each; Backpack lists everything carried that is not worn, grouped under category
-// headers; Usables is the same list with anything unusable dropped. Tab and Shift-Tab
-// move between them, the cursor keys move inside one, Enter acts on the row, and a
-// detail bar along the bottom describes whatever the cursor is on.
+// Three tabs sharing one window. Equipment draws the body's slots and what sits
+// in each; Backpack lists everything carried that is not worn, grouped under
+// category headers; Usables is the same list with anything unusable dropped.
+// Tab, Left and Right move between them, the cursor keys move inside one, Enter
+// acts on the row, and a line over the keys names the chosen item in full.
+//
+// Each tab is one list of rows. A window too low for all of them shows those
+// around the chosen row, and an arrow in the right border for the rest; a click
+// on it brings the next row. All of that goes through row_count, chosen_row and
+// choose_row, so the three tabs scroll and answer the mouse by one rule.
 //
 // The list is rebuilt from the player every frame rather than kept in step with them,
 // so nothing here can fall out of date with the pack it is drawing. That is what makes
@@ -39,7 +44,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -48,7 +52,6 @@
 #include "Colors.h"
 #include "ContextMenu.h"
 #include "Creature.h"
-#include "DamageInfo.h"
 #include "DataManager.h"
 #include "Encumbrance.h"
 #include "EquipmentSlot.h"
@@ -58,6 +61,7 @@
 #include "InventoryUI.h"
 #include "ItemClassification.h"
 #include "ItemRegistry.h"
+#include "ItemRow.h"
 #include "KeyHints.h"
 #include "MessageSystem.h"
 #include "PanelDrawing.h"
@@ -67,8 +71,8 @@
 #include "Renderer.h"
 #include "StrengthAttributes.h"
 #include "TileConfig.h"
+#include "TileRef.h"
 #include "TurnSchedule.h"
-#include "WeaponDamageRegistry.h"
 
 namespace CppRL
 {
@@ -82,27 +86,69 @@ namespace CppRL
 		// How many tabs there are to step through.
 		constexpr int TAB_COUNT = 3;
 
-		// Where a row's icon and text begin, in pixels from the left of the
+		// How many rows the line about the chosen item takes.
+		constexpr int DETAIL_BAR_ROWS = 1;
+
+		// Stands under the weight while the player is overloaded.
+		constexpr std::string_view OVERLOADED_WARNING{
+			"OVERLOADED! You can pick nothing up."
+		};
+
+		constexpr std::array<ItemCategory, 3> USABLE_CATEGORIES{ {
+			ItemCategory::CONSUMABLE,
+			ItemCategory::SCROLL,
+			ItemCategory::UNKNOWN,
+		} };
+
+		struct SlotDisplayInfo
+		{
+			EquipmentSlot slot{};
+			std::string_view label{};
+		};
+
+		constexpr size_t SLOT_COUNT = 15;
+
+		constexpr std::array<SlotDisplayInfo, SLOT_COUNT> SLOT_TABLE{ {
+			{ EquipmentSlot::HEAD, "Head" },
+			{ EquipmentSlot::NECK, "Neck" },
+			{ EquipmentSlot::BODY, "Body" },
+			{ EquipmentSlot::GIRDLE, "Girdle" },
+			{ EquipmentSlot::CLOAK, "Cloak" },
+			{ EquipmentSlot::RIGHT_HAND, "Right Hand" },
+			{ EquipmentSlot::LEFT_HAND, "Left Hand" },
+			{ EquipmentSlot::RIGHT_RING, "Right Ring" },
+			{ EquipmentSlot::LEFT_RING, "Left Ring" },
+			{ EquipmentSlot::BRACERS, "Bracers" },
+			{ EquipmentSlot::GAUNTLETS, "Gauntlets" },
+			{ EquipmentSlot::BOOTS, "Boots" },
+			{ EquipmentSlot::MISSILE_WEAPON, "Missile" },
+			{ EquipmentSlot::MISSILES, "Ammo" },
+			{ EquipmentSlot::TOOL, "Tool" },
+		} };
+
+		// Where a row's icon or letter begins, in pixels from the left of the
 		// screen, and how big the icon is. The icon is under the 32 pixel row
 		// pitch so two rows never touch.
-		constexpr int ROW_TEXT_X = 192;
+		constexpr int ROW_TEXT_X = UI_PANEL_BORDER;
 		constexpr int ROW_ICON_SIZE = 28;
 		constexpr int ROW_ICON_GAP = 6;
 		constexpr int ROW_ICON_INSET = 2;
+
+		// From a row's label, its slot or its letter, to the item's name.
+		constexpr int ROW_LABEL_GAP = 24;
 
 		// How bright an empty slot's symbol is drawn. It is the same art a
 		// filled row uses, dimmed to about half its brightness.
 		constexpr Color EMPTY_SLOT_TINT{ 120, 120, 145, 255 };
 
+		constexpr std::array SCROLL_DIRECTIONS{
+			InventoryActions::ScrollDirection::UP,
+			InventoryActions::ScrollDirection::DOWN,
+		};
+
 		// How far in the right-click menu opens, over the names of the rows it
 		// is about.
 		constexpr int CONTEXT_MENU_LEFT = 384;
-
-		// Where a list's text begins, inside its panel's border.
-		constexpr int LIST_TEXT_X = 3 * UI_PANEL_BORDER;
-
-		// How far from the window's right edge the scroll arrows stand.
-		constexpr int SCROLL_ARROW_INSET = 4 * UI_PANEL_BORDER;
 
 		constexpr std::array WORN_HINTS{
 			KeyHint{ KeyName::ENTER, "unequip / browse" },
@@ -144,18 +190,6 @@ namespace CppRL
 	namespace InventoryActions
 	{
 
-		std::string value_and_weight(const Item& item)
-		{
-			if (item.get_value() > 0)
-			{
-				return std::format(
-					" ({} gp, {} lb)",
-					item.get_value(),
-					item.enhancement.weight);
-			}
-			return std::format(" ({} lb)", item.enhancement.weight);
-		}
-
 		std::array<TabBox, 3> tab_boxes(const Renderer& renderer)
 		{
 			std::array<TabBox, 3> boxes{ {
@@ -164,9 +198,9 @@ namespace CppRL
 				{ InventoryScreen::USABLES, "Usables", 0, 0 },
 			} };
 
-			// A border's width inside the border, and one between two tabs;
-			// widths are measured, never counted in characters.
-			int pixelX = 2 * UI_PANEL_BORDER;
+			// The first begins where the rows do. A border's width lies between
+			// two tabs, and each is as wide as its word measures.
+			int pixelX = ROW_TEXT_X;
 			for (TabBox& box : boxes)
 			{
 				box.width = renderer.measure_title(box.text);
@@ -207,6 +241,28 @@ namespace CppRL
 				Vector2D{ 0, 0 },
 				renderer.get_screen_width(),
 				renderer.get_screen_height());
+		}
+
+		size_t first_shown_row(
+			size_t firstRow,
+			const ShownRows& rows,
+			size_t rowsThatFit)
+		{
+			assert(rowsThatFit > 0 && "first_shown_row: no row fits");
+
+			const size_t lastFirstRow =
+				rows.rowCount > rowsThatFit ? rows.rowCount - rowsThatFit : 0;
+			const size_t highest = std::min(
+				{
+					firstRow,
+					lastFirstRow,
+					rows.topRow,
+				});
+			// The chosen row counts most, so its limit comes last.
+			const size_t lowest = rows.chosenRow >= rowsThatFit ?
+				rows.chosenRow - rowsThatFit + 1 :
+				0;
+			return std::max(highest, lowest);
 		}
 
 		InventoryScreen next_screen(InventoryScreen screen)
@@ -281,11 +337,10 @@ namespace CppRL
 			return isChosen ? ColorPairId::HIGHLIGHT_COLOR : ownColor;
 		}
 
-		// The row a screen y falls in, for a panel filling the screen. Negative
-		// above the first row, which the callers test for rather than clamping.
-		int row_at_y(int screenY)
+		// The letter beside an item, as its row shows it.
+		std::string row_letter(char letter)
 		{
-			return panel_text_row_at_y(0, screenY);
+			return std::format("{})", letter);
 		}
 
 		// First row of the detail bar, measured back from the pane's key hints.
@@ -301,12 +356,77 @@ namespace CppRL
 			return rowsThatFit - DETAIL_BAR_ROWS;
 		}
 
-		int list_content_rows(const Renderer& renderer, InventoryScreen screen)
+		// Where the chosen item's line is drawn: halfway between the list and
+		// the keys, so that it reads as neither.
+		int item_line_text_y(const Renderer& renderer, InventoryScreen screen)
 		{
-			return detail_bar_top_row(renderer, screen) - FIRST_CONTENT_ROW;
+			const int listEnd = row_top_y(detail_bar_top_row(renderer, screen));
+			const int keysTop =
+				InventoryActions::hint_caps(renderer, screen).front().topLeft.y;
+			return text_y_in_row(
+				(listEnd + keysTop - UI_TEXT_ROW_PITCH) / 2,
+				renderer.get_font_size());
+		}
+
+		// How many rows a pane shows. The lowest window still shows one.
+		size_t rows_that_fit(const Renderer& renderer, InventoryScreen screen)
+		{
+			return static_cast<size_t>(std::max(
+				1,
+				detail_bar_top_row(renderer, screen) - FIRST_CONTENT_ROW));
+		}
+
+		// The text row a pane's row is drawn on, for the first row it shows.
+		int line_of(size_t row, size_t firstRow)
+		{
+			return FIRST_CONTENT_ROW + static_cast<int>(row - firstRow);
+		}
+
+		// Where a row's text begins behind the widest of its labels.
+		int text_left_after(int labelLeft, int widestLabel)
+		{
+			return labelLeft + widestLabel + ROW_LABEL_GAP;
+		}
+
+		// Draws a row's texts where one line of a pane is.
+		void draw_row_on_line(
+			const Renderer& renderer,
+			const ItemRow& row,
+			const ItemColumns& columns,
+			int line,
+			ColorPairId colorPair)
+		{
+			draw_item_row(
+				renderer,
+				row,
+				columns,
+				row_text_y(renderer.get_font_size(), line),
+				colorPair);
 		}
 
 	} // namespace
+
+	namespace InventoryActions
+	{
+
+		Rectangle scroll_arrow(
+			const Renderer& renderer,
+			InventoryScreen screen,
+			ScrollDirection direction)
+		{
+			const int lastLine =
+				static_cast<int>(rows_that_fit(renderer, screen)) - 1;
+			const int line = direction == ScrollDirection::UP ? 0 : lastLine;
+			return Rectangle{
+				static_cast<float>(
+					renderer.get_screen_width() - UI_PANEL_BORDER),
+				static_cast<float>(row_top_y(FIRST_CONTENT_ROW + line)),
+				static_cast<float>(UI_PANEL_BORDER - GUI_FRAME_RULE_WIDTH),
+				static_cast<float>(UI_TEXT_ROW_PITCH),
+			};
+		}
+
+	} // namespace InventoryActions
 
 	void InventoryUI::draw_frame(GameContext& ctx)
 	{
@@ -409,15 +529,12 @@ namespace CppRL
 		// that is what the warning says.
 		if (InventoryOperations::is_overloaded(playerRef, *ctx.dataManager))
 		{
-			constexpr std::string_view WARNING{
-				"OVERLOADED! You can pick nothing up."
-			};
 			ctx.renderer->draw_text(
 				Vector2D{
-					textEnd - ctx.renderer->measure_text(WARNING),
+					textEnd - ctx.renderer->measure_text(OVERLOADED_WARNING),
 					row_text_y(fontSize, TAB_ROW + 1),
 				},
-				WARNING,
+				OVERLOADED_WARNING,
 				ColorPairId::RED_BLACK);
 		}
 	}
@@ -454,6 +571,7 @@ namespace CppRL
 		assert(
 			ctx.inputSystem &&
 			"InventoryUI::menu: called without an inputSystem");
+		assert(ctx.renderer && "InventoryUI::menu: called without a renderer");
 
 		ctx.inputSystem->poll();
 		if (!handle_input(playerRef, ctx))
@@ -477,7 +595,11 @@ namespace CppRL
 			render_item_list_screen(ctx);
 		}
 
+		render_scroll_arrows(*ctx.renderer);
 		render_detail_bar(playerRef, ctx);
+		draw_key_caps(
+			*ctx.renderer,
+			InventoryActions::hint_caps(*ctx.renderer, activeScreen));
 	}
 
 	// ============================================================
@@ -501,6 +623,10 @@ namespace CppRL
 	//   // category header; the mail is worn, so it is not in the list at all
 	void InventoryUI::rebuild_item_list(const Player& player, GameContext& ctx)
 	{
+		assert(
+			ctx.renderer &&
+			"InventoryUI::rebuild_item_list: called without a renderer");
+
 		listEntries.clear();
 
 		std::vector<Item*> items;
@@ -586,44 +712,126 @@ namespace CppRL
 			}
 		}
 
-		if (listEntries.empty())
-		{
-			listCursor = 0;
-		}
-		else
-		{
-			if (listCursor >= static_cast<int>(listEntries.size()))
-			{
-				listCursor = static_cast<int>(listEntries.size()) - 1;
-			}
-			if (listCursor < 0)
-			{
-				listCursor = 0;
-			}
-			if (listEntries[listCursor].kind ==
+		// The list always ends with an item, so its last entry can be chosen.
+		listCursor = std::min(
+			listCursor,
+			listEntries.empty() ? 0 : listEntries.size() - 1);
+		if (!listEntries.empty() &&
+			listEntries[listCursor].kind ==
 				BackpackEntry::Kind::CATEGORY_HEADER)
-			{
-				auto next = get_next_item_index(listCursor, 1);
-				if (next)
-				{
-					listCursor = *next;
-				}
-			}
+		{
+			++listCursor;
 		}
 
-		int contentHeight = list_content_rows(*ctx.renderer, activeScreen);
-		if (scrollOffset > listCursor)
+		keep_chosen_row_shown(*ctx.renderer);
+	}
+
+	size_t InventoryUI::row_count() const
+	{
+		return activeScreen == InventoryScreen::EQUIPMENT ? SLOT_COUNT :
+															listEntries.size();
+	}
+
+	size_t InventoryUI::chosen_row() const
+	{
+		return activeScreen == InventoryScreen::EQUIPMENT ? equipmentCursor :
+															listCursor;
+	}
+
+	void InventoryUI::choose_row(size_t row)
+	{
+		size_t& cursor = activeScreen == InventoryScreen::EQUIPMENT ?
+			equipmentCursor :
+			listCursor;
+		cursor = row;
+	}
+
+	bool InventoryUI::is_heading(size_t row) const
+	{
+		return activeScreen != InventoryScreen::EQUIPMENT &&
+			listEntries[row].kind == BackpackEntry::Kind::CATEGORY_HEADER;
+	}
+
+	void InventoryUI::keep_chosen_row_shown(const Renderer& gameRenderer)
+	{
+		const size_t chosen = chosen_row();
+		const bool isUnderAHeading = chosen > 0 && is_heading(chosen - 1);
+		scrollOffset = InventoryActions::first_shown_row(
+			scrollOffset,
+			InventoryActions::ShownRows{
+				.rowCount = row_count(),
+				.chosenRow = chosen,
+				.topRow = isUnderAHeading ? chosen - 1 : chosen,
+			},
+			rows_that_fit(gameRenderer, activeScreen));
+	}
+
+	std::optional<size_t> InventoryUI::row_at_pointer(
+		const Renderer& gameRenderer) const
+	{
+		const ::Vector2 pointer = GetMousePosition();
+		const int pixelX = static_cast<int>(pointer.x);
+		const bool isInABorder = pixelX < UI_PANEL_BORDER ||
+			pixelX >= gameRenderer.get_screen_width() - UI_PANEL_BORDER;
+		const int line = panel_text_row_at_y(0, static_cast<int>(pointer.y)) -
+			FIRST_CONTENT_ROW;
+		if (isInABorder || line < 0)
 		{
-			scrollOffset = listCursor;
+			return std::nullopt;
 		}
-		if (listCursor >= scrollOffset + contentHeight)
+		const size_t shownLine = static_cast<size_t>(line);
+		const size_t row = scrollOffset + shownLine;
+		if (shownLine >= rows_that_fit(gameRenderer, activeScreen) ||
+			row >= row_count())
 		{
-			scrollOffset = listCursor - contentHeight + 1;
+			return std::nullopt;
 		}
-		if (scrollOffset < 0)
+		return row;
+	}
+
+	bool InventoryUI::has_rows_past(
+		InventoryActions::ScrollDirection direction,
+		const Renderer& gameRenderer) const
+	{
+		if (direction == InventoryActions::ScrollDirection::UP)
 		{
-			scrollOffset = 0;
+			return scrollOffset > 0;
 		}
+		return scrollOffset + rows_that_fit(gameRenderer, activeScreen) <
+			row_count();
+	}
+
+	std::optional<InventoryActions::ScrollDirection> InventoryUI::
+		arrow_at_pointer(const Renderer& gameRenderer) const
+	{
+		for (
+			const InventoryActions::ScrollDirection direction :
+			SCROLL_DIRECTIONS)
+		{
+			if (has_rows_past(direction, gameRenderer) &&
+				CheckCollisionPointRec(
+					GetMousePosition(),
+					InventoryActions::scroll_arrow(
+						gameRenderer,
+						activeScreen,
+						direction)))
+			{
+				return direction;
+			}
+		}
+		return std::nullopt;
+	}
+
+	void InventoryUI::choose_past_edge(
+		InventoryActions::ScrollDirection direction,
+		const Renderer& gameRenderer)
+	{
+		// A heading chosen here hands on to the item under it when the list is
+		// next built, and comes into view with it.
+		choose_row(
+			direction == InventoryActions::ScrollDirection::DOWN ?
+				scrollOffset + rows_that_fit(gameRenderer, activeScreen) :
+				scrollOffset - 1);
 	}
 
 	bool InventoryUI::item_fits_slot(
@@ -744,105 +952,89 @@ namespace CppRL
 		const Player& player,
 		GameContext& ctx)
 	{
-		int fontSize = ctx.renderer->get_font_size();
+		assert(
+			ctx.tileConfig &&
+			"render_equipment_screen: no tileConfig to read slot symbols from");
+		assert(
+			ctx.renderer &&
+			"InventoryUI::render_equipment_screen: called without a renderer");
 
-		for (int slotIndex = 0; slotIndex < SLOT_COUNT; ++slotIndex)
+		const Renderer& gameRenderer = *ctx.renderer;
+
+		// Every slot has a say in the columns, so they stay put while the list
+		// scrolls. An empty one has nothing to put in them.
+		std::vector<ItemRow> rows{};
+		int widestLabel{ 0 };
+		for (const SlotDisplayInfo& slotInfo : SLOT_TABLE)
 		{
-			const auto& slotInfo = SLOT_TABLE[slotIndex];
-			int row = FIRST_CONTENT_ROW + slotIndex;
-			bool isCursorRow = (slotIndex == equipmentCursor);
+			const Item* equipped = player.get_equipped_item(slotInfo.slot);
+			rows.push_back(equipped ? item_row(*equipped) : ItemRow{});
+			widestLabel = std::max(
+				widestLabel,
+				gameRenderer.measure_text(slotInfo.label));
+		}
+		const int labelLeft = ROW_TEXT_X + ROW_ICON_SIZE + ROW_ICON_GAP;
+		const ItemColumns columns = item_columns(
+			gameRenderer,
+			rows,
+			text_left_after(labelLeft, widestLabel),
+			gameRenderer.get_screen_width() - UI_PANEL_BORDER);
 
+		const size_t end = std::min(
+			row_count(),
+			scrollOffset + rows_that_fit(gameRenderer, activeScreen));
+		for (size_t slotIndex = scrollOffset; slotIndex < end; ++slotIndex)
+		{
+			const SlotDisplayInfo& slotInfo = SLOT_TABLE[slotIndex];
+			const int line = line_of(slotIndex, scrollOffset);
+			const bool isCursorRow = slotIndex == equipmentCursor;
 			if (isCursorRow)
 			{
-				draw_highlight_row(row, ctx);
+				draw_highlight_row(line, ctx);
 			}
 
-			const std::string slotLabel = std::format("{:<14}", slotInfo.label);
-
-			Item* equipped = player.get_equipped_item(slotInfo.slot);
-			std::string line;
+			// The item's own map sprite, or for an empty slot the slot's symbol
+			// dimmed, so the filled rows stay brightest.
+			const Item* equipped = player.get_equipped_item(slotInfo.slot);
+			TileRef icon = ctx.tileConfig->get(slot_symbol_key(slotInfo.slot));
 			if (equipped)
 			{
-				// The item's own map sprite, sized under the row pitch so two
-				// rows cannot touch. Drawn before the text, which starts clear
-				// of it.
-				ctx.renderer->draw_tile_screen_color_sized(
-					Vector2D{
-						ROW_TEXT_X,
-						row_top_y(row) + ROW_ICON_INSET,
-					},
-					ROW_ICON_SIZE,
-					equipped->get_display_tile(),
-					WHITE);
-
-				line = slotLabel + ": " + std::string(equipped->get_name());
-
-				std::string stats;
-				if (equipped->is_weapon())
-				{
-					stats = format_weapon_info(*equipped);
-				}
-				else if (equipped->is_armor() || equipped->is_shield())
-				{
-					stats = format_armor_info(*equipped);
-				}
-				if (!stats.empty())
-				{
-					line += " " + stats;
-				}
-				line += InventoryActions::value_and_weight(*equipped);
+				icon = equipped->get_display_tile();
 			}
-			else
-			{
-				// The slot's symbol, dimmed: an empty row names its slot twice,
-				// and the filled rows stay brightest.
-				assert(
-					ctx.tileConfig &&
-					"render_equipment_screen: no tileConfig to read slot symbols from");
-				ctx.renderer->draw_tile_screen_color_sized(
-					Vector2D{
-						ROW_TEXT_X,
-						row_top_y(row) + ROW_ICON_INSET,
-					},
-					ROW_ICON_SIZE,
-					ctx.tileConfig->get(slot_symbol_key(slotInfo.slot)),
-					EMPTY_SLOT_TINT);
-
-				line = slotLabel;
-			}
+			gameRenderer.draw_tile_screen_color_sized(
+				Vector2D{ ROW_TEXT_X, row_top_y(line) + ROW_ICON_INSET },
+				ROW_ICON_SIZE,
+				icon,
+				equipped ? WHITE : EMPTY_SLOT_TINT);
 
 			// An empty slot's name is dimmer than a filled one's.
-			const ColorPairId slotColor =
-				equipped ? ColorPairId::WHITE_BLACK : ColorPairId::BROWN_BLACK;
-			ctx.renderer->draw_text(
+			const ColorPairId textColor = row_color(
+				isCursorRow,
+				equipped ? ColorPairId::WHITE_BLACK : ColorPairId::BROWN_BLACK);
+			gameRenderer.draw_text(
 				Vector2D{
-					ROW_TEXT_X + ROW_ICON_SIZE + ROW_ICON_GAP,
-					row_text_y(fontSize, row),
+					labelLeft,
+					row_text_y(gameRenderer.get_font_size(), line),
 				},
+				slotInfo.label,
+				textColor);
+			draw_row_on_line(
+				gameRenderer,
+				rows[slotIndex],
+				columns,
 				line,
-				row_color(isCursorRow, slotColor));
-		}
-
-		if (filterMode)
-		{
-			int filterY = FIRST_CONTENT_ROW + SLOT_COUNT + 1;
-			std::string filterText =
-				std::format("FILTER: {}", SLOT_TABLE[equipmentCursor].label);
-			ctx.renderer->draw_text(
-				Vector2D{
-					LIST_TEXT_X,
-					row_text_y(fontSize, filterY),
-				},
-				filterText,
-				ColorPairId::YELLOW_BLACK);
+				textColor);
 		}
 	}
 
 	void InventoryUI::render_item_list_screen(GameContext& ctx)
 	{
-		int fontSize = ctx.renderer->get_font_size();
-		int startY = FIRST_CONTENT_ROW;
-		int contentHeight = list_content_rows(*ctx.renderer, activeScreen);
+		assert(
+			ctx.renderer &&
+			"InventoryUI::render_item_list_screen: called without a renderer");
+
+		const Renderer& gameRenderer = *ctx.renderer;
+		const int fontSize = gameRenderer.get_font_size();
 
 		if (listEntries.empty())
 		{
@@ -855,314 +1047,139 @@ namespace CppRL
 			{
 				msg = "No items fit this slot.";
 			}
-			ctx.renderer->draw_text(
+			gameRenderer.draw_text(
 				Vector2D{
-					LIST_TEXT_X,
-					row_text_y(fontSize, startY + 1),
+					ROW_TEXT_X,
+					row_text_y(fontSize, FIRST_CONTENT_ROW + 1),
 				},
 				msg,
 				ColorPairId::WHITE_BLACK);
 			return;
 		}
 
-		char nextLetter = 'a';
-		int row = startY;
-
-		for (
-			int entryIndex = scrollOffset;
-			entryIndex < static_cast<int>(listEntries.size()) &&
-			(row - startY) < contentHeight;
-			++entryIndex)
+		// Every item has a say in the columns, so they stay put while the list
+		// scrolls. A heading has nothing to put in them.
+		std::vector<ItemRow> rows{};
+		for (const BackpackEntry& entry : listEntries)
 		{
-			const auto& entry = listEntries[entryIndex];
-			bool isCursorRow = (entryIndex == listCursor);
+			if (entry.kind == BackpackEntry::Kind::CATEGORY_HEADER)
+			{
+				rows.push_back(ItemRow{});
+				continue;
+			}
+			assert(
+				entry.item &&
+				"render_item_list_screen: an entry of the list has no item");
+			rows.push_back(item_row(*entry.item));
+		}
+		int widestLetter{ 0 };
+		for (char letter = 'a'; letter <= 'z'; ++letter)
+		{
+			widestLetter = std::max(
+				widestLetter,
+				gameRenderer.measure_text(row_letter(letter)));
+		}
+		const ItemColumns columns = item_columns(
+			gameRenderer,
+			rows,
+			text_left_after(ROW_TEXT_X, widestLetter),
+			gameRenderer.get_screen_width() - UI_PANEL_BORDER);
 
+		char nextLetter = 'a';
+		const size_t end = std::min(
+			row_count(),
+			scrollOffset + rows_that_fit(gameRenderer, activeScreen));
+		for (size_t entryIndex = scrollOffset; entryIndex < end; ++entryIndex)
+		{
+			const BackpackEntry& entry = listEntries[entryIndex];
+			const int line = line_of(entryIndex, scrollOffset);
+			const Vector2D textPlace{ ROW_TEXT_X, row_text_y(fontSize, line) };
+			const bool isCursorRow = entryIndex == listCursor;
 			if (isCursorRow)
 			{
-				draw_highlight_row(row, ctx);
+				draw_highlight_row(line, ctx);
 			}
 
 			if (entry.kind == BackpackEntry::Kind::CATEGORY_HEADER)
 			{
-				ctx.renderer->draw_text(
-					Vector2D{
-						LIST_TEXT_X,
-						row_text_y(fontSize, row),
-					},
+				gameRenderer.draw_text(
+					textPlace,
 					entry.headerText,
 					row_color(isCursorRow, ColorPairId::YELLOW_BLACK));
+				continue;
 			}
-			else if (entry.item)
+
+			assert(
+				entry.item &&
+				"render_item_list_screen: an entry of the list has no item");
+			const ColorPairId textColor =
+				row_color(isCursorRow, entry.item->actorData.color);
+			if (nextLetter <= 'z')
 			{
-				char letter = (nextLetter <= 'z') ? nextLetter++ : ' ';
-				std::string line = std::format(
-					"{}) {}",
-					letter,
-					std::string(entry.item->get_name()));
-
-				std::string stats;
-				if (entry.item->is_weapon())
-				{
-					stats = format_weapon_info(*entry.item);
-				}
-				else if (entry.item->is_armor() || entry.item->is_shield())
-				{
-					stats = format_armor_info(*entry.item);
-				}
-				if (!stats.empty())
-				{
-					line += " " + stats;
-				}
-
-				line += InventoryActions::value_and_weight(*entry.item);
-
-				ctx.renderer->draw_text(
-					Vector2D{
-						LIST_TEXT_X,
-						row_text_y(fontSize, row),
-					},
-					line,
-					row_color(isCursorRow, entry.item->actorData.color));
+				gameRenderer.draw_text(
+					textPlace,
+					row_letter(nextLetter),
+					textColor);
+				++nextLetter;
 			}
-
-			row++;
-		}
-
-		int totalEntries = static_cast<int>(listEntries.size());
-		int arrowX = ctx.renderer->get_screen_width() - SCROLL_ARROW_INSET;
-		if (scrollOffset > 0)
-		{
-			ctx.renderer->draw_text(
-				Vector2D{ arrowX, row_text_y(fontSize, startY) },
-				"^^^",
-				ColorPairId::CYAN_BLACK);
-		}
-		if (scrollOffset + contentHeight < totalEntries)
-		{
-			ctx.renderer->draw_text(
-				Vector2D{
-					arrowX,
-					row_text_y(fontSize, startY + contentHeight - 1),
-				},
-				"vvv",
-				ColorPairId::CYAN_BLACK);
+			draw_row_on_line(
+				gameRenderer,
+				rows[entryIndex],
+				columns,
+				line,
+				textColor);
 		}
 	}
 
+	void InventoryUI::render_scroll_arrows(const Renderer& gameRenderer) const
+	{
+		for (
+			const InventoryActions::ScrollDirection direction :
+			SCROLL_DIRECTIONS)
+		{
+			if (!has_rows_past(direction, gameRenderer))
+			{
+				continue;
+			}
+			const Rectangle place = InventoryActions::scroll_arrow(
+				gameRenderer,
+				activeScreen,
+				direction);
+			draw_arrow(
+				Vector2D{
+					static_cast<int>(place.x + place.width / 2),
+					static_cast<int>(place.y + place.height / 2),
+				},
+				direction == InventoryActions::ScrollDirection::UP);
+		}
+	}
+
+	// Draws the chosen item's whole name and its bonuses, between the list and
+	// the keys. An empty slot leaves the line blank.
 	void InventoryUI::render_detail_bar(const Player& player, GameContext& ctx)
 	{
-		int fontSize = ctx.renderer->get_font_size();
-		int detailY = detail_bar_top_row(*ctx.renderer, activeScreen);
+		assert(
+			ctx.renderer &&
+			"InventoryUI::render_detail_bar: called without a renderer");
 
-		Item* selectedItem = get_selected_item();
-
-		if (!selectedItem && activeScreen == InventoryScreen::EQUIPMENT)
+		const Renderer& gameRenderer = *ctx.renderer;
+		const Item* chosenItem = activeScreen == InventoryScreen::EQUIPMENT ?
+			player.get_equipped_item(SLOT_TABLE[equipmentCursor].slot) :
+			get_selected_item();
+		if (!chosenItem)
 		{
-			selectedItem =
-				player.get_equipped_item(SLOT_TABLE[equipmentCursor].slot);
+			return;
 		}
 
-		if (selectedItem)
-		{
-			std::string nameLine = std::string(selectedItem->get_name());
-
-			std::string primaryStat;
-			if (selectedItem->is_weapon())
-			{
-				primaryStat = format_weapon_info(*selectedItem);
-			}
-			else if (selectedItem->is_armor() || selectedItem->is_shield())
-			{
-				primaryStat = format_armor_info(*selectedItem);
-			}
-
-			if (!primaryStat.empty())
-			{
-				nameLine += "  " + primaryStat;
-			}
-
-			std::string valueStr = format_value_info(*selectedItem);
-			if (!valueStr.empty())
-			{
-				nameLine += "  " + valueStr;
-			}
-
-			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, row_text_y(fontSize, detailY) },
-				nameLine,
-				selectedItem->actorData.color);
-
-			std::string enhStr = format_enhancement_info(*selectedItem);
-			std::string statStr = format_stat_bonus_info(*selectedItem);
-			std::string line2;
-			if (!enhStr.empty())
-			{
-				line2 = enhStr;
-			}
-			if (!statStr.empty())
-			{
-				if (!line2.empty())
-				{
-					line2 += "  ";
-				}
-				line2 += statStr;
-			}
-			if (!line2.empty())
-			{
-				ctx.renderer->draw_text(
-					Vector2D{
-						UI_PANEL_BORDER,
-						row_text_y(fontSize, detailY + 1),
-					},
-					line2,
-					ColorPairId::WHITE_BLACK);
-			}
-		}
-
-		draw_key_caps(
-			*ctx.renderer,
-			InventoryActions::hint_caps(*ctx.renderer, activeScreen));
-	}
-
-	// ============================================================
-	// Format Helpers
-	// ============================================================
-
-	std::string InventoryUI::format_weapon_info(const Item& item) const
-	{
-		DamageInfo damage = WeaponDamageRegistry::get_enhanced_damage_info(
-			item.itemKey,
-			&item.get_enhancement());
-		const Weapon* weapon =
-			item.behavior ? std::get_if<Weapon>(&*item.behavior) : nullptr;
-		bool ranged = weapon && weapon->is_ranged();
-		return std::format(
-			"[{} {}]",
-			damage.displayRoll,
-			ranged ? "rng" : "dmg");
-	}
-
-	std::string InventoryUI::format_armor_info(const Item& item) const
-	{
-		if (!item.behavior)
-		{
-			return "";
-		}
-		int acBonus = get_item_ac_bonus(*item.behavior);
-		if (acBonus != 0)
-		{
-			return std::format("[AC {}]", acBonus);
-		}
-		return "";
-	}
-
-	std::string InventoryUI::format_stat_bonus_info(const Item& item) const
-	{
-		if (!item.behavior)
-		{
-			return "";
-		}
-
-		// Extract stat bonuses from whichever stat-boost type is active
-		int str_b = 0, dex_b = 0, con_b = 0, int_b = 0, wis_b = 0, cha_b = 0;
-		bool has_stats = false;
-
-		auto extract_stats = [&](const auto& statBoost) -> bool
-		{
-			using BoostType = std::decay_t<decltype(statBoost)>;
-			if constexpr (
-				std::is_same_v<BoostType, JewelryAmulet> ||
-				std::is_same_v<BoostType, Gauntlets> ||
-				std::is_same_v<BoostType, Girdle>)
-			{
-				str_b = statBoost.strBonus;
-				dex_b = statBoost.dexBonus;
-				con_b = statBoost.conBonus;
-				int_b = statBoost.intBonus;
-				wis_b = statBoost.wisBonus;
-				cha_b = statBoost.chaBonus;
-				return true;
-			}
-			return false;
-		};
-
-		has_stats = std::visit(extract_stats, *item.behavior);
-
-		if (!has_stats)
-		{
-			return "";
-		}
-
-		std::string result;
-		auto append_stat = [&result](const char* name, int val)
-		{
-			if (val != 0)
-			{
-				if (!result.empty())
-				{
-					result += " ";
-				}
-				result += std::format("{} {:+d}", name, val);
-			}
-		};
-
-		append_stat("STR", str_b);
-		append_stat("DEX", dex_b);
-		append_stat("CON", con_b);
-		append_stat("INT", int_b);
-		append_stat("WIS", wis_b);
-		append_stat("CHA", cha_b);
-
-		return result;
-	}
-
-	std::string InventoryUI::format_enhancement_info(const Item& item) const
-	{
-		if (!item.is_enhanced())
-		{
-			return "";
-		}
-
-		const auto& enh = item.get_enhancement();
-		std::string result;
-
-		if (enh.toHitBonus != 0)
-		{
-			result += std::format("Hit {:+d}", enh.toHitBonus);
-		}
-		if (enh.damageBonus != 0)
-		{
-			if (!result.empty())
-			{
-				result += " ";
-			}
-			result += std::format("Dmg {:+d}", enh.damageBonus);
-		}
-		if (enh.acBonus != 0)
-		{
-			if (!result.empty())
-			{
-				result += " ";
-			}
-			result += std::format("AC {:+d}", enh.acBonus);
-		}
-
-		return result;
-	}
-
-	std::string InventoryUI::format_value_info(const Item& item) const
-	{
-		// Weight beside the price, so the bar shows what an item costs against
-		// the load limit.
-		const int value = item.get_value();
-		if (value > 0)
-		{
-			return std::format(
-				"Value: {} gp   Weight: {} lb",
-				value,
-				item.enhancement.weight);
-		}
-		return std::format("Weight: {} lb", item.enhancement.weight);
+		gameRenderer.draw_text(
+			Vector2D{
+				UI_PANEL_BORDER,
+				item_line_text_y(gameRenderer, activeScreen),
+			},
+			gameRenderer.fit_text_to_width(
+				item_summary(*chosenItem),
+				gameRenderer.get_screen_width() - 2 * UI_PANEL_BORDER),
+			chosenItem->actorData.color);
 	}
 
 	std::string InventoryActions::category_name(ItemCategory cat)
@@ -1248,31 +1265,17 @@ namespace CppRL
 
 		GameKey key = ctx.inputSystem->get_key();
 
-		// Hover -- track mouse position every frame so cursor follows the
-		// pointer
-		if (ctx.renderer)
-		{
-			::Vector2 rawMouse = GetMousePosition();
-			int mouseRow = row_at_y(static_cast<int>(rawMouse.y));
+		assert(
+			ctx.renderer &&
+			"InventoryUI::handle_input: called without a renderer");
+		const Renderer& gameRenderer = *ctx.renderer;
 
-			if (activeScreen == InventoryScreen::EQUIPMENT)
-			{
-				int slotIdx = mouseRow - FIRST_CONTENT_ROW;
-				if (slotIdx >= 0 && slotIdx < SLOT_COUNT)
-				{
-					equipmentCursor = slotIdx;
-				}
-			}
-			else
-			{
-				int entryIdx = (mouseRow - FIRST_CONTENT_ROW) + scrollOffset;
-				if (entryIdx >= 0 &&
-					entryIdx < static_cast<int>(listEntries.size()) &&
-					listEntries[entryIdx].kind == BackpackEntry::Kind::ITEM)
-				{
-					listCursor = entryIdx;
-				}
-			}
+		// A moving pointer takes the cursor with it. A resting one leaves it to
+		// the arrow keys.
+		const std::optional<size_t> pointedRow = row_at_pointer(gameRenderer);
+		if (menu_pointer_moved() && pointedRow && !is_heading(*pointedRow))
+		{
+			choose_row(*pointedRow);
 		}
 
 		switch (key)
@@ -1313,14 +1316,14 @@ namespace CppRL
 		case GameKey::UP:
 		case GameKey::W:
 		{
-			handle_cursor_up();
+			move_cursor(-1);
 			return true;
 		}
 
 		case GameKey::DOWN:
 		case GameKey::S:
 		{
-			handle_cursor_down(ctx);
+			move_cursor(1);
 			return true;
 		}
 
@@ -1345,36 +1348,20 @@ namespace CppRL
 
 		case GameKey::MOUSE_RIGHT:
 		{
-			assert(
-				ctx.renderer &&
-				"InventoryUI::handle_input MOUSE_RIGHT called without a renderer");
-
-			const ::Vector2 rawMouse = GetMousePosition();
-			const int mouseRow = row_at_y(static_cast<int>(rawMouse.y));
-			const int detailY = detail_bar_top_row(*ctx.renderer, activeScreen);
-
-			// Outside the rows is not a miss worth answering: a right-click
-			// there does nothing rather than closing, because closing is what
-			// the left button does.
-			if (mouseRow < FIRST_CONTENT_ROW || mouseRow >= detailY)
+			// A right-click beside the rows does nothing: closing is what the
+			// left button does.
+			if (pointedRow)
 			{
-				return true;
+				open_row_menu(player, *pointedRow, ctx);
 			}
-
-			open_row_menu(player, mouseRow, ctx);
 			return true;
 		}
 
 		case GameKey::MOUSE_LEFT:
 		{
-			assert(
-				ctx.renderer &&
-				"InventoryUI::handle_input MOUSE_LEFT called without a renderer");
-
 			::Vector2 rawMouse = GetMousePosition();
 			int mousePixelX = static_cast<int>(rawMouse.x);
 			int mousePixelY = static_cast<int>(rawMouse.y);
-			int mouseRow = row_at_y(mousePixelY);
 
 			// Click outside the panel = close. The panel is the screen.
 			if (mousePixelX < 0 ||
@@ -1418,39 +1405,24 @@ namespace CppRL
 				return true;
 			}
 
-			const int detailY = detail_bar_top_row(*ctx.renderer, activeScreen);
-
-			if (mouseRow < FIRST_CONTENT_ROW || mouseRow >= detailY)
+			if (const auto direction = arrow_at_pointer(gameRenderer))
 			{
+				choose_past_edge(*direction, gameRenderer);
 				return true;
 			}
 
+			if (!pointedRow)
+			{
+				return true;
+			}
+			choose_row(*pointedRow);
 			if (activeScreen == InventoryScreen::EQUIPMENT)
 			{
-				int slotIdx = mouseRow - FIRST_CONTENT_ROW;
-				if (slotIdx >= 0 && slotIdx < SLOT_COUNT)
-				{
-					equipmentCursor = slotIdx;
-					handle_enter_equipment(player, ctx);
-				}
+				handle_enter_equipment(player, ctx);
+				return true;
 			}
-			else
-			{
-				int entryIdx = (mouseRow - FIRST_CONTENT_ROW) + scrollOffset;
-				if (entryIdx >= 0 &&
-					entryIdx < static_cast<int>(listEntries.size()))
-				{
-					listCursor = entryIdx;
-					if (listEntries[entryIdx].kind ==
-							BackpackEntry::Kind::ITEM &&
-						handle_enter_item(player, ctx) == AfterUse::CLOSES)
-					{
-						return false;
-					}
-				}
-			}
-
-			return true;
+			// A heading holds nothing to use, and that keeps the screen open.
+			return handle_enter_item(player, ctx) == AfterUse::STAYS_OPEN;
 		}
 
 		default:
@@ -1463,8 +1435,7 @@ namespace CppRL
 				int letterIndex = charInput - 'a';
 				int itemCount = 0;
 				for (
-					int entryIndex = 0;
-					entryIndex < static_cast<int>(listEntries.size());
+					size_t entryIndex = 0; entryIndex < listEntries.size();
 					++entryIndex)
 				{
 					if (listEntries[entryIndex].kind ==
@@ -1485,51 +1456,17 @@ namespace CppRL
 		}
 	}
 
-	void InventoryUI::handle_cursor_up()
+	void InventoryUI::move_cursor(int step)
 	{
-		if (activeScreen == InventoryScreen::EQUIPMENT)
+		// Above the first row the count wraps around to one past every row.
+		size_t row = chosen_row() + step;
+		while (row < row_count() && is_heading(row))
 		{
-			if (equipmentCursor > 0)
-			{
-				equipmentCursor--;
-			}
+			row += step;
 		}
-		else
+		if (row < row_count())
 		{
-			auto next = get_next_item_index(listCursor, -1);
-			if (next)
-			{
-				listCursor = *next;
-				if (listCursor < scrollOffset)
-				{
-					scrollOffset = listCursor;
-				}
-			}
-		}
-	}
-
-	void InventoryUI::handle_cursor_down(GameContext& ctx)
-	{
-		if (activeScreen == InventoryScreen::EQUIPMENT)
-		{
-			if (equipmentCursor < SLOT_COUNT - 1)
-			{
-				equipmentCursor++;
-			}
-		}
-		else
-		{
-			auto next = get_next_item_index(listCursor, 1);
-			if (next)
-			{
-				listCursor = *next;
-				int contentHeight =
-					list_content_rows(*ctx.renderer, activeScreen);
-				if (listCursor >= scrollOffset + contentHeight)
-				{
-					scrollOffset = listCursor - contentHeight + 1;
-				}
-			}
+			choose_row(row);
 		}
 	}
 
@@ -1573,8 +1510,7 @@ namespace CppRL
 		Player& player,
 		GameContext& ctx)
 	{
-		if (listCursor < 0 ||
-			listCursor >= static_cast<int>(listEntries.size()))
+		if (listCursor >= listEntries.size())
 		{
 			return AfterUse::STAYS_OPEN;
 		}
@@ -1626,16 +1562,6 @@ namespace CppRL
 		return playsOutOnTheMap ? AfterUse::CLOSES : AfterUse::STAYS_OPEN;
 	}
 
-	// Opens the right-click menu for one row, or opens nothing when the row has
-	// no action.
-	//
-	// Every entry runs what the keyboard runs. The menu seats the cursor on the
-	// clicked row and calls the same handler, so there is no second statement
-	// of what Use or Drop mean.
-	//
-	// Capturing this is safe although the menu outlives the call: MenuManager
-	// ticks only menus.back(), so while the context menu is on top this screen
-	// does not run and cannot close itself out from under it.
 	void InventoryUI::switch_to_screen(InventoryScreen screen)
 	{
 		activeScreen = screen;
@@ -1653,35 +1579,24 @@ namespace CppRL
 		scrollOffset = 0;
 	}
 
+	// Opens the right-click menu for one row, or opens nothing when the row has
+	// no action.
+	//
+	// Every entry runs what the keyboard runs. The menu seats the cursor on the
+	// clicked row and calls the same handler, so there is no second statement
+	// of what Use or Drop mean.
+	//
+	// Capturing this is safe although the menu outlives the call: MenuManager
+	// ticks only menus.back(), so while the context menu is on top this screen
+	// does not run and cannot close itself out from under it.
 	void InventoryUI::open_row_menu(
 		Player& player,
-		int mouseRow,
+		size_t row,
 		GameContext& ctx)
 	{
-		const bool isEquipment = activeScreen == InventoryScreen::EQUIPMENT;
-		const int rowIndex = mouseRow - FIRST_CONTENT_ROW;
-
-		bool rowHoldsItem = false;
-		if (isEquipment)
-		{
-			if (rowIndex < 0 || rowIndex >= SLOT_COUNT)
-			{
-				return;
-			}
-			rowHoldsItem =
-				player.get_equipped_item(SLOT_TABLE[rowIndex].slot) != nullptr;
-		}
-		else
-		{
-			const int entryIndex = rowIndex + scrollOffset;
-			if (entryIndex < 0 ||
-				entryIndex >= static_cast<int>(listEntries.size()))
-			{
-				return;
-			}
-			rowHoldsItem =
-				listEntries[entryIndex].kind == BackpackEntry::Kind::ITEM;
-		}
+		const bool rowHoldsItem = activeScreen == InventoryScreen::EQUIPMENT ?
+			player.get_equipped_item(SLOT_TABLE[row].slot) != nullptr :
+			!is_heading(row);
 
 		std::vector<std::string> labels =
 			InventoryActions::labels_for_row(activeScreen, rowHoldsItem);
@@ -1693,14 +1608,7 @@ namespace CppRL
 		// Seat the cursor before the menu opens, so the row the player aimed at
 		// is the row the handlers read and the highlight agrees with what the
 		// menu is about.
-		if (isEquipment)
-		{
-			equipmentCursor = rowIndex;
-		}
-		else
-		{
-			listCursor = rowIndex + scrollOffset;
-		}
+		choose_row(row);
 
 		auto on_select =
 			[this, &player, labels](int selected, GameContext& menuCtx)
@@ -1730,7 +1638,10 @@ namespace CppRL
 		ctx.menus->push_back(
 			std::make_unique<ContextMenu>(
 				std::move(labels),
-				Vector2D{ CONTEXT_MENU_LEFT, row_top_y(mouseRow) },
+				Vector2D{
+					CONTEXT_MENU_LEFT,
+					row_top_y(line_of(row, scrollOffset)),
+				},
 				std::move(on_select),
 				ctx));
 	}
@@ -1776,8 +1687,7 @@ namespace CppRL
 		}
 		else
 		{
-			if (listCursor < 0 ||
-				listCursor >= static_cast<int>(listEntries.size()))
+			if (listCursor >= listEntries.size())
 			{
 				return;
 			}
@@ -1802,22 +1712,6 @@ namespace CppRL
 	// Helpers
 	// ============================================================
 
-	std::optional<int> InventoryUI::get_next_item_index(
-		int from,
-		int direction) const
-	{
-		int idx = from + direction;
-		while (idx >= 0 && idx < static_cast<int>(listEntries.size()))
-		{
-			if (listEntries[idx].kind == BackpackEntry::Kind::ITEM)
-			{
-				return idx;
-			}
-			idx += direction;
-		}
-		return std::nullopt;
-	}
-
 	Item* InventoryUI::get_selected_item() const
 	{
 		if (activeScreen == InventoryScreen::EQUIPMENT)
@@ -1825,8 +1719,7 @@ namespace CppRL
 			return nullptr;
 		}
 
-		if (listCursor >= 0 &&
-			listCursor < static_cast<int>(listEntries.size()) &&
+		if (listCursor < listEntries.size() &&
 			listEntries[listCursor].kind == BackpackEntry::Kind::ITEM)
 		{
 			return listEntries[listCursor].item;

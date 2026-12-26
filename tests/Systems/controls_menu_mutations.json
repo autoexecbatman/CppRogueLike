@@ -1,0 +1,107 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=ControlsMenuTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "FEWEST_COLUMNS = 2;",
+      "mutated": "FEWEST_COLUMNS = 3;",
+      "catches": "a wide list in a window with room for a high one",
+      "test": "ControlsMenuTest.EveryCommandIsShownInALowWindow",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "different",
+        "in a window 1280 by 900, 2 columns"
+      ]
+    },
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "height <= gameRenderer.get_screen_height()",
+      "mutated": "height < gameRenderer.get_screen_height()",
+      "catches": "a third column in a window exactly high enough for two",
+      "test": "ControlsMenuTest.EveryCommandIsShownInALowWindow",
+      "right": "2 columns",
+      "wrong": "3 columns",
+      "says": [
+        "in a window 1280 by 624, 2 columns"
+      ]
+    },
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "height <= gameRenderer.get_screen_height()",
+      "mutated": "true",
+      "catches": "a list higher than its window",
+      "test": "ControlsMenuTest.EveryCommandIsShownInALowWindow",
+      "right": "less than 624",
+      "wrong": 624,
+      "says": [
+        "in a window 1280 by 623, 3 columns",
+        "actual: 624 vs 624"
+      ]
+    },
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "&COMMAND_LETTERS.at(letter)",
+      "mutated": "&COMMAND_LETTERS.at(0)",
+      "catches": "every command under the first one's letter",
+      "test": "ControlsMenuTest.EveryCommandIsShownInALowWindow",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "different",
+        "in a window 1280 by 900, 2 columns"
+      ]
+    },
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "menuStartX + UI_PANEL_BORDER,",
+      "mutated": "menuStartX,",
+      "catches": "commands that begin on the left beam",
+      "test": "ControlsMenuTest.EveryCommandIsShownInALowWindow",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "different",
+        "in a window 1280 by 900, 2 columns"
+      ]
+    },
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "lastKey != GameKey::NONE || lastChar != 0",
+      "mutated": "lastKey != GameKey::NONE",
+      "catches": "a letter that does not close the list",
+      "test": "ControlsMenuTest.AnyKeyClosesTheList",
+      "right": "closed",
+      "wrong": "open",
+      "says": [
+        "a letter",
+        "Expected: false"
+      ]
+    },
+    {
+      "file": "src/ControlsMenu.cpp",
+      "original": "lastKey != GameKey::NONE || lastChar != 0",
+      "mutated": "true",
+      "catches": "a list that closes by itself",
+      "test": "ControlsMenuTest.AnyKeyClosesTheList",
+      "right": "open",
+      "wrong": "closed",
+      "says": [
+        "Actual: false",
+        "Expected: true"
+      ]
+    }
+  ]
+}

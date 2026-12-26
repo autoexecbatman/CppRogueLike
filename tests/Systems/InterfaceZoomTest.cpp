@@ -36,6 +36,7 @@
 #include "src/BaseMenu.h"
 #include "src/CharacterSheetUI.h"
 #include "src/Colors.h"
+#include "src/ControlsMenu.h"
 #include "src/CreatureClass.h"
 #include "src/DeathMenu.h"
 #include "src/ExperienceReward.h"
@@ -90,6 +91,8 @@ namespace CppRL
 		// where above it a panel stays empty.
 		constexpr int CAP_EDGE_AT_MOST{ 4 };
 		constexpr int EMPTY_ABOVE_A_CAP{ 8 };
+		// The most pixels between the faces of two caps, one row apart.
+		constexpr int CAP_ROW_GAP_AT_MOST{ 14 };
 
 		// More lines than a death screen has room for.
 		constexpr int MANY_MESSAGES{ 12 };
@@ -239,6 +242,11 @@ namespace CppRL
 							std::vector<std::string>{ "One line of it" },
 							ctx);
 					},
+				},
+				{
+					"controls",
+					[](GameContext& ctx) -> std::unique_ptr<BaseMenu>
+					{ return std::make_unique<ControlsMenu>(ctx); },
 				},
 				{
 					"name",
@@ -459,6 +467,29 @@ namespace CppRL
 			return named;
 		}
 
+		// The caps a panel ends with. Those further up, past a gap wider than
+		// the one between two rows of caps, are part of its text.
+		PaintedBox caps_at_the_foot(
+			const std::vector<Color>& picture,
+			int firstRow,
+			int lastRow)
+		{
+			const PaintedBox all =
+				box_of_colour(picture, KEY_CAP_FACE, firstRow, lastRow);
+			int top = all.bottom;
+			for (
+				int row = all.bottom;
+				row >= all.top && row >= top - CAP_ROW_GAP_AT_MOST;
+				--row)
+			{
+				if (box_of_colour(picture, KEY_CAP_FACE, row, row).right >= 0)
+				{
+					top = row;
+				}
+			}
+			return box_of_colour(picture, KEY_CAP_FACE, top, lastRow);
+		}
+
 		// Checks one screen against its own panel with nothing on it: what was
 		// written lies between the beams, but for the title's plate, and the
 		// rows right over the caps are empty.
@@ -486,11 +517,8 @@ namespace CppRL
 				TITLE_PLATE_FACE,
 				panel.top,
 				firstTextRow - 1);
-			const PaintedBox caps = box_of_colour(
-				picture,
-				KEY_CAP_FACE,
-				firstTextRow,
-				panel.bottom);
+			const PaintedBox caps =
+				caps_at_the_foot(picture, firstTextRow, panel.bottom);
 			EXPECT_GE(plate.right, 0) << screen.name << " has no title";
 			EXPECT_GE(caps.right, 0) << screen.name << " shows no key";
 
@@ -561,6 +589,16 @@ namespace CppRL
 			expect_clear_writing(
 				drawn,
 				NamedScreen{ "death in a low window", open_death });
+			const auto open_worn = [](GameContext& ctx)
+			{
+				return std::make_unique<InventoryUI>(
+					ctx.player_concrete(),
+					InventoryScreen::EQUIPMENT,
+					ctx);
+			};
+			expect_clear_writing(
+				drawn,
+				NamedScreen{ "the pack in a low window", open_worn });
 			SetWindowSize(HIDDEN_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
 
 			// A level gained is written on no panel, so only its key is asked
@@ -716,9 +754,10 @@ namespace CppRL
 		}
 
 		// Fills the pack past what the player can carry, and checks what that
-		// changes on the screen: two lines in red, right of the tabs, clear of
-		// the beam above and of the first row below. In a narrow window as
-		// well, where the weight is cut to what fits.
+		// changes on the screen: two lines in red, clear of the beam above and
+		// of the first row below. The weight is as far from the last tab as the
+		// tabs are from each other, in a narrow window as well, where it is cut
+		// to what fits.
 		[[noreturn]] void an_overloaded_pack_says_so_beside_its_tabs()
 		{
 			DrawnInterface drawn{};
@@ -787,7 +826,8 @@ namespace CppRL
 					warningRow,
 					warningRow + UI_TEXT_ROW_PITCH - 1);
 				EXPECT_GE(weight.right, 0) << "the weight is not in red";
-				EXPECT_GT(weight.left, tabsEnd) << "the weight is on a tab";
+				EXPECT_GE(weight.left, tabsEnd + UI_PANEL_BORDER)
+					<< "the weight is too near the tabs";
 				EXPECT_GE(warning.right, 0) << "nothing warns of the load";
 				EXPECT_NEAR(warning.right, weight.right, EMPTY_ABOVE_A_CAP)
 					<< "the warning does not end where the weight does";

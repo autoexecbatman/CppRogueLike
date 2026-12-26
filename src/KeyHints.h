@@ -107,6 +107,21 @@ namespace CppRL
 		Vector2D topLeft,
 		int width);
 
+	// Places hints in columns, each filled from top to bottom before the next
+	// begins. In every column the caps end at one line and the actions begin
+	// at one. topLeft is the corner of the whole.
+	//
+	// Example, for five hints in two columns:
+	//   key_cap_columns(renderer, hints, Vector2D{ 64, 64 }, 2);
+	//   // -> the first three in one column, the last two in the next
+	//
+	// Refuses, by assertion, an empty list and a count of no columns.
+	[[nodiscard]] std::vector<KeyCap> key_cap_columns(
+		const Renderer& renderer,
+		std::span<const KeyHint> hints,
+		Vector2D topLeft,
+		size_t columnCount);
+
 	// Places a panel's hints over its bottom beam, in the columns of its text.
 	// The rest of the arguments are the panel's own.
 	//

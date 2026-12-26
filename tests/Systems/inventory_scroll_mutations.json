@@ -1,0 +1,269 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=InventoryScrollTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "return std::max(highest, lowest);",
+      "mutated": "return lowest;",
+      "catches": "a list that jumps although the chosen row is on the screen",
+      "test": "InventoryScrollTest.TheRowsStayWhileTheChosenOneIsShown",
+      "right": 2,
+      "wrong": 0,
+      "says": [
+        "first_shown_row(2, ShownRows{ 15, 5, 5 }, 13)",
+        "Which is: 0"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "return std::max(highest, lowest);",
+      "mutated": "return highest;",
+      "catches": "a chosen row below the last one shown",
+      "test": "InventoryScrollTest.TheRowsMoveNoFurtherThanTheyMust",
+      "right": 1,
+      "wrong": 0,
+      "says": [
+        "first_shown_row(0, ShownRows{ 15, 13, 13 }, 13)",
+        "Which is: 0"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "rows.chosenRow - rowsThatFit + 1",
+      "mutated": "rows.chosenRow - rowsThatFit + 2",
+      "catches": "a list that moves a row further than it must",
+      "test": "InventoryScrollTest.TheRowsMoveNoFurtherThanTheyMust",
+      "right": 1,
+      "wrong": 2,
+      "says": [
+        "first_shown_row(0, ShownRows{ 15, 13, 13 }, 13)",
+        "Which is: 2"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\t\tlastFirstRow,\n\t\t\t\t\trows.topRow,\n",
+      "mutated": "\t\t\t\t\trows.topRow,\n",
+      "catches": "empty lines under the last row while rows are hidden above",
+      "test": "InventoryScrollTest.NoLineStaysEmptyWhileThereAreRows",
+      "right": 2,
+      "wrong": 5,
+      "says": [
+        "first_shown_row(5, ShownRows{ 15, 10, 10 }, 13)",
+        "Which is: 5"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\t\tlastFirstRow,\n\t\t\t\t\trows.topRow,\n",
+      "mutated": "\t\t\t\t\tlastFirstRow,\n\t\t\t\t\trows.chosenRow,\n",
+      "catches": "a heading left behind above the edge",
+      "test": "InventoryScrollTest.AHeadingIsShownWithTheRowUnderIt",
+      "right": 2,
+      "wrong": 3,
+      "says": [
+        "first_shown_row(4, ShownRows{ 30, 3, 2 }, 13)",
+        "Which is: 3"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "chosen > 0 && is_heading(chosen - 1)",
+      "mutated": "false",
+      "catches": "the first heading gone after scrolling back up",
+      "test": "InventoryScrollTest.ScrollingBackShowsTheFirstRowsAgain",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "differing_pixels(before, after)",
+        "pane 1"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "detail_bar_top_row(renderer, screen) - FIRST_CONTENT_ROW",
+      "mutated": "detail_bar_top_row(renderer, screen) - FIRST_CONTENT_ROW + 1",
+      "catches": "a row shown under the chosen item's line",
+      "test": "InventoryScrollTest.EveryChosenSlotIsWholeInALowWindow",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "slot 14 in a window 704"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "shownLine >= rows_that_fit(gameRenderer, activeScreen) ||\n\t\t\trow >= row_count()",
+      "mutated": "row >= row_count()",
+      "catches": "a click under the rows that takes off a slot nobody sees",
+      "test": "InventoryScrollTest.AClickUnderTheRowsDoesNothing",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "differing_pixels(before, after)"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "const size_t row = scrollOffset + shownLine;",
+      "mutated": "const size_t row = shownLine;",
+      "catches": "a click that lands on the row that stood there before scrolling",
+      "test": "InventoryScrollTest.TheMouseAloneReachesBothEnds",
+      "right": "slot 14",
+      "wrong": "slot 12",
+      "says": [
+        "the click did not land on the last slot"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "return scrollOffset > 0;",
+      "mutated": "return true;",
+      "catches": "an arrow over the first row",
+      "test": "InventoryScrollTest.TheMouseAloneReachesBothEnds",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "is_arrow_drawn(open, picture, ScrollDirection::UP)",
+        "Actual: true"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "scrollOffset + rows_that_fit(gameRenderer, activeScreen) <\n\t\t\trow_count()",
+      "mutated": "scrollOffset + rows_that_fit(gameRenderer, activeScreen) <=\n\t\t\trow_count()",
+      "catches": "an arrow under the last row",
+      "test": "InventoryScrollTest.TheMouseAloneReachesBothEnds",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "is_arrow_drawn(open, picture, ScrollDirection::DOWN)",
+        "Actual: true"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "direction == ScrollDirection::UP ? 0 : lastLine",
+      "mutated": "direction == ScrollDirection::UP ? lastLine : 0",
+      "catches": "the two arrows in each other's place",
+      "test": "InventoryScrollTest.TheMouseAloneReachesBothEnds",
+      "right": 128,
+      "wrong": 512,
+      "says": [
+        "open.arrow_place(ScrollDirection::UP).y",
+        "Which is: 512"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\tif (const auto direction = arrow_at_pointer(gameRenderer))\n\t\t\t{\n\t\t\t\tchoose_past_edge(*direction, gameRenderer);\n\t\t\t\treturn true;\n\t\t\t}\n",
+      "mutated": "",
+      "catches": "an arrow that does nothing when it is clicked",
+      "test": "InventoryScrollTest.TheMouseAloneReachesBothEnds",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "is_arrow_drawn(open, picture, ScrollDirection::UP)",
+        "Actual: false"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\tscrollOffset - 1);",
+      "mutated": "\t\t\t\tscrollOffset);",
+      "catches": "the upper arrow stuck on the first row shown",
+      "test": "InventoryScrollTest.TheMouseAloneReachesBothEnds",
+      "right": "slot 0",
+      "wrong": "slot 2",
+      "says": [
+        "the click did not land on the first slot"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "while (row < row_count() && is_heading(row))",
+      "mutated": "while (false)",
+      "catches": "a cursor that cannot get up past a heading",
+      "test": "InventoryScrollTest.ScrollingBackShowsTheFirstRowsAgain",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "differing_pixels(before, after)",
+        "pane 1"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "menu_pointer_moved() && pointedRow",
+      "mutated": "pointedRow",
+      "catches": "a resting mouse that takes the cursor back",
+      "test": "InventoryScrollTest.ARestingMouseLeavesTheCursorAlone",
+      "right": 192,
+      "wrong": 160,
+      "says": [
+        "highlighted_row_top(picture)",
+        "Which is: 160"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\t(listEnd + keysTop - UI_TEXT_ROW_PITCH) / 2,\n",
+      "mutated": "\t\t\t\tlistEnd,\n",
+      "catches": "the chosen item's line right under the last row, as if it were one",
+      "test": "InventoryScrollTest.TheChosenItemHasALineOfItsOwn",
+      "right": 22,
+      "wrong": 2,
+      "says": [
+        "(text.top - rowsEnd) >= (CLEAR_GAP), actual: 2 vs 6"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\titem_summary(*chosenItem),\n",
+      "mutated": "\t\t\t\tstd::string{},\n",
+      "catches": "a chosen item that is not named",
+      "test": "InventoryScrollTest.TheChosenItemHasALineOfItsOwn",
+      "right": "named",
+      "wrong": "not named",
+      "says": [
+        "the chosen item is not named"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "pixelX < UI_PANEL_BORDER ||",
+      "mutated": "pixelX <= UI_PANEL_BORDER ||",
+      "catches": "a row whose first pixel belongs to the border",
+      "test": "InventoryScrollTest.ARowEndsAtTheBorders",
+      "right": "taken off",
+      "wrong": "still worn",
+      "says": [
+        "the first pixel of a row does not react"
+      ]
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "pixelX >= gameRenderer.get_screen_width() - UI_PANEL_BORDER;",
+      "mutated": "pixelX >= gameRenderer.get_screen_width() - UI_PANEL_BORDER - 1;",
+      "catches": "a row whose last pixel belongs to the border",
+      "test": "InventoryScrollTest.ARowEndsAtTheBorders",
+      "right": "taken off",
+      "wrong": "still worn",
+      "says": [
+        "the last pixel of a row does not react"
+      ]
+    }
+  ]
+}

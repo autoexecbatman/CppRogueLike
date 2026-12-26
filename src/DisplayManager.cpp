@@ -1,22 +1,17 @@
 // file: DisplayManager.cpp
 
 #include <cassert>
-#include <format>
 #include <memory>
-#include <string>
-#include <utility>
-#include <vector>
 
 #include "BalanceViewer.h"
 #include "CharacterSheetUI.h"
-#include "Controls.h"
+#include "ControlsMenu.h"
 #include "DisplayManager.h"
 #include "GameContext.h"
 #include "LevelManager.h"
 #include "LevelUpSystem.h"
 #include "LevelUpUI.h"
 #include "MenuThiefSkills.h"
-#include "NotificationMenu.h"
 #include "Player.h"
 
 namespace CppRL
@@ -24,32 +19,8 @@ namespace CppRL
 
 	void DisplayManager::display_help(GameContext& ctx) const
 	{
-		std::vector<std::string> lines;
-		lines.reserve(NAMED_COMMANDS.size() + CHARACTER_COMMANDS.size());
-
-		// Keys that are not characters have to be named; everything else reads
-		// its key off its own binding, so this screen cannot fall out of step
-		// with the game.
-		for (const auto& named : NAMED_COMMANDS)
-		{
-			lines.push_back(
-				std::format("{:<15} {}", named.description, named.keys));
-		}
-
-		for (const auto& command : CHARACTER_COMMANDS)
-		{
-			lines.push_back(
-				std::format(
-					"{:<15} {}",
-					command.description,
-					command_key(command.control)));
-		}
-
-		ctx.menus->push_back(
-			std::make_unique<NotificationMenu>(
-				"CONTROLS",
-				std::move(lines),
-				ctx));
+		assert(ctx.menus && "display_help: called without a menu stack");
+		ctx.menus->push_back(std::make_unique<ControlsMenu>(ctx));
 	}
 
 	void DisplayManager::display_levelup(

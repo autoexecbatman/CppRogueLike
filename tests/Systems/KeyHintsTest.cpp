@@ -53,6 +53,9 @@ namespace CppRL
 		// hint from the next, and hints from the text above or the beam below.
 		constexpr int CLEAR_GAP{ 6 };
 
+		// From the top of a cap to the top of the one below it.
+		constexpr int CAP_AND_ITS_GAP{ KEY_CAP_HEIGHT + CLEAR_GAP };
+
 		// The most rows of text a panel is tried with.
 		constexpr int MOST_ROWS{ 24 };
 
@@ -364,6 +367,87 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// Checks some hints stand under one another, the first at top. Their
+		// caps end at one line, so their actions begin at one. Returns the
+		// first pixel to the right of them all.
+		int expect_a_column(std::span<const KeyCap> caps, int left, int top)
+		{
+			int columnLeft = caps.front().topLeft.x;
+			int columnRight{ 0 };
+			int lowestTop = top;
+			for (const KeyCap& cap : caps)
+			{
+				EXPECT_EQ(cap.topLeft.y, lowestTop) << cap.hint.key;
+				EXPECT_EQ(
+					cap.topLeft.x + cap.capWidth,
+					caps.front().topLeft.x + caps.front().capWidth)
+					<< cap.hint.key;
+				columnLeft = std::min(columnLeft, cap.topLeft.x);
+				columnRight = std::max(columnRight, cap.topLeft.x + cap.width);
+				lowestTop += CAP_AND_ITS_GAP;
+			}
+			EXPECT_EQ(columnLeft, left);
+			return columnRight;
+		}
+
+		// Five hints in two columns are three and two, in the order they were
+		// given. In more columns than there are hints each has one of its own.
+		[[noreturn]] void hints_in_columns_line_up()
+		{
+			const HiddenRenderer hidden{};
+			constexpr std::array FIVE_HINTS{
+				KeyHint{ "d", "drop" },
+				KeyHint{ "Up / Down", "choose an ability" },
+				KeyHint{ KeyName::ESCAPE, "back" },
+				KeyHint{ "Backspace", "take a die back" },
+				KeyHint{ "g", "pick up" },
+			};
+			constexpr size_t IN_THE_FIRST_COLUMN{ 3 };
+			const std::vector<KeyCap> caps =
+				key_cap_columns(hidden.renderer, FIVE_HINTS, HINTS_PLACE, 2);
+			exit_unless(
+				caps.size() == FIVE_HINTS.size(),
+				"a hint is missing or stands twice");
+			for (size_t index = 0; index < caps.size(); ++index)
+			{
+				EXPECT_EQ(caps.at(index).hint.key, FIVE_HINTS.at(index).key);
+			}
+			const std::span<const KeyCap> all{ caps };
+			const int firstEnds = expect_a_column(
+				all.first(IN_THE_FIRST_COLUMN),
+				HINTS_PLACE.x,
+				HINTS_PLACE.y);
+			const std::span<const KeyCap> second =
+				all.subspan(IN_THE_FIRST_COLUMN);
+			const int secondBegins = std::ranges::min(
+				second,
+				{},
+				[](const KeyCap& cap)
+				{
+					return cap.topLeft.x;
+				}).topLeft.x;
+			EXPECT_GE(secondBegins, firstEnds + CLEAR_GAP);
+			expect_a_column(second, secondBegins, HINTS_PLACE.y);
+
+			// Four of them share two columns evenly.
+			const std::vector<KeyCap> even = key_cap_columns(
+				hidden.renderer,
+				std::span{ FIVE_HINTS }.first(4),
+				HINTS_PLACE,
+				2);
+			EXPECT_EQ(even.at(1).topLeft.y, HINTS_PLACE.y + CAP_AND_ITS_GAP);
+			EXPECT_EQ(even.at(2).topLeft.y, HINTS_PLACE.y);
+
+			const std::vector<KeyCap> single =
+				key_cap_columns(hidden.renderer, FIVE_HINTS, HINTS_PLACE, 9);
+			EXPECT_EQ(single.size(), FIVE_HINTS.size());
+			for (const KeyCap& cap : single)
+			{
+				EXPECT_EQ(cap.topLeft.y, HINTS_PLACE.y) << cap.hint.key;
+			}
+			finish_the_child();
+		}
+
 		// Runs one child and turns its code into a pass, a skip or a failure.
 		void expect_child_passes(void (*childBody)())
 		{
@@ -394,6 +478,11 @@ namespace CppRL
 	TEST(KeyHintsTest, APanelHasRoomForItsRowsAndItsHints)
 	{
 		expect_child_passes(&a_panel_has_room_for_its_rows_and_its_hints);
+	}
+
+	TEST(KeyHintsTest, HintsInColumnsLineUp)
+	{
+		expect_child_passes(&hints_in_columns_line_up);
 	}
 
 	TEST(KeyHintsTest, ACapIsAFlatKey)

@@ -45,9 +45,15 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "int pixelX = 2 * UI_PANEL_BORDER;",
+      "original": "int pixelX = ROW_TEXT_X;",
       "mutated": "int pixelX = 2 * renderer.get_tile_size();",
-      "catches": "the pack's tabs starting two map tiles in"
+      "catches": "the pack's tabs starting two map tiles in",
+      "test": "InterfaceZoomTest.EveryScreenLooksTheSameAtEveryZoom",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "pack at a tile of"
+      ]
     },
     {
       "file": "src/BaseMenu.cpp",
@@ -261,9 +267,15 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "textEnd - ctx.renderer->measure_text(WARNING),",
+      "original": "textEnd - ctx.renderer->measure_text(OVERLOADED_WARNING),",
       "mutated": "tabsEnd,",
-      "catches": "a warning that does not end where the weight does"
+      "catches": "a warning that does not end where the weight does",
+      "test": "InterfaceZoomTest.AnOverloadedPackSaysSoBesideItsTabs",
+      "right": "at most 8 pixels apart",
+      "wrong": "more than 8 pixels apart",
+      "says": [
+        "the warning does not end where the weight does"
+      ]
     },
     {
       "file": "src/TargetingMenu.cpp",

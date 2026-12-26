@@ -187,7 +187,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/MenuPointerTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InventoryContextActionsTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InventoryTabsTest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ItemRowTextTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ItemRowTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/CreatureScheduleTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/DurationScheduleTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RoundUpkeepTest.cpp
@@ -215,6 +215,8 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RunEndTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/SellMenuTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InventoryCloseAfterUseTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InventoryScrollTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ControlsMenuTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/FireballDamageTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/ConstitutionTrackerTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Actor/StartingHitPointsTest.cpp
@@ -472,6 +474,8 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/KeyHints.cpp
     ${PARENT_SOURCE_DIR}/PanelDrawing.cpp
     ${PARENT_SOURCE_DIR}/InventoryUI.cpp
+    ${PARENT_SOURCE_DIR}/ItemRow.cpp
+    ${PARENT_SOURCE_DIR}/ControlsMenu.cpp
     ${PARENT_SOURCE_DIR}/LevelUpUI.cpp
     ${PARENT_SOURCE_DIR}/CharacterSheetUI.cpp
 )

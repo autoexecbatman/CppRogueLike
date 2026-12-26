@@ -45,15 +45,29 @@
     },
     {
       "file": "src/KeyHints.cpp",
-      "original": "place.x + hintWidth > topLeft.x + width",
-      "mutated": "place.x + hintWidth >= topLeft.x + width",
-      "catches": "a row exactly wide enough broken in two"
+      "original": "place.x + cap.width > topLeft.x + width",
+      "mutated": "place.x + cap.width >= topLeft.x + width",
+      "catches": "a row exactly wide enough broken in two",
+      "test": "KeyHintsTest.AHintThatDoesNotFitBeginsARow",
+      "right": 67,
+      "wrong": 109,
+      "says": [
+        "a row exactly wide enough was broken",
+        "Which is: 109"
+      ]
     },
     {
       "file": "src/KeyHints.cpp",
-      "original": "place.x + hintWidth > topLeft.x + width",
+      "original": "place.x + cap.width > topLeft.x + width",
       "mutated": "place.x > topLeft.x + width",
-      "catches": "a hint that reaches past its columns"
+      "catches": "a hint that reaches past its columns",
+      "test": "KeyHintsTest.AHintThatDoesNotFitBeginsARow",
+      "right": 42,
+      "wrong": 0,
+      "says": [
+        "the hint did not move down",
+        "actual: 0 vs 32"
+      ]
     },
     {
       "file": "src/KeyHints.cpp",
@@ -186,6 +200,56 @@
       "original": "\t\t\t\treturn cap.hint.key == KeyName::ESCAPE &&\n\t\t\t\t\tcap.contains(mousePixelX, mousePixelY);",
       "mutated": "\t\t\t\treturn cap.hint.key == KeyName::ENTER &&\n\t\t\t\t\tcap.contains(mousePixelX, mousePixelY);",
       "catches": "a click on Esc that does not close the pack"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "(hints.size() + columnCount - 1) / columnCount",
+      "mutated": "hints.size() / columnCount + 1",
+      "catches": "a column one hint too long when the hints share evenly",
+      "test": "KeyHintsTest.HintsInColumnsLineUp",
+      "right": 67,
+      "wrong": 151,
+      "says": [
+        "even.at(2).topLeft.y",
+        "Which is: 151"
+      ]
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "columnLeft + widestCap - cap.capWidth",
+      "mutated": "columnLeft",
+      "catches": "caps of one column that begin at one line and end at many",
+      "test": "KeyHintsTest.HintsInColumnsLineUp",
+      "right": "one line",
+      "wrong": "three lines",
+      "says": [
+        "cap.topLeft.x + cap.capWidth",
+        "Up / Down"
+      ]
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "columnLeft += widestCap + widestAction + COLUMN_GAP;",
+      "mutated": "columnLeft += widestCap + COLUMN_GAP;",
+      "catches": "a column written over the actions of the one before",
+      "test": "KeyHintsTest.HintsInColumnsLineUp",
+      "right": "20 past the first column",
+      "wrong": "inside it",
+      "says": [
+        "(secondBegins) >= (firstEnds + CLEAR_GAP)"
+      ]
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "constexpr int COLUMN_GAP = 20;",
+      "mutated": "constexpr int COLUMN_GAP = 0;",
+      "catches": "two columns that touch",
+      "test": "KeyHintsTest.HintsInColumnsLineUp",
+      "right": 20,
+      "wrong": 0,
+      "says": [
+        "(secondBegins) >= (firstEnds + CLEAR_GAP)"
+      ]
     }
   ]
 }

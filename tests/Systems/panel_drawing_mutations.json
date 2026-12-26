@@ -312,6 +312,19 @@
       "original": "(ColorPairId::HIGHLIGHT_COLOR).background);",
       "mutated": "(ColorPairId::HIGHLIGHT_COLOR).foreground);",
       "catches": "a bar in the colour of its own text"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "isPointingUp ? line : ARROW_HEIGHT - 1 - line",
+      "mutated": "isPointingUp ? ARROW_HEIGHT - 1 - line : line",
+      "catches": "an arrow that points the other way",
+      "test": "PanelDrawingTest.AnArrowPointsWhereItSays",
+      "right": 1,
+      "wrong": 17,
+      "says": [
+        "painted_in_row(picture, tip)",
+        "Which is: 17"
+      ]
     }
   ]
 }

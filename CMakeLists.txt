@@ -450,6 +450,10 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/PanelDrawing.h
     ${PROJECT_SOURCE_DIR}/InventoryUI.cpp
     ${PROJECT_SOURCE_DIR}/InventoryUI.h
+    ${PROJECT_SOURCE_DIR}/ItemRow.cpp
+    ${PROJECT_SOURCE_DIR}/ItemRow.h
+    ${PROJECT_SOURCE_DIR}/ControlsMenu.cpp
+    ${PROJECT_SOURCE_DIR}/ControlsMenu.h
     ${PROJECT_SOURCE_DIR}/LevelUpUI.cpp
     ${PROJECT_SOURCE_DIR}/LevelUpUI.h
     ${PROJECT_SOURCE_DIR}/CharacterSheetUI.cpp
