@@ -2,9 +2,9 @@
 // Every mutation plan in tests/ points at code that exists and at suites that exist.
 //
 // What it is for. A plan is a JSON file of edits, each naming a fragment of source to
-// replace and a gtest filter to run afterwards. Both halves fail silently. `mutate.py`
-// skips a mutation whose fragment it cannot find and still exits 0, so a plan whose
-// anchors drifted reports nothing wrong while testing nothing; and GoogleTest accepts a
+// replace and a gtest filter to run afterwards. Both halves fail silently.
+// `mutate.py` skips a mutation whose fragment it cannot find, so a plan whose
+// anchors drifted tests nothing until somebody runs it. GoogleTest accepts a
 // filter naming a suite that does not exist, matching no tests and saying so to nobody.
 // `room_shape_mutations.json` named `TreasureRoomTest`, which has never existed - the
 // fixture is `TreasureRoomFixture` - so a third of that plan's intended coverage never
@@ -13,6 +13,9 @@
 // A third check holds every plan to one way of running the suite: a call to
 // tests/run_suite.ps1, which builds test_exe and runs it from build/bin/<configuration>,
 // the directory CI uses.
+//
+// A fourth check reads the predictions. A mutation can name the one test that
+// sees it, and that test has to exist under exactly that name.
 //
 // This is the census that used to be done by hand before every commit. Doing it here
 // means a plan edited out from under itself fails on the next suite run instead of on
@@ -30,6 +33,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -112,6 +116,30 @@ namespace CppRL
 			return names;
 		}
 
+		// Every test this binary registers, named as a gtest filter names it.
+		std::set<std::string> registered_tests()
+		{
+			std::set<std::string> names;
+			const ::testing::UnitTest& unitTest =
+				*::testing::UnitTest::GetInstance();
+			for (
+				int suite = 0; suite < unitTest.total_test_suite_count();
+				++suite)
+			{
+				const ::testing::TestSuite& testSuite =
+					*unitTest.GetTestSuite(suite);
+				for (int test = 0; test < testSuite.total_test_count(); ++test)
+				{
+					names.insert(
+						std::format(
+							"{}.{}",
+							testSuite.name(),
+							testSuite.GetTestInfo(test)->name()));
+				}
+			}
+			return names;
+		}
+
 		// The test a registered suite name passes when it begins with suite, so
 		// a pattern naming a fixture's prefix still finds its suites.
 		//
@@ -127,8 +155,7 @@ namespace CppRL
 
 	} // namespace
 
-	// A fragment that is no longer in its file is a mutation that never runs,
-	// and mutate.py reports that as a skip while still exiting 0.
+	// A fragment that is no longer in its file is a mutation that never runs.
 	TEST(MutationPlanTest, EveryAnchorAppearsExactlyOnceInItsFile)
 	{
 		const std::vector<std::filesystem::path> plans = every_plan();
@@ -227,6 +254,36 @@ namespace CppRL
 					<< "', which matches no test suite in this binary";
 			}
 		}
+	}
+
+	// A filter naming no test runs none and passes, so a mutation whose test
+	// was renamed would read as one that no test sees.
+	TEST(MutationPlanTest, EveryTestAMutationNamesExists)
+	{
+		const std::set<std::string> tests = registered_tests();
+		size_t namedTests = 0;
+
+		for (const std::filesystem::path& planPath : every_plan())
+		{
+			std::ifstream planFile(planPath);
+			ASSERT_TRUE(planFile.is_open()) << planPath.string();
+			nlohmann::json plan;
+			planFile >> plan;
+
+			for (const auto& mutation : plan.at("mutations"))
+			{
+				if (!mutation.contains("test"))
+				{
+					continue;
+				}
+				++namedTests;
+				const std::string test = mutation.at("test").get<std::string>();
+				EXPECT_TRUE(tests.contains(test))
+					<< planPath.filename().string() << ": no test is called '"
+					<< test << "'";
+			}
+		}
+		EXPECT_GT(namedTests, 0u) << "no plan names a test";
 	}
 
 	// tests/run_suite.ps1 is the one definition of how a plan builds and runs

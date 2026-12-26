@@ -12,9 +12,9 @@
 #
 #     powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_suite.ps1 -Configuration Debug -Filter "--gtest_filter=WebSpinnerSanctuaryTest.*:WebSpinnerQuarryTest.*"
 #
-#     exit 0   every test the filter names passed
-#     exit 1   the build failed, so test_exe never ran
-#     exit N   test_exe's own exit code, non-zero when a test failed
+#     exit 0     every test the filter names passed
+#     exit 125   the build failed, so test_exe never ran
+#     exit N     test_exe's own exit code, non-zero when a test failed
 #
 # -Configuration is Debug or Release, and anything else is refused before the build.
 # -Filter is passed to test_exe exactly as given, and is named rather than placed,
@@ -22,7 +22,8 @@
 #
 # Each call costs one build of test_exe. With nothing changed that build only checks
 # timestamps, which is seconds rather than minutes, and it is paid again per mutant.
-# Build output is discarded; mutate.py reads only the exit code.
+# Build output is discarded. mutate.py reads 125 as a mutation that tested nothing, and
+# looks in test_exe's output for the words a plan predicts.
 
 param(
     [Parameter(Mandatory = $true)]
@@ -39,7 +40,7 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 cmake --build build --config $Configuration --target test_exe > $null
 if ($LASTEXITCODE -ne 0)
 {
-    exit 1
+    exit 125
 }
 
 Set-Location "build/bin/$Configuration"
