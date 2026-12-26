@@ -12,6 +12,7 @@
 #include "CreatureClass.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "MenuThiefSkills.h"
 #include "Player.h"
 #include "Renderer.h"
@@ -26,17 +27,22 @@ namespace CppRL
 		// on each side, so all of it is on the screen.
 		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
 		constexpr int MENU_MAX_WIDTH = 22 * UI_PANEL_BORDER;
-		constexpr int MENU_HEIGHT = 8 * UI_PANEL_BORDER;
+		constexpr std::array HINTS{
+			KeyHint{ KeyName::UP_OR_DOWN, "skill" },
+			KeyHint{ KeyName::LEFT_OR_RIGHT, "one point" },
+			KeyHint{ KeyName::SPACE, "fill it" },
+			KeyHint{ KeyName::ENTER, "done" },
+		};
 
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
 		constexpr int TEXT_TOP_INSET = 6;
 
-		// Rows, top to bottom: eight skills, the pool, the status, two hints.
+		// Rows, top to bottom: eight skills, the pool, the status.
 		constexpr int FIRST_SKILL_ROW = 0;
 		constexpr int POOL_ROW = 8;
 		constexpr int STATUS_ROW = 9;
-		constexpr int FIRST_HINT_ROW = 10;
+		constexpr int ROW_COUNT = STATUS_ROW + 1;
 	} // namespace
 
 	ThiefSkillAllocation thief_skill_allocation_for(
@@ -168,7 +174,10 @@ namespace CppRL
 			width > 0 &&
 			"MenuThiefSkills: viewport is too narrow to hold the box");
 
-		menu_new_centred(width, MENU_HEIGHT, ctx);
+		menu_new_centred(
+			width,
+			panel_height_with_hints(*ctx.renderer, HINTS, width, ROW_COUNT),
+			ctx);
 	}
 
 	int MenuThiefSkills::interior_width() const
@@ -257,14 +266,7 @@ namespace CppRL
 			STATUS_ROW,
 			status_line(),
 			allSpent ? ColorPairId::GREEN_BLACK : ColorPairId::RED_BLACK);
-		draw_text_row(
-			FIRST_HINT_ROW,
-			"[up/down] skill   [left/right] one point",
-			ColorPairId::CYAN_BLACK);
-		draw_text_row(
-			FIRST_HINT_ROW + 1,
-			"[space] fill it   [Enter] done",
-			ColorPairId::CYAN_BLACK);
+		menu_draw_key_hints(HINTS);
 	}
 
 	void MenuThiefSkills::menu(GameContext& ctx)

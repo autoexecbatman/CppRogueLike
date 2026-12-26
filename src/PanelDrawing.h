@@ -4,7 +4,8 @@
 //
 // What the code draws on a panel by itself, from rectangles and gradients,
 // with no art: the shadow its beams cast on it, the plate its title stands
-// on, and the highlight under the chosen row.
+// on, and the highlight under the chosen row. The plate itself, in other
+// colours, is also the cap of a key in KeyHints.h.
 //
 // A beam is a piece of the panel's wooden frame: one along each edge, and in
 // the panel at the bottom of the screen the two dividers as well. The shadow is
@@ -55,6 +56,26 @@ namespace CppRL
 
 	// What a title is read on.
 	inline constexpr Color TITLE_PLATE_FACE{ 44, 32, 27, 255 };
+
+	// The colours of a flat plate that is lit from its upper left.
+	struct PlateColors
+	{
+		Color lightEdge{};
+		Color darkEdge{};
+		Color face{};
+	};
+
+	// Draws such a plate: an even face with a light edge along its top and its
+	// left and a dark one along its bottom and its right, 2 pixels each.
+	//
+	// Example, for the cap of a key:
+	//   draw_plate(Vector2D{ 64, 812 }, 72, 36, colors);
+	//   // the face covers 68 by 32 of its pixels, from 66, 814
+	void draw_plate(
+		Vector2D topLeft,
+		int width,
+		int height,
+		const PlateColors& colors);
 
 	// Shades the open part of a panel along all four of its edges. The shadow
 	// is darkest at the edge and gone 48 pixels in.

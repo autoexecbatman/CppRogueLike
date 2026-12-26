@@ -1,4 +1,5 @@
 // CharacterSheetUI.cpp - Handles character sheet display
+#include <array>
 #include <cassert>
 #include <format>
 #include <string>
@@ -16,6 +17,7 @@
 #include "HungerSystem.h"
 #include "InputSystem.h"
 #include "ItemEnhancements.h"
+#include "KeyHints.h"
 #include "LevelUpSystem.h"
 #include "PanelDrawing.h"
 #include "Player.h"
@@ -31,6 +33,11 @@ namespace CppRL
 
 	namespace
 	{
+		constexpr std::array HINTS{
+			KeyHint{ KeyName::ESCAPE_OR_SPACE, "close" },
+		};
+		// How many lines the sheet's sections write together.
+		constexpr int LINE_COUNT = 14;
 
 		// Strength as the sheet shows it: 18/76, 18/00 for a percentile of 100,
 		// a plain score otherwise.
@@ -95,7 +102,7 @@ namespace CppRL
 				Vector2D{ pixelX, panel_text_row_y(0, row) },
 				line,
 				ColorPairId::WHITE_BLACK);
-			row += 2;
+			row++;
 		}
 
 		void display_experience_info(
@@ -117,7 +124,7 @@ namespace CppRL
 					nextLevelXP,
 					xpNeeded),
 				ColorPairId::CYAN_BLACK);
-			row += 2;
+			row++;
 		}
 
 		void display_attributes(
@@ -172,7 +179,7 @@ namespace CppRL
 					player.get_wisdom(),
 					player.get_charisma()),
 				ColorPairId::WHITE_BLACK);
-			row += 2;
+			row++;
 		}
 
 		void display_combat_stats(
@@ -218,7 +225,7 @@ namespace CppRL
 					player.get_armor_class(),
 					player.get_dr()),
 				ColorPairId::WHITE_BLACK);
-			row += 2;
+			row++;
 		}
 
 		void display_equipment_info(
@@ -277,7 +284,7 @@ namespace CppRL
 					damageDisplay,
 					strDmgMod),
 				ColorPairId::WHITE_BLACK);
-			row += 2;
+			row++;
 		}
 
 		void display_right_panel_info(
@@ -311,7 +318,7 @@ namespace CppRL
 					player.get_gold(),
 					hungerStr),
 				ColorPairId::WHITE_BLACK);
-			row += 2;
+			row++;
 		}
 
 	} // anonymous namespace
@@ -386,7 +393,6 @@ namespace CppRL
 			return;
 		}
 
-		int font_off = (UI_PANEL_BORDER - ctx.renderer->get_font_size()) / 2;
 		int screenW = ctx.renderer->get_screen_width();
 		int screenH = ctx.renderer->get_screen_height();
 
@@ -400,21 +406,38 @@ namespace CppRL
 			"CHARACTER SHEET",
 			ColorPairId::YELLOW_BLACK);
 
-		std::string_view hint = "[ESC] or [SPACE] to close";
-		int hint_w = ctx.renderer->measure_text(hint);
-		int hint_x = (screenW - hint_w) / 2;
-		ctx.renderer->draw_text(
-			Vector2D{ hint_x, screenH - UI_PANEL_BORDER + font_off },
-			hint,
-			ColorPairId::CYAN_BLACK);
+		draw_key_caps(
+			*ctx.renderer,
+			panel_key_caps(
+				*ctx.renderer,
+				HINTS,
+				Vector2D{ 0, 0 },
+				screenW,
+				screenH));
 
+		constexpr std::array SECTIONS{
+			&display_basic_info,
+			&display_experience_info,
+			&display_attributes,
+			&display_combat_stats,
+			&display_equipment_info,
+			&display_right_panel_info,
+		};
+		constexpr int SECTION_COUNT = static_cast<int>(SECTIONS.size());
+		// One blank line between two sections, or none where they do not fit.
+		const int rowsThatFit =
+			panel_rows_above_hints(*ctx.renderer, HINTS, screenW, screenH);
+		const int blankRows =
+			rowsThatFit >= LINE_COUNT + SECTION_COUNT - 1 ? 1 : 0;
 		int row = 0;
-		display_basic_info(player, ctx, row);
-		display_experience_info(player, ctx, row);
-		display_attributes(player, ctx, row);
-		display_combat_stats(player, ctx, row);
-		display_equipment_info(player, ctx, row);
-		display_right_panel_info(player, ctx, row);
+		for (const auto display_section : SECTIONS)
+		{
+			display_section(player, ctx, row);
+			row += blankRows;
+		}
+		assert(
+			row == LINE_COUNT + SECTION_COUNT * blankRows &&
+			"CharacterSheetUI::menu: LINE_COUNT is not what the sections write");
 	}
 
 } // namespace CppRL

@@ -1,0 +1,191 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=KeyHintsTest.*:InventoryCloseAfterUseTest.ClickingTheEscapeHint*"
+  ],
+  "mutations": [
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "HINT_GAP = 24;",
+      "mutated": "HINT_GAP = 8;",
+      "catches": "two hints that run together"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "KEY_CAP_PADDING = 10;",
+      "mutated": "KEY_CAP_PADDING = 4;",
+      "catches": "a cap with no room beside its name"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "constexpr int ACTION_GAP = 10;",
+      "mutated": "constexpr int ACTION_GAP = 3;",
+      "catches": "an action that touches its cap"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "CAP_ROW_PITCH = 42;",
+      "mutated": "CAP_ROW_PITCH = 38;",
+      "catches": "two rows of caps that run together"
+    },
+    {
+      "file": "src/KeyHints.h",
+      "original": "KEY_CAP_HEIGHT = 36;",
+      "mutated": "KEY_CAP_HEIGHT = 31;",
+      "catches": "a cap lower than a row of text"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "place.x + hintWidth > topLeft.x + width",
+      "mutated": "place.x + hintWidth >= topLeft.x + width",
+      "catches": "a row exactly wide enough broken in two"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "place.x + hintWidth > topLeft.x + width",
+      "mutated": "place.x > topLeft.x + width",
+      "catches": "a hint that reaches past its columns"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "if (!isFirstInItsRow && place",
+      "mutated": "if (place",
+      "catches": "an empty first row above a hint that is too wide"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "place = Vector2D{ topLeft.x, place.y",
+      "mutated": "place = Vector2D{ topLeft.x + ACTION_GAP, place.y",
+      "catches": "a second row that begins further in"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "pixelX < topLeft.x + width",
+      "mutated": "pixelX < topLeft.x + capWidth",
+      "catches": "a click on the action that is missed"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "return pixelX >= topLeft.x &&",
+      "mutated": "return pixelX >= topLeft.x - 1 &&",
+      "catches": "a click left of a hint that counts"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "pixelY >= topLeft.y &&",
+      "mutated": "pixelY >= topLeft.y - 1 &&",
+      "catches": "a click above a hint that counts"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "pixelX < topLeft.x + width",
+      "mutated": "pixelX <= topLeft.x + width",
+      "catches": "a click right of a hint that counts"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "AIR_ABOVE_THE_CAPS = 16;",
+      "mutated": "AIR_ABOVE_THE_CAPS = 3;",
+      "catches": "hints that touch the text above them"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "SPACE_BELOW_THE_CAPS = 52;",
+      "mutated": "SPACE_BELOW_THE_CAPS = 34;",
+      "catches": "hints that touch the bottom beam"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "panelWidth - 2 * UI_PANEL_BORDER);",
+      "mutated": "panelWidth - UI_PANEL_BORDER);",
+      "catches": "a hint that reaches into the right border"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "Vector2D{ UI_PANEL_BORDER, 0 },",
+      "mutated": "Vector2D{ 0, 0 },",
+      "catches": "hints that begin on the left beam"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "panelTopLeft.y + panelHeight - SPACE",
+      "mutated": "panelHeight - SPACE",
+      "catches": "hints placed as if every panel began at the top of the window"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "return std::max(0, textHeight / UI_TEXT_ROW_PITCH);",
+      "mutated": "return textHeight / UI_TEXT_ROW_PITCH;",
+      "catches": "a panel with room for fewer than no rows"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "return UI_PANEL_BORDER + rows * UI_TEXT_ROW_PITCH +",
+      "mutated": "return UI_PANEL_BORDER + (rows + 1) * UI_TEXT_ROW_PITCH +",
+      "catches": "a panel one row taller than its text"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "return last.topLeft.x + last.width;",
+      "mutated": "return last.topLeft.x + last.capWidth;",
+      "catches": "the last action left out of the width a panel needs"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": ".lightEdge = Color{ 92, 72, 54, 255 },",
+      "mutated": ".lightEdge = KEY_CAP_FACE,",
+      "catches": "a cap with no light on its edges"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": ".darkEdge = Color{ 10, 7, 6, 255 },",
+      "mutated": ".darkEdge = KEY_CAP_FACE,",
+      "catches": "a cap with no shade on its edges"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "Vector2D{ cap.topLeft.x + KEY_CAP_PADDING, cap.topLeft.y },",
+      "mutated": "Vector2D{ cap.topLeft.x, cap.topLeft.y },",
+      "catches": "a key's name that touches the left edge of its cap"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "Vector2D{ cap.topLeft.x + KEY_CAP_PADDING, cap.topLeft.y },",
+      "mutated": "Vector2D{ cap.topLeft.x + KEY_CAP_PADDING, cap.topLeft.y + 4 },",
+      "catches": "a key's name that touches the bottom edge of its cap"
+    },
+    {
+      "file": "src/KeyHints.cpp",
+      "original": "cap.hint.action,",
+      "mutated": "cap.hint.key,",
+      "catches": "the key's name written again where its action belongs"
+    },
+    {
+      "file": "src/PanelDrawing.cpp",
+      "original": "\t\t\theight - PLATE_EDGE,\n\t\t\tcolors.lightEdge);",
+      "mutated": "\t\t\theight,\n\t\t\tcolors.lightEdge);",
+      "catches": "a plate with no dark edge along its bottom"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\treturn cap.hint.key == KeyName::ESCAPE &&\n\t\t\t\t\tcap.contains(mousePixelX, mousePixelY);",
+      "mutated": "\t\t\t\treturn cap.contains(mousePixelX, mousePixelY);",
+      "catches": "a click on any hint that closes the pack"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\treturn cap.hint.key == KeyName::ESCAPE &&\n\t\t\t\t\tcap.contains(mousePixelX, mousePixelY);",
+      "mutated": "\t\t\t\treturn cap.hint.key == KeyName::ENTER &&\n\t\t\t\t\tcap.contains(mousePixelX, mousePixelY);",
+      "catches": "a click on Esc that does not close the pack"
+    }
+  ]
+}

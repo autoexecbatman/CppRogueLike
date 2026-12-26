@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <optional>
+#include <span>
 #include <string>
 
 #include <raylib.h>
@@ -9,6 +10,7 @@
 #include "Colors.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "PanelDrawing.h"
 #include "Renderer.h"
 
@@ -55,22 +57,6 @@ namespace CppRL
 		assert(renderer && "BaseMenu::menu_print called without a renderer");
 
 		menu_draw_row(menuStartX + UI_PANEL_BORDER, row, text);
-	}
-
-	void BaseMenu::menu_print_centered(int row, const std::string& text)
-	{
-		assert(
-			renderer &&
-			"BaseMenu::menu_print_centered called without a renderer");
-
-		int interiorLeft = menuStartX + UI_PANEL_BORDER;
-		int interiorWidth = menuWidth - 2 * UI_PANEL_BORDER;
-		// Text wider than the menu starts at the left edge rather than outside
-		// it.
-		int pixelX = std::max(
-			interiorLeft,
-			interiorLeft + (interiorWidth - renderer->measure_text(text)) / 2);
-		menu_draw_row(pixelX, row, text);
 	}
 
 	void BaseMenu::menu_print_header()
@@ -151,6 +137,22 @@ namespace CppRL
 			menuWidth,
 			title,
 			colorPair);
+	}
+
+	void BaseMenu::menu_draw_key_hints(std::span<const KeyHint> hints) const
+	{
+		assert(
+			renderer &&
+			"BaseMenu::menu_draw_key_hints called without a renderer");
+
+		draw_key_caps(
+			*renderer,
+			panel_key_caps(
+				*renderer,
+				hints,
+				Vector2D{ menuStartX, menuStartY },
+				menuWidth,
+				menuHeight));
 	}
 
 	// A menu that consumes no keys of its own. The polled key and character are

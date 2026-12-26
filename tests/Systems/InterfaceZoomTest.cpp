@@ -3,7 +3,9 @@
 // The map's zoom moves the map. A menu or a panel that fills the window keeps
 // its place, its size and its frame, and a centred menu stands in the middle.
 // Each of them has its title on a plate, and the row or tab that is chosen has
-// one and the same highlight.
+// one and the same highlight. Nothing is written on a panel's wooden beams, and
+// the keys a screen names stand under its text. Aiming names its keys over the
+// map, where they are read on lit stone as well.
 //
 // Eight screens, listed in screens() below, are drawn into a picture each at
 // the zoom the game opens with and again at every other one, and the pictures
@@ -19,6 +21,8 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <string>
@@ -38,15 +42,25 @@
 #include "src/GameContext.h"
 #include "src/Gui.h"
 #include "src/HealthPool.h"
+#include "src/InventoryOperations.h"
 #include "src/InventoryUI.h"
+#include "src/ItemCreator.h"
+#include "src/KeyHints.h"
+#include "src/LevelUpUI.h"
 #include "src/ListMenu.h"
+#include "src/MenuAbilityScores.h"
 #include "src/MenuEntry.h"
 #include "src/MenuName.h"
+#include "src/MenuSpellCast.h"
+#include "src/MenuThiefSkills.h"
 #include "src/MenuTrade.h"
+#include "src/MessageSystem.h"
 #include "src/NotificationMenu.h"
 #include "src/PanelDrawing.h"
 #include "src/Player.h"
 #include "src/Renderer.h"
+#include "src/TargetingMenu.h"
+#include "src/ThiefSkills.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
@@ -65,8 +79,33 @@ namespace CppRL
 		// number of pixels cannot be shared evenly.
 		constexpr int UNEVEN_PIXEL{ 1 };
 
+		// How far apart rounding may put two pixels of one shade, in one
+		// channel. A letter differs from what is behind it by far more.
+		constexpr int UNEVEN_SHADE{ 2 };
+
 		// The text row the pack's first slot stands on, below its tabs.
 		constexpr int FIRST_ROW_OF_THE_PACK{ 2 };
+
+		// How many rows over the face of a cap may be its own edge, and up to
+		// where above it a panel stays empty.
+		constexpr int CAP_EDGE_AT_MOST{ 4 };
+		constexpr int EMPTY_ABOVE_A_CAP{ 8 };
+
+		// More lines than a death screen has room for.
+		constexpr int MANY_MESSAGES{ 12 };
+
+		// A window in which the pack's longest weight line reaches its tabs,
+		// and one in which a death screen has room for two of its messages.
+		constexpr int NARROW_WINDOW_WIDTH{ 1024 };
+		constexpr int LOW_WINDOW_HEIGHT{ 700 };
+
+		// The lines of the character sheet, without and with the blank ones
+		// between its six sections.
+		constexpr int SHEET_LINES{ 14 };
+		constexpr int SHEET_LINES_WITH_BLANKS{ 19 };
+
+		// A wall in torchlight, as bright as all but a tenth of its pixels.
+		constexpr Color LIT_STONE{ 114, 105, 92, 255 };
 
 		// Long enough that its menus take many widths, one per length.
 		constexpr std::string_view SAMPLE_TITLE{
@@ -310,6 +349,36 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// The first and last column and row a colour stands in, of these rows
+		// of a picture. Its right is -1 when the colour is in none of them.
+		PaintedBox box_of_colour(
+			const std::vector<Color>& picture,
+			Color color,
+			int firstRow,
+			int lastRow)
+		{
+			PaintedBox box{
+				.left = HIDDEN_WINDOW_WIDTH,
+				.right = -1,
+				.top = HIDDEN_WINDOW_HEIGHT,
+				.bottom = -1,
+			};
+			for (int row = firstRow; row <= lastRow; ++row)
+			{
+				for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
+				{
+					if (is_same_colour(pixel_at(picture, col, row), color))
+					{
+						box.left = std::min(box.left, col);
+						box.right = std::max(box.right, col);
+						box.top = std::min(box.top, row);
+						box.bottom = std::max(box.bottom, row);
+					}
+				}
+			}
+			return box;
+		}
+
 		// Draws every screen and checks a title's plate hangs in the middle of
 		// its top border.
 		[[noreturn]] void every_screen_has_its_title_on_a_plate()
@@ -319,26 +388,409 @@ namespace CppRL
 			{
 				const std::vector<Color> picture =
 					drawn.picture_of_menu(*screen.open(drawn.ctx));
-				const int panelTop = painted_box(picture).top;
-				const int firstTextRow = panel_text_row_y(panelTop, 0);
-				int left{ HIDDEN_WINDOW_WIDTH };
-				int right{ -1 };
-				for (int row = panelTop; row < firstTextRow; ++row)
+				const PaintedBox panel = painted_box(picture);
+				const int firstTextRow = panel_text_row_y(panel.top, 0);
+				const PaintedBox plate = box_of_colour(
+					picture,
+					TITLE_PLATE_FACE,
+					panel.top,
+					firstTextRow - 1);
+				EXPECT_GE(plate.right, 0) << screen.name << " has no plate";
+				EXPECT_NEAR(
+					plate.left - panel.left,
+					panel.right - plate.right,
+					UNEVEN_PIXEL)
+					<< screen.name << ": the plate is off the middle";
+			}
+			finish_the_child();
+		}
+
+		// The screens that name keys on a panel of their own.
+		std::vector<NamedScreen> screens_with_hints()
+		{
+			std::vector<NamedScreen> named = screens();
+			const auto names_no_key = [](const NamedScreen& screen)
+			{
+				return screen.name == "list menu" || screen.name == "trade";
+			};
+			std::erase_if(named, names_no_key);
+			named.push_back(
 				{
-					for (int col = 0; col < HIDDEN_WINDOW_WIDTH; ++col)
+					"ability scores",
+					[](GameContext& ctx) -> std::unique_ptr<BaseMenu>
+					{ return std::make_unique<MenuAbilityScores>(ctx); },
+				});
+			named.push_back(
+				{
+					"thief skills",
+					[](GameContext& ctx) -> std::unique_ptr<BaseMenu>
 					{
-						if (is_same_colour(
-								pixel_at(picture, col, row),
-								TITLE_PLATE_FACE))
+						const auto keep_nothing =
+						[](std::array<int, THIEF_SKILL_COUNT>, GameContext&) {};
+						return std::make_unique<MenuThiefSkills>(
+							ctx,
+							thief_skill_allocation_for(
+								ctx.player_concrete(),
+								1),
+							keep_nothing);
+					},
+				});
+			named.push_back(
+				{
+					"spells",
+					[](GameContext& ctx) -> std::unique_ptr<BaseMenu>
+					{
+						return std::make_unique<MenuSpellCast>(
+							ctx.player_concrete(),
+							ctx);
+					},
+				});
+			named.push_back(
+				{
+					"the pack's list",
+					[](GameContext& ctx) -> std::unique_ptr<BaseMenu>
+					{
+						return std::make_unique<InventoryUI>(
+							ctx.player_concrete(),
+							InventoryScreen::BACKPACK,
+							ctx);
+					},
+				});
+			return named;
+		}
+
+		// Checks one screen against its own panel with nothing on it: what was
+		// written lies between the beams, but for the title's plate, and the
+		// rows right over the caps are empty.
+		void expect_clear_writing(
+			DrawnInterface& drawn,
+			const NamedScreen& screen)
+		{
+			const std::vector<Color> picture =
+				drawn.picture_of_menu(*screen.open(drawn.ctx));
+			const PaintedBox panel = painted_box(picture);
+			const auto draw_bare_panel = [&]()
+			{
+				drawn.hidden.renderer.draw_frame(
+					Vector2D{ panel.left, panel.top },
+					panel.right - panel.left + 1,
+					panel.bottom - panel.top + 1,
+					*drawn.ctx.tileConfig);
+			};
+			const std::vector<Color> written =
+				difference_of(picture, picture_of(draw_bare_panel));
+
+			const int firstTextRow = panel_text_row_y(panel.top, 0);
+			const PaintedBox plate = box_of_colour(
+				picture,
+				TITLE_PLATE_FACE,
+				panel.top,
+				firstTextRow - 1);
+			const PaintedBox caps = box_of_colour(
+				picture,
+				KEY_CAP_FACE,
+				firstTextRow,
+				panel.bottom);
+			EXPECT_GE(plate.right, 0) << screen.name << " has no title";
+			EXPECT_GE(caps.right, 0) << screen.name << " shows no key";
+
+			int onTheBeams{ 0 };
+			int overTheCaps{ 0 };
+			int text{ 0 };
+			for (int row = panel.top; row <= panel.bottom; ++row)
+			{
+				for (int col = panel.left; col <= panel.right; ++col)
+				{
+					if (pixel_at(written, col, row).r == 0)
+					{
+						continue;
+					}
+					const bool isOnABeam =
+						row < panel.top + GUI_FRAME_TOP_RULE_DEPTH ||
+						row > panel.bottom - GUI_FRAME_BOTTOM_RULE_DEPTH ||
+						col < panel.left + GUI_FRAME_RULE_WIDTH ||
+						col > panel.right - GUI_FRAME_RULE_WIDTH;
+					const bool isTheTitle = row < firstTextRow &&
+						col >= plate.left - CAP_EDGE_AT_MOST &&
+						col <= plate.right + CAP_EDGE_AT_MOST;
+					if (isOnABeam && !isTheTitle)
+					{
+						++onTheBeams;
+					}
+					if (row >= caps.top - EMPTY_ABOVE_A_CAP &&
+						row < caps.top - CAP_EDGE_AT_MOST)
+					{
+						++overTheCaps;
+					}
+					if (row >= firstTextRow &&
+						row < caps.top - EMPTY_ABOVE_A_CAP)
+					{
+						++text;
+					}
+				}
+			}
+			EXPECT_EQ(onTheBeams, 0) << screen.name << " writes on its beams";
+			EXPECT_EQ(overTheCaps, 0)
+				<< screen.name << ": the text runs into the keys";
+			EXPECT_GT(text, 0) << screen.name << " has no text over its keys";
+		}
+
+		[[noreturn]] void writing_keeps_off_the_beams()
+		{
+			DrawnInterface drawn{};
+			drawn.ctx.player_concrete().spellcasting.memorizedSpells = {
+				"magic_missile"
+			};
+			for (int count = 0; count < MANY_MESSAGES; ++count)
+			{
+				drawn.mock.messages.message(
+					ColorPairId::WHITE_BLACK,
+					"The goblin hits you.",
+					MessageCompletion::FINISHED);
+			}
+			for (const NamedScreen& screen : screens_with_hints())
+			{
+				expect_clear_writing(drawn, screen);
+			}
+
+			SetWindowSize(HIDDEN_WINDOW_WIDTH, LOW_WINDOW_HEIGHT);
+			const auto open_death = [](GameContext& ctx)
+			{
+				return std::make_unique<DeathMenu>(ctx);
+			};
+			expect_clear_writing(
+				drawn,
+				NamedScreen{ "death in a low window", open_death });
+			SetWindowSize(HIDDEN_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
+
+			// A level gained is written on no panel, so only its key is asked
+			// for.
+			LevelUpUI levelGained{ drawn.ctx.player_concrete(), 2 };
+			const std::vector<Color> picture =
+				drawn.picture_of_menu(levelGained);
+			EXPECT_GE(
+				box_of_colour(
+					picture,
+					KEY_CAP_FACE,
+					0,
+					HIDDEN_WINDOW_HEIGHT - 1)
+					.right,
+				0)
+				<< "a level gained shows no key";
+			finish_the_child();
+		}
+
+		// Whether two pixels have the same shade, but for its rounding.
+		bool is_alike(Color one, Color other)
+		{
+			return std::abs(one.r - other.r) <= UNEVEN_SHADE &&
+				std::abs(one.g - other.g) <= UNEVEN_SHADE &&
+				std::abs(one.b - other.b) <= UNEVEN_SHADE;
+		}
+
+		// Draws the character sheet in a window with room to spare, and in
+		// lower ones down to the lowest that holds its lines. What stands
+		// around its key is the same in all of them, so no line runs into the
+		// key. The blank lines go only where they do not fit.
+		[[noreturn]] void the_sheet_keeps_clear_of_its_key_in_a_low_window()
+		{
+			DrawnInterface drawn{};
+			constexpr std::array HINTS{
+				KeyHint{ KeyName::ESCAPE_OR_SPACE, "close" },
+			};
+			const auto height_for = [&](int rows)
+			{
+				return panel_height_with_hints(
+					drawn.hidden.renderer,
+					HINTS,
+					HIDDEN_WINDOW_WIDTH,
+					rows);
+			};
+			const auto draw_sheet_in = [&](int windowHeight)
+			{
+				SetWindowSize(HIDDEN_WINDOW_WIDTH, windowHeight);
+				CharacterSheetUI sheet{ drawn.ctx.player_concrete() };
+				return drawn.picture_of_menu(sheet);
+			};
+			const std::vector<Color> roomy =
+				draw_sheet_in(HIDDEN_WINDOW_HEIGHT);
+			const PaintedBox cap =
+				box_of_colour(roomy, KEY_CAP_FACE, 0, HIDDEN_WINDOW_HEIGHT - 1);
+			exit_unless(cap.right >= 0, "the sheet shows no key");
+			const Color xpColor =
+				Renderer::get_color_pair(ColorPairId::CYAN_BLACK).foreground;
+
+			const int lowest = height_for(SHEET_LINES);
+			const int lowestWithBlanks = height_for(SHEET_LINES_WITH_BLANKS);
+			const std::array windowHeights{
+				lowest,
+				lowestWithBlanks - 1,
+				lowestWithBlanks,
+				HIDDEN_WINDOW_HEIGHT,
+			};
+			for (const int height : windowHeights)
+			{
+				const std::vector<Color> picture = draw_sheet_in(height);
+				const int moved = HIDDEN_WINDOW_HEIGHT - height;
+				int different{ 0 };
+				for (
+					int row = cap.top - EMPTY_ABOVE_A_CAP;
+					row < HIDDEN_WINDOW_HEIGHT - GUI_FRAME_BOTTOM_RULE_DEPTH;
+					++row)
+				{
+					for (
+						int col = GUI_FRAME_RULE_WIDTH;
+						col < HIDDEN_WINDOW_WIDTH - GUI_FRAME_RULE_WIDTH;
+						++col)
+					{
+						if (!is_alike(
+								pixel_at(picture, col, row - moved),
+								pixel_at(roomy, col, row)))
 						{
-							left = std::min(left, col);
-							right = std::max(right, col);
+							++different;
 						}
 					}
 				}
-				EXPECT_GE(right, 0) << screen.name << " has no plate";
-				EXPECT_NEAR(left, HIDDEN_WINDOW_WIDTH - 1 - right, UNEVEN_PIXEL)
-					<< screen.name << ": the plate is off the middle";
+				EXPECT_EQ(different, 0)
+					<< "a line runs into the key, window " << height;
+
+				// The experience is the second section.
+				const PaintedBox experience =
+					box_of_colour(picture, xpColor, 0, height - 1);
+				const bool isAfterABlank =
+					experience.top >= panel_text_row_y(0, 2);
+				EXPECT_EQ(isAfterABlank, height >= lowestWithBlanks)
+					<< "window " << height;
+			}
+			finish_the_child();
+		}
+
+		// Draws the aiming screen over lit stone. What lies behind its words is
+		// no lighter than a title's plate, on which every colour of text can
+		// be read (ColorPairTest). The map still shows through, and nothing
+		// covers it under the words.
+		[[noreturn]] void aiming_is_read_over_lit_stone()
+		{
+			DrawnInterface drawn{};
+			drawn.mock.map.init_tiles();
+			const auto aim_at_nothing = [](bool, Vector2D, GameContext&) {};
+			TargetingMenu aiming{ 0, 0, aim_at_nothing, drawn.ctx };
+			const auto picture_over = [&](Color ground)
+			{
+				const auto draw_aiming = [&]()
+				{
+					ClearBackground(ground);
+					aiming.menu(drawn.ctx);
+				};
+				return picture_of(draw_aiming);
+			};
+			const std::vector<Color> onStone = picture_over(LIT_STONE);
+			const std::vector<Color> onBlack =
+				picture_over(Color{ 0, 0, 0, 255 });
+
+			const PaintedBox caps = box_of_colour(
+				onStone,
+				KEY_CAP_FACE,
+				0,
+				HIDDEN_WINDOW_HEIGHT - 1);
+			EXPECT_GE(caps.right, 0) << "aiming shows no key";
+			// No word reaches the first column or the last.
+			for (const int col : { 0, HIDDEN_WINDOW_WIDTH - 1 })
+			{
+				for (int row = 0; row <= caps.bottom; ++row)
+				{
+					const Color behind = pixel_at(onStone, col, row);
+					EXPECT_LE(behind.r, TITLE_PLATE_FACE.r) << row;
+					EXPECT_LE(behind.g, TITLE_PLATE_FACE.g) << row;
+					EXPECT_LE(behind.b, TITLE_PLATE_FACE.b) << row;
+					EXPECT_FALSE(
+						is_same_colour(behind, pixel_at(onBlack, col, row)))
+						<< "the map is hidden, row " << row;
+				}
+				EXPECT_TRUE(is_same_colour(
+					pixel_at(onStone, col, caps.bottom + UI_TEXT_ROW_PITCH),
+					LIT_STONE))
+					<< "the map is dark under the words";
+			}
+			finish_the_child();
+		}
+
+		// Fills the pack past what the player can carry, and checks what that
+		// changes on the screen: two lines in red, right of the tabs, clear of
+		// the beam above and of the first row below. In a narrow window as
+		// well, where the weight is cut to what fits.
+		[[noreturn]] void an_overloaded_pack_says_so_beside_its_tabs()
+		{
+			DrawnInterface drawn{};
+			Player& player = drawn.ctx.player_concrete();
+			const auto draw_pack = [&]()
+			{
+				InventoryUI pack{
+					player,
+					InventoryScreen::EQUIPMENT,
+					drawn.ctx,
+				};
+				return drawn.picture_of_menu(pack);
+			};
+			const std::vector<Color> light = draw_pack();
+			SetWindowSize(NARROW_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
+			const std::vector<Color> lightAndNarrow = draw_pack();
+			while (!InventoryOperations::is_overloaded(
+				player,
+				*drawn.ctx.dataManager))
+			{
+				const auto added = InventoryOperations::add_item(
+					player.inventoryData,
+					ItemCreator::create(
+						"plate_mail",
+						player.position,
+						drawn.ctx));
+				exit_unless(added.has_value(), "the pack is full too soon");
+			}
+			const std::vector<Color> heavyAndNarrow = draw_pack();
+			SetWindowSize(HIDDEN_WINDOW_WIDTH, HIDDEN_WINDOW_HEIGHT);
+			const std::vector<Color> heavy = draw_pack();
+
+			const InventoryActions::TabBox lastTab =
+				InventoryActions::tab_boxes(drawn.hidden.renderer).back();
+			const int tabsEnd = lastTab.pixelX + lastTab.width;
+			const int warningRow = panel_text_row_y(0, 1);
+			const auto expect_place = [&](const PaintedBox& changed, int width)
+			{
+				EXPECT_GE(changed.top, panel_text_row_y(0, 0)) << width;
+				EXPECT_LT(
+					changed.bottom,
+					panel_text_row_y(0, FIRST_ROW_OF_THE_PACK))
+					<< width;
+				EXPECT_LT(changed.right, width - UI_PANEL_BORDER) << width;
+			};
+			expect_place(
+				painted_box(difference_of(light, heavy)),
+				HIDDEN_WINDOW_WIDTH);
+			expect_place(
+				painted_box(difference_of(lightAndNarrow, heavyAndNarrow)),
+				NARROW_WINDOW_WIDTH);
+
+			const Color red =
+				Renderer::get_color_pair(ColorPairId::RED_BLACK).foreground;
+			for (
+				const std::vector<Color>* picture : { &heavy, &heavyAndNarrow })
+			{
+				const PaintedBox weight = box_of_colour(
+					*picture,
+					red,
+					panel_text_row_y(0, 0),
+					warningRow - 1);
+				const PaintedBox warning = box_of_colour(
+					*picture,
+					red,
+					warningRow,
+					warningRow + UI_TEXT_ROW_PITCH - 1);
+				EXPECT_GE(weight.right, 0) << "the weight is not in red";
+				EXPECT_GT(weight.left, tabsEnd) << "the weight is on a tab";
+				EXPECT_GE(warning.right, 0) << "nothing warns of the load";
+				EXPECT_NEAR(warning.right, weight.right, EMPTY_ABOVE_A_CAP)
+					<< "the warning does not end where the weight does";
 			}
 			finish_the_child();
 		}
@@ -478,6 +930,26 @@ namespace CppRL
 	TEST(InterfaceZoomTest, EveryScreenHasItsTitleOnAPlate)
 	{
 		expect_child_passes(&every_screen_has_its_title_on_a_plate);
+	}
+
+	TEST(InterfaceZoomTest, WritingKeepsOffTheBeams)
+	{
+		expect_child_passes(&writing_keeps_off_the_beams);
+	}
+
+	TEST(InterfaceZoomTest, TheSheetKeepsClearOfItsKeyInALowWindow)
+	{
+		expect_child_passes(&the_sheet_keeps_clear_of_its_key_in_a_low_window);
+	}
+
+	TEST(InterfaceZoomTest, AimingIsReadOverLitStone)
+	{
+		expect_child_passes(&aiming_is_read_over_lit_stone);
+	}
+
+	TEST(InterfaceZoomTest, AnOverloadedPackSaysSoBesideItsTabs)
+	{
+		expect_child_passes(&an_overloaded_pack_says_so_beside_its_tabs);
 	}
 
 	TEST(InterfaceZoomTest, EveryHighlightIsTheSame)

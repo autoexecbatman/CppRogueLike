@@ -1,9 +1,9 @@
 // file: DeathMenu.cpp
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <format>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -12,6 +12,7 @@
 #include "DeathMenu.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "LevelManager.h"
 #include "Menu.h"
 #include "MessageSystem.h"
@@ -31,6 +32,9 @@ namespace CppRL
 		constexpr int PANEL_MAX_HEIGHT = 11 * UI_PANEL_BORDER;
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
+		constexpr std::array HINTS{
+			KeyHint{ KeyName::ENTER, "return to main menu" },
+		};
 	} // namespace
 
 	DeathMenu::DeathMenu(GameContext& ctx)
@@ -139,12 +143,13 @@ namespace CppRL
 			ColorPairId::BROWN_BLACK);
 		textY += TEXT_ROW_PITCH;
 
-		// The prompt owns the bottom row, so the log stops before reaching it.
-		const int promptY = menuStartY + menuHeight - UI_PANEL_BORDER -
-			renderer.get_font_size();
+		// The log stops above the key hints.
+		const int textEnd = panel_text_row_y(
+			menuStartY,
+			panel_rows_above_hints(renderer, HINTS, menuWidth, menuHeight));
 		for (const std::string& line : recentMessages)
 		{
-			if (textY + TEXT_ROW_PITCH > promptY)
+			if (textY + TEXT_ROW_PITCH > textEnd)
 			{
 				break;
 			}
@@ -155,13 +160,7 @@ namespace CppRL
 			textY += TEXT_ROW_PITCH;
 		}
 
-		const std::string_view prompt = "[ ENTER ] Return to main menu";
-		const int promptX =
-			menuStartX + (menuWidth - renderer.measure_text(prompt)) / 2;
-		renderer.draw_text(
-			Vector2D{ promptX, promptY },
-			prompt,
-			ColorPairId::CYAN_BLACK);
+		menu_draw_key_hints(HINTS);
 	}
 
 	void DeathMenu::handle_input(GameContext& ctx)

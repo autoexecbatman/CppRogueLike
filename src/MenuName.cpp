@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <string>
 
@@ -6,6 +7,7 @@
 #include "GameContext.h"
 #include "GameStateManager.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "MenuManager.h"
 #include "MenuName.h"
 #include "Renderer.h"
@@ -20,9 +22,10 @@ namespace CppRL
 		// on each side, so all of it is on the screen.
 		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
 		constexpr int MENU_MAX_WIDTH = 16 * UI_PANEL_BORDER;
-		constexpr int MENU_HEIGHT = 4 * UI_PANEL_BORDER;
-		// Pixels between the tops of two rows of text.
-		constexpr int TEXT_ROW_PITCH = 32;
+		constexpr std::array HINTS{
+			KeyHint{ KeyName::ENTER, "confirm" },
+			KeyHint{ KeyName::ESCAPE, "back" },
+		};
 		// Gap between the frame's top edge and the first row of text.
 		constexpr int TEXT_TOP_INSET = 6;
 	} // namespace
@@ -37,7 +40,11 @@ namespace CppRL
 			width > 0 &&
 			"MenuName: viewport is too narrow to hold the name box");
 
-		menu_new_centred(width, MENU_HEIGHT, ctx);
+		// One row of text: the name.
+		menu_new_centred(
+			width,
+			panel_height_with_hints(*ctx.renderer, HINTS, width, 1),
+			ctx);
 	}
 
 	// Pixels available for text between the frame's left and right borders.
@@ -59,12 +66,7 @@ namespace CppRL
 			Vector2D{ textX, firstRowY },
 			"Name: " + inputText + "_",
 			ColorPairId::WHITE_BLACK);
-		renderer->draw_text(
-			Vector2D{ textX, firstRowY + TEXT_ROW_PITCH },
-			renderer->fit_text_to_width(
-				"[Enter] Confirm  [Esc] Back",
-				interior_width()),
-			ColorPairId::CYAN_BLACK);
+		menu_draw_key_hints(HINTS);
 	}
 
 	void MenuName::menu(GameContext& ctx)

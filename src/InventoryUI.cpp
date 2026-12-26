@@ -36,14 +36,15 @@
 #include <memory>
 #include <optional>
 #include <raylib.h>
+#include <span>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
 
 #include "Actor.h"
-#include "CloseButtonArea.h"
 #include "Colors.h"
 #include "ContextMenu.h"
 #include "Creature.h"
@@ -57,6 +58,7 @@
 #include "InventoryUI.h"
 #include "ItemClassification.h"
 #include "ItemRegistry.h"
+#include "KeyHints.h"
 #include "MessageSystem.h"
 #include "PanelDrawing.h"
 #include "Pickable.h"
@@ -101,6 +103,29 @@ namespace CppRL
 
 		// How far from the window's right edge the scroll arrows stand.
 		constexpr int SCROLL_ARROW_INSET = 4 * UI_PANEL_BORDER;
+
+		constexpr std::array WORN_HINTS{
+			KeyHint{ KeyName::ENTER, "unequip / browse" },
+			KeyHint{ "d", "drop" },
+			KeyHint{ KeyName::LEFT_OR_RIGHT, "switch" },
+			KeyHint{ KeyName::ESCAPE, "close" },
+		};
+		constexpr std::array LIST_HINTS{
+			KeyHint{ KeyName::ENTER, "use / equip" },
+			KeyHint{ "d", "drop" },
+			KeyHint{ "a - z", "quick use" },
+			KeyHint{ KeyName::LEFT_OR_RIGHT, "switch" },
+			KeyHint{ KeyName::ESCAPE, "close" },
+		};
+
+		std::span<const KeyHint> hints_of(InventoryScreen screen)
+		{
+			if (screen == InventoryScreen::EQUIPMENT)
+			{
+				return WORN_HINTS;
+			}
+			return LIST_HINTS;
+		}
 
 		// Where one text row sits, and where a glyph sits inside it. Drawing
 		// and mouse hit-testing both go through these, so a click always lands
@@ -170,6 +195,18 @@ namespace CppRL
 				}
 			}
 			return std::nullopt;
+		}
+
+		std::vector<KeyCap> hint_caps(
+			const Renderer& renderer,
+			InventoryScreen screen)
+		{
+			return panel_key_caps(
+				renderer,
+				hints_of(screen),
+				Vector2D{ 0, 0 },
+				renderer.get_screen_width(),
+				renderer.get_screen_height());
 		}
 
 		InventoryScreen next_screen(InventoryScreen screen)
@@ -251,29 +288,28 @@ namespace CppRL
 			return panel_text_row_at_y(0, screenY);
 		}
 
-		// First row of the detail bar, measured back from the bottom of the
-		// screen. The content above it gets whatever is left, which is what the
-		// list scrolls within.
-		int detail_bar_top_row(const Renderer& renderer)
+		// First row of the detail bar, measured back from the pane's key hints.
+		// The content above it gets whatever is left, which is what the list
+		// scrolls within.
+		int detail_bar_top_row(const Renderer& renderer, InventoryScreen screen)
 		{
-			const int rowsThatFit = panel_text_rows_that_fit(
-				renderer.get_screen_height(),
-				renderer.get_font_size());
+			const int rowsThatFit = panel_rows_above_hints(
+				renderer,
+				hints_of(screen),
+				renderer.get_screen_width(),
+				renderer.get_screen_height());
 			return rowsThatFit - DETAIL_BAR_ROWS;
 		}
 
-		int list_content_rows(const Renderer& renderer)
+		int list_content_rows(const Renderer& renderer, InventoryScreen screen)
 		{
-			return detail_bar_top_row(renderer) - FIRST_CONTENT_ROW;
+			return detail_bar_top_row(renderer, screen) - FIRST_CONTENT_ROW;
 		}
 
 	} // namespace
 
 	void InventoryUI::draw_frame(GameContext& ctx)
 	{
-		assert(
-			ctx.dataManager &&
-			"InventoryUI::draw_frame: called without a dataManager");
 		assert(
 			ctx.tileConfig &&
 			"InventoryUI::draw_frame: called without a tileConfig");
@@ -283,7 +319,6 @@ namespace CppRL
 
 		int screenW = ctx.renderer->get_screen_width();
 		int screenH = ctx.renderer->get_screen_height();
-		int fontOff = (UI_PANEL_BORDER - ctx.renderer->get_font_size()) / 2;
 
 		ctx.renderer
 			->draw_frame(Vector2D{ 0, 0 }, screenW, screenH, *ctx.tileConfig);
@@ -294,12 +329,18 @@ namespace CppRL
 			screenW,
 			"INVENTORY",
 			ColorPairId::YELLOW_BLACK);
+	}
 
-		const CloseButtonArea closeBtn{ *ctx.renderer };
-		ctx.renderer->draw_text(
-			Vector2D{ closeBtn.get_x(), closeBtn.get_y() },
-			"[X]",
-			ColorPairId::RED_BLACK);
+	// Draws what the character carries, on the tabs' row at the right, and
+	// under it a warning when that is too much to pick up more.
+	void InventoryUI::render_load(GameContext& ctx)
+	{
+		assert(
+			ctx.dataManager &&
+			"InventoryUI::render_load: called without a dataManager");
+		assert(
+			ctx.renderer &&
+			"InventoryUI::render_load called without a renderer");
 
 		// What the character carries, and the band that load falls in.
 		const int currentWeight =
@@ -312,8 +353,7 @@ namespace CppRL
 		const std::optional<EncumbranceBand> band =
 			encumbrance_band(currentWeight, strengthRow);
 
-		// A Strength with no bands shows the load alone. Overloaded still
-		// shows, as render_tab_bar's banner does.
+		// A Strength with no bands shows the load alone.
 		const auto colour_for = [](EncumbranceBand named)
 		{
 			switch (named)
@@ -347,10 +387,39 @@ namespace CppRL
 				maxWeight,
 				encumbrance_band_name(*band)) :
 			std::format("Weight: {}/{}", currentWeight, maxWeight);
+
+		// Both lines end where the panel's text does. A window too narrow for
+		// the weight beside the tabs loses the band's name first.
+		const int fontSize = ctx.renderer->get_font_size();
+		const int textEnd = ctx.renderer->get_screen_width() - UI_PANEL_BORDER;
+		const InventoryActions::TabBox lastTab =
+			InventoryActions::tab_boxes(*ctx.renderer).back();
+		const int tabsEnd = lastTab.pixelX + lastTab.width + UI_PANEL_BORDER;
+		const std::string shownWeight =
+			ctx.renderer->fit_text_to_width(weightInfo, textEnd - tabsEnd);
 		ctx.renderer->draw_text(
-			Vector2D{ UI_PANEL_BORDER, fontOff },
-			weightInfo,
+			Vector2D{
+				textEnd - ctx.renderer->measure_text(shownWeight),
+				row_text_y(fontSize, TAB_ROW),
+			},
+			shownWeight,
 			band.has_value() ? colour_for(*band) : ColorPairId::WHITE_BLACK);
+
+		// Being over the maximum stops the character picking things up, and
+		// that is what the warning says.
+		if (InventoryOperations::is_overloaded(playerRef, *ctx.dataManager))
+		{
+			constexpr std::string_view WARNING{
+				"OVERLOADED! You can pick nothing up."
+			};
+			ctx.renderer->draw_text(
+				Vector2D{
+					textEnd - ctx.renderer->measure_text(WARNING),
+					row_text_y(fontSize, TAB_ROW + 1),
+				},
+				WARNING,
+				ColorPairId::RED_BLACK);
+		}
 	}
 
 	// Draws the highlight across the panel, under a row's text.
@@ -397,6 +466,7 @@ namespace CppRL
 
 		draw_frame(ctx);
 		render_tab_bar(ctx);
+		render_load(ctx);
 
 		if (activeScreen == InventoryScreen::EQUIPMENT)
 		{
@@ -541,7 +611,7 @@ namespace CppRL
 			}
 		}
 
-		int contentHeight = list_content_rows(*ctx.renderer);
+		int contentHeight = list_content_rows(*ctx.renderer, activeScreen);
 		if (scrollOffset > listCursor)
 		{
 			scrollOffset = listCursor;
@@ -649,25 +719,8 @@ namespace CppRL
 	void InventoryUI::render_tab_bar(GameContext& ctx)
 	{
 		assert(
-			ctx.dataManager &&
-			"InventoryUI::render_tab_bar: called without a dataManager");
-
-		int fontSize = ctx.renderer->get_font_size();
-		int fontOff = (UI_PANEL_BORDER - fontSize) / 2;
-
-		// Draw overloaded warning if inventory exceeds max weight
-		if (InventoryOperations::is_overloaded(playerRef, *ctx.dataManager))
-		{
-			// Being over the maximum stops the character picking things up, and
-			// that is what the warning says.
-			std::string_view warning = "OVERLOADED! You can pick nothing up.";
-			int warningW = ctx.renderer->measure_text(warning);
-			int warningX = (ctx.renderer->get_screen_width() - warningW) / 2;
-			ctx.renderer->draw_text(
-				Vector2D{ warningX, fontOff },
-				warning,
-				ColorPairId::RED_BLACK);
-		}
+			ctx.renderer &&
+			"InventoryUI::render_tab_bar: called without a renderer");
 
 		int tabY = row_top_y(TAB_ROW);
 		for (
@@ -789,7 +842,7 @@ namespace CppRL
 	{
 		int fontSize = ctx.renderer->get_font_size();
 		int startY = FIRST_CONTENT_ROW;
-		int contentHeight = list_content_rows(*ctx.renderer);
+		int contentHeight = list_content_rows(*ctx.renderer, activeScreen);
 
 		if (listEntries.empty())
 		{
@@ -899,7 +952,7 @@ namespace CppRL
 	void InventoryUI::render_detail_bar(const Player& player, GameContext& ctx)
 	{
 		int fontSize = ctx.renderer->get_font_size();
-		int detailY = detail_bar_top_row(*ctx.renderer);
+		int detailY = detail_bar_top_row(*ctx.renderer, activeScreen);
 
 		Item* selectedItem = get_selected_item();
 
@@ -966,22 +1019,9 @@ namespace CppRL
 			}
 		}
 
-		const char* keybinds = (activeScreen == InventoryScreen::EQUIPMENT) ?
-			"[Enter] Unequip/Browse  [d] Drop  [Left/Right] Switch  [ESC] Close" :
-			"[Enter] Use/Equip  [d] Drop  [a-z] Quick Use  [Left/Right] Switch  [ESC] Close";
-
-		// The keybind line is the widest thing on the screen, so it starts at
-		// the border and is cut to what the panel actually holds rather than
-		// running under the frame.
-		const int keybindWidth = ctx.renderer->get_screen_width() -
-			2 * UI_PANEL_BORDER - PANEL_EDGE_CLEARANCE;
-		ctx.renderer->draw_text(
-			Vector2D{
-				UI_PANEL_BORDER,
-				row_text_y(fontSize, detailY + DETAIL_BAR_ROWS - 1),
-			},
-			ctx.renderer->fit_text_to_width(keybinds, keybindWidth),
-			ColorPairId::CYAN_BLACK);
+		draw_key_caps(
+			*ctx.renderer,
+			InventoryActions::hint_caps(*ctx.renderer, activeScreen));
 	}
 
 	// ============================================================
@@ -1311,7 +1351,7 @@ namespace CppRL
 
 			const ::Vector2 rawMouse = GetMousePosition();
 			const int mouseRow = row_at_y(static_cast<int>(rawMouse.y));
-			const int detailY = detail_bar_top_row(*ctx.renderer);
+			const int detailY = detail_bar_top_row(*ctx.renderer, activeScreen);
 
 			// Outside the rows is not a miss worth answering: a right-click
 			// there does nothing rather than closing, because closing is what
@@ -1349,10 +1389,15 @@ namespace CppRL
 				return false;
 			}
 
-			// Close button [X]
-			if (CloseButtonArea{ *ctx.renderer }.contains(
-					mousePixelX,
-					mousePixelY))
+			// The Esc hint closes, as its key does.
+			const auto is_clicked_escape = [&](const KeyCap& cap)
+			{
+				return cap.hint.key == KeyName::ESCAPE &&
+					cap.contains(mousePixelX, mousePixelY);
+			};
+			if (std::ranges::any_of(
+					InventoryActions::hint_caps(*ctx.renderer, activeScreen),
+					is_clicked_escape))
 			{
 				ctx.messageSystem->message(
 					ColorPairId::WHITE_BLACK,
@@ -1373,7 +1418,7 @@ namespace CppRL
 				return true;
 			}
 
-			const int detailY = detail_bar_top_row(*ctx.renderer);
+			const int detailY = detail_bar_top_row(*ctx.renderer, activeScreen);
 
 			if (mouseRow < FIRST_CONTENT_ROW || mouseRow >= detailY)
 			{
@@ -1478,7 +1523,8 @@ namespace CppRL
 			if (next)
 			{
 				listCursor = *next;
-				int contentHeight = list_content_rows(*ctx.renderer);
+				int contentHeight =
+					list_content_rows(*ctx.renderer, activeScreen);
 				if (listCursor >= scrollOffset + contentHeight)
 				{
 					scrollOffset = listCursor - contentHeight + 1;

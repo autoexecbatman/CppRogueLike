@@ -444,8 +444,8 @@ set(SOURCE_FILES # Add Source Files Here !
     ${PROJECT_SOURCE_DIR}/ExperienceReward.h
 
     # UI - New UI classes
-    ${PROJECT_SOURCE_DIR}/CloseButtonArea.cpp
-    ${PROJECT_SOURCE_DIR}/CloseButtonArea.h
+    ${PROJECT_SOURCE_DIR}/KeyHints.cpp
+    ${PROJECT_SOURCE_DIR}/KeyHints.h
     ${PROJECT_SOURCE_DIR}/PanelDrawing.cpp
     ${PROJECT_SOURCE_DIR}/PanelDrawing.h
     ${PROJECT_SOURCE_DIR}/InventoryUI.cpp

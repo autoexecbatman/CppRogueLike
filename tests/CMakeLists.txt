@@ -206,6 +206,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HeadlessRendererTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InterfaceFontTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/InterfaceZoomTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/KeyHintsTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/PanelDrawingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/HudColumnsTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/FrameBoundaryTest.cpp
@@ -468,7 +469,7 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/ExperienceReward.cpp
 
     # UI
-    ${PARENT_SOURCE_DIR}/CloseButtonArea.cpp
+    ${PARENT_SOURCE_DIR}/KeyHints.cpp
     ${PARENT_SOURCE_DIR}/PanelDrawing.cpp
     ${PARENT_SOURCE_DIR}/InventoryUI.cpp
     ${PARENT_SOURCE_DIR}/LevelUpUI.cpp

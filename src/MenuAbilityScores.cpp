@@ -1,5 +1,6 @@
 // file: MenuAbilityScores.cpp
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <format>
 #include <memory>
@@ -10,6 +11,7 @@
 #include "Colors.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "MenuAbilityScores.h"
 #include "MenuName.h"
 #include "Player.h"
@@ -24,20 +26,23 @@ namespace CppRL
 		// on each side, so all of it is on the screen.
 		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
 		constexpr int MENU_MAX_WIDTH = 20 * UI_PANEL_BORDER;
-		constexpr int MENU_HEIGHT = 8 * UI_PANEL_BORDER;
+		constexpr std::array HINTS{
+			KeyHint{ KeyName::UP_OR_DOWN, "choose an ability" },
+			KeyHint{ "1 - 7", "spend that die" },
+			KeyHint{ "Backspace", "take a die back" },
+			KeyHint{ KeyName::ENTER, "done" },
+			KeyHint{ KeyName::ESCAPE, "back" },
+		};
 
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
 		constexpr int TEXT_TOP_INSET = 6;
 
-		// Rows, top to bottom: six abilities, a blank, the pool, the status,
-		// two hints. The hints are two rows because one line of them does not
-		// fit the box's width and fit_text_to_width cuts the last key off
-		// rather than wrapping it.
+		// Rows, top to bottom: six abilities, a blank, the pool, the status.
 		constexpr int FIRST_ABILITY_ROW = 0;
 		constexpr int POOL_ROW = 7;
 		constexpr int STATUS_ROW = 8;
-		constexpr int FIRST_HINT_ROW = 9;
+		constexpr int ROW_COUNT = STATUS_ROW + 1;
 
 		// The digits that spend a die. '1' takes the first die of the pool.
 		constexpr int FIRST_DIE_CHARACTER = '1';
@@ -63,7 +68,10 @@ namespace CppRL
 			width > 0 &&
 			"MenuAbilityScores: viewport is too narrow to hold the box");
 
-		menu_new_centred(width, MENU_HEIGHT, ctx);
+		menu_new_centred(
+			width,
+			panel_height_with_hints(*ctx.renderer, HINTS, width, ROW_COUNT),
+			ctx);
 	}
 
 	int MenuAbilityScores::interior_width() const
@@ -196,14 +204,7 @@ namespace CppRL
 			STATUS_ROW,
 			allocation_status_line(allocation),
 			ready ? ColorPairId::GREEN_BLACK : ColorPairId::RED_BLACK);
-		draw_text_row(
-			FIRST_HINT_ROW,
-			"[up/down] choose an ability   [1-7] spend that die",
-			ColorPairId::CYAN_BLACK);
-		draw_text_row(
-			FIRST_HINT_ROW + 1,
-			"[backspace] take a die back   [Enter] done   [Esc] back",
-			ColorPairId::CYAN_BLACK);
+		menu_draw_key_hints(HINTS);
 	}
 
 	void MenuAbilityScores::menu(GameContext& ctx)

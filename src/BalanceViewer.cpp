@@ -1,4 +1,5 @@
 // file: BalanceViewer.cpp
+#include <array>
 #include <cassert>
 #include <format>
 #include <string>
@@ -10,12 +11,20 @@
 #include "GameContext.h"
 #include "InputSystem.h"
 #include "ItemFactory.h"
+#include "KeyHints.h"
 #include "MonsterFactory.h"
 #include "PanelDrawing.h"
 #include "Renderer.h"
 
 namespace CppRL
 {
+
+	namespace
+	{
+		constexpr std::array HINTS{
+			KeyHint{ KeyName::ESCAPE_OR_SPACE, "close" },
+		};
+	} // namespace
 
 	BalanceViewer::BalanceViewer(int dungeonLevel, GameContext& ctx) :
 		dungeonLevel(dungeonLevel)
@@ -52,8 +61,6 @@ namespace CppRL
 			return;
 		}
 
-		const int fontOff =
-			(UI_PANEL_BORDER - ctx.renderer->get_font_size()) / 2;
 		const int screenWidth = ctx.renderer->get_screen_width();
 		const int screenHeight = ctx.renderer->get_screen_height();
 
@@ -70,13 +77,14 @@ namespace CppRL
 			std::format("BALANCE VIEWER  --  Dungeon Level {}", dungeonLevel),
 			ColorPairId::YELLOW_BLACK);
 
-		std::string_view hint = "[ESC] or [SPACE] to close";
-		int hintW = ctx.renderer->measure_text(hint);
-		int hintX = (screenWidth - hintW) / 2;
-		ctx.renderer->draw_text(
-			Vector2D{ hintX, screenHeight - UI_PANEL_BORDER + fontOff },
-			hint,
-			ColorPairId::CYAN_BLACK);
+		draw_key_caps(
+			*ctx.renderer,
+			panel_key_caps(
+				*ctx.renderer,
+				HINTS,
+				Vector2D{ 0, 0 },
+				screenWidth,
+				screenHeight));
 
 		// Left column: monsters. Right column: items.
 		draw_column("MONSTERS", monsterDist, UI_PANEL_BORDER, ctx);
@@ -93,9 +101,11 @@ namespace CppRL
 		int pixelX,
 		GameContext& ctx)
 	{
-		const int rowsThatFit = panel_text_rows_that_fit(
-			ctx.renderer->get_screen_height(),
-			ctx.renderer->get_font_size());
+		const int rowsThatFit = panel_rows_above_hints(
+			*ctx.renderer,
+			HINTS,
+			ctx.renderer->get_screen_width(),
+			ctx.renderer->get_screen_height());
 		int row = 0;
 
 		ctx.renderer->draw_text(
@@ -127,9 +137,11 @@ namespace CppRL
 		int pixelX,
 		GameContext& ctx)
 	{
-		const int rowsThatFit = panel_text_rows_that_fit(
-			ctx.renderer->get_screen_height(),
-			ctx.renderer->get_font_size());
+		const int rowsThatFit = panel_rows_above_hints(
+			*ctx.renderer,
+			HINTS,
+			ctx.renderer->get_screen_width(),
+			ctx.renderer->get_screen_height());
 		int row = 0;
 
 		ctx.renderer->draw_text(

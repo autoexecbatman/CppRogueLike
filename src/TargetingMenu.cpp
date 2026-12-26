@@ -1,13 +1,17 @@
 // file: TargetingMenu.cpp
+#include <array>
 #include <cassert>
 #include <cmath>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #include <raylib.h>
 
 #include "Colors.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "Map.h"
 #include "Player.h"
 #include "Renderer.h"
@@ -18,6 +22,23 @@
 
 namespace CppRL
 {
+
+	namespace
+	{
+		// The prompt stands over the map in the window's upper left corner,
+		// and the key hints to its right.
+		constexpr std::string_view PROMPT{ "Select target" };
+		constexpr Vector2D PROMPT_PLACE{ 4, 4 };
+		constexpr int PROMPT_TO_HINTS = 24;
+		// They stand on a strip across the window that takes three quarters of
+		// the light, so they are read on lit stone and a target shows through.
+		constexpr Color PROMPT_SHADE{ 0, 0, 0, 191 };
+		constexpr std::array HINTS{
+			KeyHint{ "Arrows / WASD", "move" },
+			KeyHint{ KeyName::ENTER, "confirm" },
+			KeyHint{ KeyName::ESCAPE, "cancel" },
+		};
+	} // namespace
 
 	TargetingMenu::TargetingMenu(
 		int maxRange,
@@ -149,10 +170,22 @@ namespace CppRL
 
 		draw_cursor(ctx);
 
-		ctx.renderer->draw_text(
-			Vector2D{ 4, 4 },
-			"Select target -- arrows/WASD: move  Enter: confirm  Esc: cancel",
-			ColorPairId::WHITE_BLACK);
+		const Vector2D hintsPlace{
+			PROMPT_PLACE.x + ctx.renderer->measure_text(PROMPT) +
+				PROMPT_TO_HINTS,
+			PROMPT_PLACE.y,
+		};
+		const int screenWidth = ctx.renderer->get_screen_width();
+		const std::vector<KeyCap> caps = key_caps(
+			*ctx.renderer,
+			HINTS,
+			hintsPlace,
+			screenWidth - hintsPlace.x);
+		const int stripHeight =
+			caps.back().topLeft.y + KEY_CAP_HEIGHT + PROMPT_PLACE.y;
+		DrawRectangle(0, 0, screenWidth, stripHeight, PROMPT_SHADE);
+		ctx.renderer->draw_text(PROMPT_PLACE, PROMPT, ColorPairId::WHITE_BLACK);
+		draw_key_caps(*ctx.renderer, caps);
 	}
 
 	void TargetingMenu::draw_cursor(GameContext& ctx) const

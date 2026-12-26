@@ -165,8 +165,8 @@
     },
     {
       "file": "src/PanelDrawing.cpp",
-      "original": "TITLE_PLATE_EDGE = 2;",
-      "mutated": "TITLE_PLATE_EDGE = 0;",
+      "original": "PLATE_EDGE = 2;",
+      "mutated": "PLATE_EDGE = 0;",
       "catches": "a plate without its edges"
     },
     {
@@ -201,20 +201,20 @@
     },
     {
       "file": "src/PanelDrawing.cpp",
-      "original": "TITLE_PLATE_HEIGHT,\n\t\t\tTITLE_PLATE_DARK_EDGE);",
-      "mutated": "TITLE_PLATE_HEIGHT,\n\t\t\tTITLE_PLATE_LIGHT_EDGE);",
+      "original": ".darkEdge = Color{ 104, 68, 34, 255 },",
+      "mutated": ".darkEdge = Color{ 196, 144, 72, 255 },",
       "catches": "a plate lit from every side"
     },
     {
       "file": "src/PanelDrawing.cpp",
-      "original": "\t\t\tplateWidth - TITLE_PLATE_EDGE,",
-      "mutated": "\t\t\tplateWidth,",
+      "original": "\t\t\twidth - PLATE_EDGE,",
+      "mutated": "\t\t\twidth,",
       "catches": "a plate whose right edge is as light as its left"
     },
     {
       "file": "src/PanelDrawing.cpp",
-      "original": "\t\t\tTITLE_PLATE_FACE);",
-      "mutated": "\t\t\tUI_PANEL_FILL);",
+      "original": ".face = TITLE_PLATE_FACE,",
+      "mutated": ".face = UI_PANEL_FILL,",
       "catches": "a plate in the panel's own colour"
     },
     {
@@ -255,8 +255,8 @@
     },
     {
       "file": "src/PanelDrawing.cpp",
-      "original": "HIGHLIGHT_LINE = TITLE_PLATE_LIGHT_EDGE;",
-      "mutated": "HIGHLIGHT_LINE = TITLE_PLATE_DARK_EDGE;",
+      "original": "HIGHLIGHT_LINE = TITLE_PLATE_COLORS.lightEdge;",
+      "mutated": "HIGHLIGHT_LINE = TITLE_PLATE_COLORS.darkEdge;",
       "catches": "a line nobody can tell from the bar"
     },
     {

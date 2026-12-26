@@ -32,12 +32,6 @@
       "catches": "the frame's cells drawn at the size of a map tile, so its beams thicken with the zoom"
     },
     {
-      "file": "src/CloseButtonArea.cpp",
-      "original": "renderer.get_screen_width() - 2 * UI_PANEL_BORDER +",
-      "mutated": "renderer.get_screen_width() - 2 * renderer.get_tile_size() +",
-      "catches": "the pack's close button counted in from the edge in map tiles"
-    },
-    {
       "file": "src/BalanceViewer.cpp",
       "original": "screenWidth / 2 + UI_PANEL_BORDER,",
       "mutated": "screenWidth / 2 + ctx.renderer->get_tile_size(),",
@@ -144,6 +138,186 @@
       "original": "Vector2D{ tab.pixelX, tabY },\n\t\t\t\ttab.text,",
       "mutated": "Vector2D{ tab.pixelX, tabY + 4 },\n\t\t\t\ttab.text,",
       "catches": "a tab's word on the lower line"
+    },
+    {
+      "file": "src/NotificationMenu.cpp",
+      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "mutated": "",
+      "catches": "a notice that names no key"
+    },
+    {
+      "file": "src/MenuName.cpp",
+      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "mutated": "",
+      "catches": "a name screen that names no key"
+    },
+    {
+      "file": "src/MenuAbilityScores.cpp",
+      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "mutated": "",
+      "catches": "an ability screen that names no key"
+    },
+    {
+      "file": "src/MenuThiefSkills.cpp",
+      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "mutated": "",
+      "catches": "a thief skill screen that names no key"
+    },
+    {
+      "file": "src/MenuSpellCast.cpp",
+      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "mutated": "",
+      "catches": "a spell list that names no key"
+    },
+    {
+      "file": "src/DeathMenu.cpp",
+      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "mutated": "",
+      "catches": "a death screen that names no key"
+    },
+    {
+      "file": "src/CharacterSheetUI.cpp",
+      "original": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenW,\n\t\t\t\tscreenH));",
+      "mutated": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenW,\n\t\t\t\tscreenH + UI_PANEL_BORDER));",
+      "catches": "a character sheet's keys on its bottom beam"
+    },
+    {
+      "file": "src/BalanceViewer.cpp",
+      "original": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenWidth,\n\t\t\t\tscreenHeight));",
+      "mutated": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenWidth,\n\t\t\t\tscreenHeight + UI_PANEL_BORDER));",
+      "catches": "a balance viewer's keys on its bottom beam"
+    },
+    {
+      "file": "src/MenuAbilityScores.cpp",
+      "original": "ROW_COUNT = STATUS_ROW + 1;",
+      "mutated": "ROW_COUNT = STATUS_ROW;",
+      "catches": "an ability screen whose last line runs into its keys"
+    },
+    {
+      "file": "src/MenuThiefSkills.cpp",
+      "original": "ROW_COUNT = STATUS_ROW + 1;",
+      "mutated": "ROW_COUNT = STATUS_ROW;",
+      "catches": "a thief skill screen whose last line runs into its keys"
+    },
+    {
+      "file": "src/MenuName.cpp",
+      "original": "HINTS, width, 1),",
+      "mutated": "HINTS, width, 0),",
+      "catches": "a name that runs into its keys"
+    },
+    {
+      "file": "src/NotificationMenu.cpp",
+      "original": "static_cast<int>(this->lines.size())),",
+      "mutated": "0),",
+      "catches": "a notice whose line runs into its keys"
+    },
+    {
+      "file": "src/MenuSpellCast.cpp",
+      "original": "\t\t\t\tstatic_cast<int>(entries.size())),",
+      "mutated": "\t\t\t\t0),",
+      "catches": "a spell that runs into the keys below it"
+    },
+    {
+      "file": "src/DeathMenu.cpp",
+      "original": "if (textY + TEXT_ROW_PITCH > textEnd)",
+      "mutated": "if (textY > textEnd)",
+      "catches": "a death screen's log that runs into its keys"
+    },
+    {
+      "file": "src/MenuSpellCast.cpp",
+      "original": "\t\tmenu_draw_title(TITLE, ColorPairId::YELLOW_BLACK);\n",
+      "mutated": "",
+      "catches": "a spell list without its title"
+    },
+    {
+      "file": "src/LevelUpUI.cpp",
+      "original": "Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },\n\t\t\t\tctx.renderer",
+      "mutated": "Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, 99) },\n\t\t\t\tctx.renderer",
+      "catches": "a level gained whose key is below the window"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\thints_of(screen),\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\trenderer.get_screen_width(),\n\t\t\t\trenderer.get_screen_height());",
+      "mutated": "\t\t\t\thints_of(screen),\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\trenderer.get_screen_width(),\n\t\t\t\trenderer.get_screen_height() + UI_PANEL_BORDER);",
+      "catches": "the pack's keys on its bottom beam"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "\t\t\t\trow_text_y(fontSize, TAB_ROW),\n",
+      "mutated": "\t\t\t\trow_text_y(fontSize, TAB_ROW - 1),\n",
+      "catches": "the pack's weight on the top beam"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "row_text_y(fontSize, TAB_ROW + 1),",
+      "mutated": "row_text_y(fontSize, TAB_ROW - 1),",
+      "catches": "the warning of an overloaded pack printed across its title"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "ctx.renderer->fit_text_to_width(weightInfo, textEnd - tabsEnd);",
+      "mutated": "weightInfo;",
+      "catches": "a weight that runs over the tabs in a narrow window"
+    },
+    {
+      "file": "src/InventoryUI.cpp",
+      "original": "textEnd - ctx.renderer->measure_text(WARNING),",
+      "mutated": "tabsEnd,",
+      "catches": "a warning that does not end where the weight does"
+    },
+    {
+      "file": "src/TargetingMenu.cpp",
+      "original": "PROMPT_SHADE{ 0, 0, 0, 191 };",
+      "mutated": "PROMPT_SHADE{ 0, 0, 0, 150 };",
+      "catches": "a strip too light to read the aiming keys on over lit stone"
+    },
+    {
+      "file": "src/TargetingMenu.cpp",
+      "original": "PROMPT_SHADE{ 0, 0, 0, 191 };",
+      "mutated": "PROMPT_SHADE{ 0, 0, 0, 255 };",
+      "catches": "a strip that hides a target in the top row of the map"
+    },
+    {
+      "file": "src/TargetingMenu.cpp",
+      "original": "\t\t\tcaps.back().topLeft.y + KEY_CAP_HEIGHT + PROMPT_PLACE.y;",
+      "mutated": "\t\t\tcaps.back().topLeft.y + PROMPT_PLACE.y;",
+      "catches": "a strip that ends above the foot of the aiming keys"
+    },
+    {
+      "file": "src/TargetingMenu.cpp",
+      "original": "DrawRectangle(0, 0, screenWidth, stripHeight, PROMPT_SHADE);",
+      "mutated": "DrawRectangle(0, 0, screenWidth, 2 * stripHeight, PROMPT_SHADE);",
+      "catches": "a strip that darkens the map under the aiming keys"
+    },
+    {
+      "file": "src/TargetingMenu.cpp",
+      "original": "\t\tdraw_key_caps(*ctx.renderer, caps);\n",
+      "mutated": "",
+      "catches": "aiming that names no key"
+    },
+    {
+      "file": "src/CharacterSheetUI.cpp",
+      "original": "rowsThatFit >= LINE_COUNT + SECTION_COUNT - 1 ? 1 : 0;",
+      "mutated": "rowsThatFit >= 0 ? 1 : 0;",
+      "catches": "a sheet that keeps its blank lines in a low window and runs into its key"
+    },
+    {
+      "file": "src/CharacterSheetUI.cpp",
+      "original": "rowsThatFit >= LINE_COUNT + SECTION_COUNT - 1 ? 1 : 0;",
+      "mutated": "rowsThatFit >= LINE_COUNT + SECTION_COUNT - 1 ? 0 : 0;",
+      "catches": "a sheet without blank lines where there is room for them"
+    },
+    {
+      "file": "src/CharacterSheetUI.cpp",
+      "original": "rowsThatFit >= LINE_COUNT + SECTION_COUNT - 1 ? 1 : 0;",
+      "mutated": "rowsThatFit > LINE_COUNT + SECTION_COUNT - 1 ? 1 : 0;",
+      "catches": "a sheet that drops its blank lines where they just fit"
+    },
+    {
+      "file": "src/CharacterSheetUI.cpp",
+      "original": "constexpr int LINE_COUNT = 14;",
+      "mutated": "constexpr int LINE_COUNT = 13;",
+      "catches": "a sheet that counts a line too few"
     }
   ]
 }

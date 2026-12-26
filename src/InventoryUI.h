@@ -9,6 +9,7 @@
 #include "BaseMenu.h"
 #include "EquipmentSlot.h"
 #include "ItemClassification.h"
+#include "KeyHints.h"
 
 namespace CppRL
 {
@@ -77,6 +78,16 @@ namespace CppRL
 			int pixelY,
 			const Renderer& renderer);
 
+		// Where the hints of one pane stand, at the bottom of the window.
+		// Drawing paints these and a click asks these.
+		//
+		// Example:
+		//   hint_caps(renderer, InventoryScreen::BACKPACK).back().hint.key;
+		//   // -> "Esc"
+		[[nodiscard]] std::vector<KeyCap> hint_caps(
+			const Renderer& renderer,
+			InventoryScreen screen);
+
 		// The pane after this one, wrapping. Tab steps through the panes with
 		// the keyboard the way clicking steps through them with the mouse.
 		//
@@ -129,11 +140,8 @@ namespace CppRL
 		std::string_view label{};
 	};
 
-	// Clear air between the last glyph of a right-aligned line and the frame's
-	// rule.
-	inline constexpr int PANEL_EDGE_CLEARANCE = 12;
 	// Vertical layout, counted in text rows below the frame's top edge.
-	inline constexpr int DETAIL_BAR_ROWS = 3;
+	inline constexpr int DETAIL_BAR_ROWS = 2;
 	inline constexpr int TAB_ROW = 0;
 	inline constexpr int FIRST_CONTENT_ROW = 2;
 	inline constexpr int SLOT_COUNT = 15;
@@ -218,6 +226,7 @@ namespace CppRL
 
 		// Rendering (all use Renderer via GameContext)
 		void render_tab_bar(GameContext& ctx);
+		void render_load(GameContext& ctx);
 		void render_equipment_screen(const Player& player, GameContext& ctx);
 		void render_item_list_screen(GameContext& ctx);
 		void render_detail_bar(const Player& player, GameContext& ctx);

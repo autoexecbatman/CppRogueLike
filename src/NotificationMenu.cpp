@@ -1,15 +1,16 @@
 // file: NotificationMenu.cpp
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <functional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "Colors.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "NotificationMenu.h"
 #include "Renderer.h"
 
@@ -18,11 +19,7 @@ namespace CppRL
 
 	namespace
 	{
-
-		// The row every notification ends with, and part of what sets the
-		// menu's width.
-		constexpr std::string_view PROMPT{ "[ press any key ]" };
-
+		constexpr std::array HINTS{ KeyHint{ "Any key", "continue" } };
 	} // namespace
 
 	NotificationMenu::NotificationMenu(
@@ -42,13 +39,17 @@ namespace CppRL
 		{
 			widestText = std::max(widestText, ctx.renderer->measure_text(line));
 		}
-		widestText = std::max(widestText, ctx.renderer->measure_text(PROMPT));
+		widestText =
+			std::max(widestText, key_hints_width(*ctx.renderer, HINTS));
 
-		// One row per line, then the prompt row.
-		const int rowCount = static_cast<int>(this->lines.size()) + 1;
+		const int width = panel_width_for_text(widestText);
 		menu_new_centred(
-			panel_width_for_text(widestText),
-			panel_height_for_rows(rowCount, ctx.renderer->get_font_size()),
+			width,
+			panel_height_with_hints(
+				*ctx.renderer,
+				HINTS,
+				width,
+				static_cast<int>(this->lines.size())),
 			ctx);
 	}
 
@@ -64,8 +65,7 @@ namespace CppRL
 			++row;
 		}
 
-		// Centered prompt - gives the player a visual cue to press any key.
-		menu_print_centered(row, std::string(PROMPT));
+		menu_draw_key_hints(HINTS);
 	}
 
 	void NotificationMenu::set_on_close(

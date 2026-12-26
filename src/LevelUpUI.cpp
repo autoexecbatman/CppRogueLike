@@ -1,4 +1,5 @@
 // LevelUpUI.cpp - Handles level up screen display
+#include <array>
 #include <cassert>
 #include <format>
 
@@ -6,6 +7,7 @@
 #include "CreatureClass.h"
 #include "GameContext.h"
 #include "InputSystem.h"
+#include "KeyHints.h"
 #include "LevelUpSystem.h"
 #include "LevelUpUI.h"
 #include "Player.h"
@@ -20,6 +22,7 @@ namespace CppRL
 
 	namespace
 	{
+		constexpr std::array HINTS{ KeyHint{ KeyName::SPACE, "continue" } };
 
 		void draw_title(
 			const Player& player,
@@ -265,10 +268,13 @@ namespace CppRL
 		draw_level_benefits(playerRef, level, ctx, row);
 		draw_next_level_info(playerRef, ctx, row);
 
-		ctx.renderer->draw_text(
-			Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
-			"Press [SPACE] to continue",
-			ColorPairId::CYAN_BLACK);
+		draw_key_caps(
+			*ctx.renderer,
+			key_caps(
+				*ctx.renderer,
+				HINTS,
+				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER));
 	}
 
 } // namespace CppRL

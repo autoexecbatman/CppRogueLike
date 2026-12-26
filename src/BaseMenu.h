@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -13,6 +14,7 @@ namespace CppRL
 	class Renderer;
 	class TileConfig;
 	struct GameContext;
+	struct KeyHint;
 
 	class BaseMenu
 	{
@@ -90,9 +92,6 @@ namespace CppRL
 		// Draws one text row inside the menu, from its left border. Row 0 sits
 		// just below the top border.
 		void menu_print(int row, const std::string& text);
-		// The same, horizontally centred inside the menu's borders by measured
-		// width.
-		void menu_print_centered(int row, const std::string& text);
 		// The shop screens' column header, on row 0.
 		void menu_print_header();
 
@@ -111,6 +110,8 @@ namespace CppRL
 		void menu_draw_title(
 			std::string_view title,
 			ColorPairId colorPair) const;
+		// Draws the menu's key hints under its text, over the bottom beam.
+		void menu_draw_key_hints(std::span<const KeyHint> hints) const;
 
 		virtual void menu(GameContext& ctx) = 0;
 

@@ -10,6 +10,8 @@
 // right-click path is driven too, because its "Use" runs from the row menu on top of the
 // inventory rather than from the inventory's own key handling.
 //
+// And the one hint that closes the screen for the mouse: a click on Esc.
+//
 // Each test runs in a child process with tests/mocks/HiddenRenderer.h, and skips with
 // the reason where there is no OpenGL driver, which is the CI runner today.
 //
@@ -23,6 +25,7 @@
 #include <cstdlib>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include <raylib.h>
 
@@ -38,6 +41,7 @@
 #include "src/InventoryUI.h"
 #include "src/Item.h"
 #include "src/ItemCreator.h"
+#include "src/KeyHints.h"
 #include "src/Map.h"
 #include "src/MenuManager.h"
 #include "src/Pickable.h"
@@ -284,6 +288,36 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// A click on the first hint, which names Enter, leaves the inventory
+		// open. One on the last pixel of the Esc hint closes it.
+		[[noreturn]] void clicking_the_escape_hint_closes_the_inventory()
+		{
+			OpenInventory open{ "health_potion" };
+			const std::vector<KeyCap> caps = InventoryActions::hint_caps(
+				open.hidden.renderer,
+				InventoryScreen::BACKPACK);
+			const KeyCap& enter = caps.front();
+			const KeyCap& escape = caps.back();
+			exit_unless(
+				escape.hint.key == KeyName::ESCAPE,
+				"the last hint is not Esc");
+
+			SetMousePosition(enter.topLeft.x, enter.topLeft.y);
+			open.press(GameKey::MOUSE_LEFT);
+			exit_unless(
+				open.mock.menus.size() == 1,
+				"a click on another hint closed the inventory");
+
+			SetMousePosition(
+				escape.topLeft.x + escape.width - 1,
+				escape.topLeft.y);
+			open.press(GameKey::MOUSE_LEFT);
+			exit_unless(
+				open.mock.menus.empty(),
+				"the inventory is still open after a click on Esc");
+			finish_the_child();
+		}
+
 		// The letter beside the scroll's row reads it, and the inventory
 		// closes.
 		[[noreturn]] void the_teleport_scroll_letter_closes_the_inventory()
@@ -516,6 +550,19 @@ namespace CppRL
 		}
 		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED)
 			<< "the child's check that failed is in its output above";
+	}
+
+	TEST(InventoryCloseAfterUseTest, ClickingTheEscapeHintClosesTheInventory)
+	{
+		const int childExitCode =
+			exit_code_in_child(&clicking_the_escape_hint_closes_the_inventory);
+
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
 	}
 
 	TEST(

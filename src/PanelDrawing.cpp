@@ -15,6 +15,9 @@ namespace CppRL
 
 	namespace
 	{
+		// How wide the edges of a plate are, in pixels.
+		constexpr int PLATE_EDGE = 2;
+
 		// How far a beam's shadow reaches into the panel, in pixels.
 		constexpr int SHADOW_DEPTH = 48;
 		// Beside the beam it takes six tenths of the light, at its end none.
@@ -26,10 +29,11 @@ namespace CppRL
 		constexpr int TITLE_PLATE_TOP = 5;
 		constexpr int TITLE_PLATE_HEIGHT = 40;
 		constexpr int TITLE_PLATE_MARGIN = 24;
-		// The light falls on its top and left edge.
-		constexpr int TITLE_PLATE_EDGE = 2;
-		constexpr Color TITLE_PLATE_LIGHT_EDGE{ 196, 144, 72, 255 };
-		constexpr Color TITLE_PLATE_DARK_EDGE{ 104, 68, 34, 255 };
+		constexpr PlateColors TITLE_PLATE_COLORS{
+			.lightEdge = Color{ 196, 144, 72, 255 },
+			.darkEdge = Color{ 104, 68, 34, 255 },
+			.face = TITLE_PLATE_FACE,
+		};
 		// Of a line of the title face, the pixels above a capital letter and
 		// the letter's own height, its faint edge rows included.
 		constexpr int CAPITAL_TOP = 5;
@@ -39,7 +43,7 @@ namespace CppRL
 		// thick the line along its top and its bottom is, in pixels.
 		constexpr int HIGHLIGHT_FADE = 32;
 		constexpr int HIGHLIGHT_LINE_THICKNESS = 1;
-		constexpr Color HIGHLIGHT_LINE = TITLE_PLATE_LIGHT_EDGE;
+		constexpr Color HIGHLIGHT_LINE = TITLE_PLATE_COLORS.lightEdge;
 		// The text face's letters stand low in their line, by this much.
 		constexpr int TEXT_RAISE = 3;
 
@@ -71,6 +75,29 @@ namespace CppRL
 				gone);
 		}
 	} // namespace
+
+	void draw_plate(
+		Vector2D topLeft,
+		int width,
+		int height,
+		const PlateColors& colors)
+	{
+		// Three rectangles, each inside the last: what stays uncovered of the
+		// first two is the edges.
+		DrawRectangle(topLeft.x, topLeft.y, width, height, colors.darkEdge);
+		DrawRectangle(
+			topLeft.x,
+			topLeft.y,
+			width - PLATE_EDGE,
+			height - PLATE_EDGE,
+			colors.lightEdge);
+		DrawRectangle(
+			topLeft.x + PLATE_EDGE,
+			topLeft.y + PLATE_EDGE,
+			width - 2 * PLATE_EDGE,
+			height - 2 * PLATE_EDGE,
+			colors.face);
+	}
 
 	void draw_panel_shadow(Vector2D topLeft, int width, int height)
 	{
@@ -143,26 +170,7 @@ namespace CppRL
 			topLeft.x + (panelWidth - plateWidth) / 2,
 			topLeft.y + TITLE_PLATE_TOP,
 		};
-		// Three rectangles, each inside the last: what stays uncovered of the
-		// first two is the edges.
-		DrawRectangle(
-			plate.x,
-			plate.y,
-			plateWidth,
-			TITLE_PLATE_HEIGHT,
-			TITLE_PLATE_DARK_EDGE);
-		DrawRectangle(
-			plate.x,
-			plate.y,
-			plateWidth - TITLE_PLATE_EDGE,
-			TITLE_PLATE_HEIGHT - TITLE_PLATE_EDGE,
-			TITLE_PLATE_LIGHT_EDGE);
-		DrawRectangle(
-			plate.x + TITLE_PLATE_EDGE,
-			plate.y + TITLE_PLATE_EDGE,
-			plateWidth - 2 * TITLE_PLATE_EDGE,
-			TITLE_PLATE_HEIGHT - 2 * TITLE_PLATE_EDGE,
-			TITLE_PLATE_FACE);
+		draw_plate(plate, plateWidth, TITLE_PLATE_HEIGHT, TITLE_PLATE_COLORS);
 
 		renderer.draw_title(
 			Vector2D{

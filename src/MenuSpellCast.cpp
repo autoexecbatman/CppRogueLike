@@ -1,8 +1,10 @@
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <format>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "Colors.h"
@@ -10,6 +12,7 @@
 #include "GameContext.h"
 #include "InputSystem.h"
 #include "Item.h"
+#include "KeyHints.h"
 #include "MenuSpellCast.h"
 #include "MessageSystem.h"
 #include "Pickable.h"
@@ -23,6 +26,12 @@
 
 namespace CppRL
 {
+
+	namespace
+	{
+		constexpr std::string_view TITLE{ "CAST SPELL" };
+		constexpr std::array HINTS{ KeyHint{ KeyName::ESCAPE, "cancel" } };
+	} // namespace
 
 	MenuSpellCast::MenuSpellCast(Player& player, GameContext& ctx) :
 		player(player)
@@ -45,9 +54,10 @@ namespace CppRL
 		assert(
 			ctx.renderer &&
 			"MenuSpellCast: renderer required before construction");
-		// As wide as the widest line this menu draws.
-		int widestText =
-			ctx.renderer->measure_text("Cast Spell (ESC to cancel):");
+		// As wide as the widest thing this menu draws.
+		int widestText = std::max(
+			ctx.renderer->measure_title(TITLE),
+			key_hints_width(*ctx.renderer, HINTS));
 		for (size_t spellIndex = 0; spellIndex < entries.size(); ++spellIndex)
 		{
 			widestText = std::max(
@@ -56,12 +66,14 @@ namespace CppRL
 					spell_line(spellIndex, *ctx.spellRegistry)));
 		}
 
-		// One header row, then a row per spell.
+		const int width = panel_width_for_text(widestText);
 		menu_new_centred(
-			panel_width_for_text(widestText),
-			panel_height_for_rows(
-				static_cast<int>(entries.size()) + 1,
-				ctx.renderer->get_font_size()),
+			width,
+			panel_height_with_hints(
+				*ctx.renderer,
+				HINTS,
+				width,
+				static_cast<int>(entries.size())),
 			ctx);
 	}
 
@@ -119,24 +131,25 @@ namespace CppRL
 	void MenuSpellCast::draw(const SpellRegistry& spells)
 	{
 		menu_draw_box();
-		menu_print(0, "Cast Spell (ESC to cancel):");
+		menu_draw_title(TITLE, ColorPairId::YELLOW_BLACK);
 
 		for (size_t spellIndex = 0; spellIndex < entries.size(); ++spellIndex)
 		{
-			const int row = static_cast<int>(spellIndex) + 1;
+			const int row = static_cast<int>(spellIndex);
 
-			if (static_cast<int>(spellIndex) == selectedIndex)
+			if (row == selectedIndex)
 			{
 				menu_highlight_on();
 			}
 
 			menu_print(row, spell_line(spellIndex, spells));
 
-			if (static_cast<int>(spellIndex) == selectedIndex)
+			if (row == selectedIndex)
 			{
 				menu_highlight_off();
 			}
 		}
+		menu_draw_key_hints(HINTS);
 	}
 
 	void MenuSpellCast::handle_selection(GameContext& ctx)
