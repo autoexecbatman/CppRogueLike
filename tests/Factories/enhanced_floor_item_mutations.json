@@ -1,0 +1,56 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=EnhancedFloorItemTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/ItemCreator.cpp",
+      "original": "\t\titem->apply_enhancement(enhancement);\n",
+      "mutated": "\t\titem->apply_enhancement(\n\t\t\tItemEnhancement{\n\t\t\t\t.prefix = enhancement.prefix,\n\t\t\t\t.suffix = enhancement.suffix });\n",
+      "catches": "an item that takes the name and leaves the effects",
+      "test": "EnhancedFloorItemTest.ASharpDaggerHitsHarderAndCostsMore",
+      "right": 2,
+      "wrong": 1,
+      "says": [
+        "damage.minDamage",
+        "Which is: 1"
+      ]
+    },
+    {
+      "file": "src/ItemCreator.cpp",
+      "original": "\t\titem->apply_enhancement(enhancement);\n",
+      "mutated": "\t\tItemEnhancement kept{ enhancement };\n\t\tkept.blessing = BlessingStatus::UNCURSED;\n\t\titem->apply_enhancement(kept);\n",
+      "catches": "one field lost on the way, so a Cursed item binds nobody",
+      "test": "EnhancedFloorItemTest.EveryDrawnItemHoldsAllThatItsNameGives",
+      "right": 2,
+      "wrong": 0,
+      "says": [
+        "saved_enhancement(*drawn)",
+        "\"blessing\":0"
+      ]
+    },
+    {
+      "file": "src/ItemFactory.cpp",
+      "original": "\t\t\t\t(rule.enhancementCategory == EnhancedItemCategory::WEAPON) ?\n",
+      "mutated": "\t\t\t\t(rule.enhancementCategory == EnhancedItemCategory::ARMOR) ?\n",
+      "catches": "a weapon drawing its name from the armour's list",
+      "test": "EnhancedFloorItemTest.ASharpDaggerHitsHarderAndCostsMore",
+      "right": "SHARP",
+      "wrong": "REINFORCED",
+      "says": [
+        "dagger.get_enhancement().prefix",
+        "PrefixType::SHARP"
+      ]
+    }
+  ]
+}

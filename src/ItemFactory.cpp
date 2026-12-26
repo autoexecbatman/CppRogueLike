@@ -70,8 +70,7 @@ namespace CppRL
 				ItemCreator::create_with_enhancement(
 					baseKey,
 					position,
-					enhancement.prefix,
-					enhancement.suffix,
+					enhancement,
 					ctx));
 		}
 

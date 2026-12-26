@@ -79,6 +79,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/EnhancedRulesLoadTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/TreasureGoldTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/ItemSpawnTableTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Factories/EnhancedFloorItemTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterSpawnTableTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/BuffStateTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/NewcomerPaceTest.cpp

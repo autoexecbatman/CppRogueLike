@@ -255,12 +255,11 @@ namespace CppRL
 	std::unique_ptr<Item> ItemCreator::create_with_enhancement(
 		std::string_view key,
 		Vector2D pos,
-		PrefixType prefix,
-		SuffixType suffix,
+		const ItemEnhancement& enhancement,
 		GameContext& ctx)
 	{
 		auto item = create(key, pos, ctx);
-		item->apply_enhancement(ItemEnhancement(prefix, suffix));
+		item->apply_enhancement(enhancement);
 
 		return item;
 	}

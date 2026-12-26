@@ -279,6 +279,9 @@ namespace CppRL
 	TEST_F(ItemWeightTest, AnEnhancedItemWeighsWhatAPlainOneDoes)
 	{
 		GameContext ctx = mock.to_game_context();
+		ItemEnhancement sharp{};
+		sharp.prefix = PrefixType::SHARP;
+		sharp.apply_enhancement_effects();
 		for (const std::string& key : mock.itemRegistry.get_all_keys())
 		{
 			const int pounds = mock.itemRegistry.get_params(key).weight;
@@ -286,8 +289,7 @@ namespace CppRL
 			const auto named = ItemCreator::create_with_enhancement(
 				key,
 				Vector2D{ 0, 0 },
-				PrefixType::SHARP,
-				SuffixType::NONE,
+				sharp,
 				ctx);
 			EXPECT_EQ(named->weight, pounds)
 				<< key << " with a named enhancement";
