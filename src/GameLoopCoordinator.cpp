@@ -812,7 +812,7 @@ namespace CppRL
 					"",
 					"Your legend will be remembered.",
 				},
-				ANY_KEY_CONTINUES,
+				ENTER_QUITS,
 				ctx);
 			// Closing the victory screen ends the run.
 			const auto end_the_run = [](GameContext& closeCtx)

@@ -3,7 +3,8 @@
 // only the top one is shown. A menu that has finished leaves together with the
 // one above it, and going back shows the screen before. A finished menu left on
 // the stack reads another key, so it can cast a spell a second time, or close
-// the last screen of a game that has no hero yet.
+// the last screen of a game that has no hero yet. An editor is shown ahead of
+// the stack, and leaving it shows the menu it was opened from.
 //
 // The first two tests drive MenuManager alone and need no window. The others
 // play Game::tick in a child process with tests/mocks/HiddenRenderer.h, and
@@ -18,8 +19,11 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <format>
 #include <memory>
 #include <string_view>
+
+#include <raylib.h>
 
 #include "src/BaseMenu.h"
 #include "src/CreatureClass.h"
@@ -162,6 +166,27 @@ namespace CppRL
 		// would choose from the spell list and one that would confirm again.
 		constexpr int KEYS_TYPED_AHEAD = 2;
 
+		// An editor's key in the main menu, and what the window shows while
+		// that editor is open.
+		struct EditorChoice
+		{
+			std::string_view name{};
+			char key{};
+			WindowState screen{};
+		};
+
+		constexpr std::array<EditorChoice, 4> EDITOR_CHOICES{
+			EditorChoice{ "room", 'e', WindowState::ROOM_EDITOR },
+			EditorChoice{ "monster", 'm', WindowState::MONSTER_EDITOR },
+			EditorChoice{ "spell", 'p', WindowState::SPELL_EDITOR },
+			EditorChoice{ "item", 'i', WindowState::ITEM_EDITOR },
+		};
+
+		// Raylib's numbers for a key let go and a key pressed, private to its
+		// rcore.c in raylib 5.5.
+		constexpr unsigned int AUTOMATION_KEY_UP = 1;
+		constexpr unsigned int AUTOMATION_KEY_DOWN = 2;
+
 		// The game with its data loaded, as the program loads it before the
 		// title screen, played one key at a time in a hidden window.
 		//
@@ -224,7 +249,108 @@ namespace CppRL
 				ctx.inputSystem->queue_key(key, character);
 				game.tick(loopNum);
 			}
+
+			// The art of the map and the editors, for a test that shows them.
+			void load_every_sheet()
+			{
+				game.load_item_tiles();
+				game.renderer.load_art(
+					Paths::resolve(Paths::ASSETS_DIR).string());
+			}
+
+			// One frame of the game, which reads the keyboard.
+			void wait_a_frame() { game.tick(loopNum); }
 		};
+
+		// Lets a key of the keyboard go or presses it. An editor reads the
+		// keyboard itself and knows nothing of keys queued for the menus.
+		void move_key(unsigned int movement, int raylibKey)
+		{
+			PlayAutomationEvent(
+				AutomationEvent{
+					.frame = 0,
+					.type = movement,
+					.params = { raylibKey, 0, 0, 0 },
+				});
+		}
+
+		// Opens an editor from the menu on top and leaves it with Escape,
+		// which is held for one frame more. The menu it leads to is shown and
+		// has read that frame.
+		void open_and_leave(PlayedGame& played, const EditorChoice& editor)
+		{
+			played.press(GameKey::NONE, editor.key);
+			played.wait_a_frame();
+			exit_unless(
+				played.game.gameState.get_window_state() == editor.screen,
+				std::format("the {} editor did not open", editor.name));
+
+			move_key(AUTOMATION_KEY_DOWN, KEY_ESCAPE);
+			played.wait_a_frame();
+			played.wait_a_frame();
+			move_key(AUTOMATION_KEY_UP, KEY_ESCAPE);
+			exit_unless(
+				played.game.gameState.get_window_state() == WindowState::MENU &&
+					played.game.menus.size() == 1,
+				std::format(
+					"leaving the {} editor did not show one menu",
+					editor.name));
+		}
+
+		// An editor opened during a run leads back to the in-game menu, where
+		// Escape closes the menu and the run goes on.
+		[[noreturn]] void an_editor_left_during_a_run_leads_back_to_it()
+		{
+			PlayedGame played{};
+			played.load_every_sheet();
+			played.open_the_name_screen();
+			played.press(GameKey::ENTER, 0);
+			exit_unless(
+				played.game.has_run_to_save(),
+				"the keys did not start a run");
+
+			for (const EditorChoice& editor : EDITOR_CHOICES)
+			{
+				played.game.menus.push_back(make_main_menu(false, played.ctx));
+				open_and_leave(played, editor);
+
+				played.press(GameKey::ESCAPE, 0);
+				exit_unless(
+					played.game.gameState.get_run() &&
+						played.game.has_run_to_save(),
+					std::format(
+						"Escape after the {} editor gave the run up",
+						editor.name));
+				exit_unless(
+					played.game.menus.empty(),
+					std::format(
+						"Escape after the {} editor did not go back to play",
+						editor.name));
+			}
+			finish_the_child();
+		}
+
+		// Before any run an editor leads back to the title screen, where
+		// Escape ends the program.
+		[[noreturn]] void an_editor_left_before_a_run_leads_to_the_title()
+		{
+			PlayedGame played{};
+			played.load_every_sheet();
+			for (const EditorChoice& editor : EDITOR_CHOICES)
+			{
+				played.game.gameState.set_run(true);
+				played.open_the_title_screen();
+				open_and_leave(played, editor);
+
+				played.press(GameKey::ESCAPE, 0);
+				exit_unless(
+					!played.game.gameState.get_run(),
+					std::format(
+						"Escape after the {} editor did not end the program",
+						editor.name));
+			}
+			finish_the_child();
+		}
 
 		// Escape on each screen of character creation shows the screen before
 		// it, and that one is still open a frame later.
@@ -367,6 +493,16 @@ namespace CppRL
 	TEST(MenuStackTest, KeysAfterACastCastNothing)
 	{
 		expect_child_passes(&keys_after_a_cast_cast_nothing);
+	}
+
+	TEST(MenuStackTest, AnEditorLeftDuringARunLeadsBackToIt)
+	{
+		expect_child_passes(&an_editor_left_during_a_run_leads_back_to_it);
+	}
+
+	TEST(MenuStackTest, AnEditorLeftBeforeARunLeadsToTheTitle)
+	{
+		expect_child_passes(&an_editor_left_before_a_run_leads_to_the_title);
 	}
 
 	// end of file: MenuStackTest.cpp

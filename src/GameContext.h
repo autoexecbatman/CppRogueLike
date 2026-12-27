@@ -115,6 +115,7 @@ namespace CppRL
 	{
 	private:
 		bool run{ true };
+		bool closeRequested{ false };
 		bool shouldSave{ true };
 		bool isLoadedGame{ false };
 		// The clock, in time units. A round is TIME_UNITS_PER_ROUND of them, so
@@ -134,6 +135,22 @@ namespace CppRL
 		bool get_run() const noexcept { return run; }
 
 		void set_run(bool newValue) noexcept { run = newValue; }
+
+		// Whether the quit key was pressed in this frame. Game::run_frame
+		// answers it at the end of the frame as it answers a closed window.
+		//
+		// Example, as PlayerController does on the quit key:
+		//   ctx.gameState->set_close_requested(true);
+		//   ctx.gameState->is_close_requested();   // -> true
+		//   // the next frame starts with -> false
+		bool is_close_requested() const noexcept { return closeRequested; }
+
+		// Set by PlayerController on the quit key, and cleared by
+		// Game::run_frame as each frame starts.
+		void set_close_requested(bool newValue) noexcept
+		{
+			closeRequested = newValue;
+		}
 
 		bool get_should_save() const noexcept { return shouldSave; }
 

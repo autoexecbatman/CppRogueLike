@@ -17,7 +17,6 @@
 
 #include "GameContext.h"
 #include "ListCursor.h"
-#include "Menu.h"
 #include "Palette.h"
 #include "Paths.h"
 #include "PrefabLibrary.h"
@@ -264,11 +263,9 @@ namespace CppRL
 		new_canvas(canvasWidth, canvasHeight);
 	}
 
-	void RoomEditor::exit(GameContext& ctx)
+	void RoomEditor::exit()
 	{
 		active = false;
-		// Return to main menu
-		ctx.menus->push_back(make_main_menu(true, ctx));
 	}
 
 	void RoomEditor::tick(GameContext& ctx)
@@ -520,7 +517,7 @@ namespace CppRL
 		// Escape -- exit
 		if (IsKeyPressed(KEY_ESCAPE))
 		{
-			exit(ctx);
+			exit();
 			return;
 		}
 

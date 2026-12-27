@@ -173,40 +173,6 @@ namespace CppRL
 				Model::FIELDS.begin());
 		}
 
-		// Esc after a Ctrl+Right leaves the editor and opens the main menu, and
-		// the record it held is committed, so the editor opened again shows the
-		// stepped number. Runs in a HiddenRenderer child.
-		template <typename Model>
-		[[noreturn]] void escape_commits_and_leaves()
-		{
-			HiddenRenderer hidden{};
-			MockGameContext mock{};
-			GameContext ctx = mock.to_game_context();
-			ctx.renderer = &hidden.renderer;
-			RecordEditor<Model> editor{};
-			editor.enter(ctx);
-			const std::optional<size_t> field = first_plain_number<Model>();
-			exit_unless(field.has_value(), "the model has no plain number");
-			const auto fieldId = Model::FIELDS.at(*field).field;
-			editor.handle_input(click_at(field_row(*field)), ctx);
-			editor.handle_input(
-				frame({ EditorKey::RIGHT }, { EditorKey::CONTROL }),
-				ctx);
-			const std::string edited =
-				editor.record_model().field_value(fieldId);
-
-			editor.handle_input(frame({ EditorKey::ESCAPE }, {}), ctx);
-
-			exit_unless(!editor.is_active(), "Esc left the editor active");
-			exit_unless(mock.menus.size() == 1, "Esc opened no main menu");
-			RecordEditor<Model> reopened{};
-			reopened.enter(ctx);
-			exit_unless(
-				reopened.record_model().field_value(fieldId) == edited,
-				"the stepped number was not committed");
-			finish_the_child();
-		}
-
 		// Every field of the selected record as the editor shows it, in table
 		// order.
 		template <typename Model>
@@ -220,55 +186,9 @@ namespace CppRL
 			return values;
 		}
 
-		// Esc while typing discards the text and returns to the fields: the
-		// editor stays open and the field keeps its value. A second Esc leaves.
-		// Runs in a HiddenRenderer child, because an Esc that leaves opens the
-		// main menu.
-		template <typename Model>
-		[[noreturn]] void escape_while_typing_cancels()
-		{
-			HiddenRenderer hidden{};
-			MockGameContext mock{};
-			GameContext ctx = mock.to_game_context();
-			ctx.renderer = &hidden.renderer;
-			RecordEditor<Model> editor{};
-			editor.enter(ctx);
-			const std::optional<size_t> field =
-				first_field_of_kind<Model>(FieldKind::TEXT);
-			exit_unless(field.has_value(), "the model has no text field");
-			const auto fieldId = Model::FIELDS.at(*field).field;
-			editor.handle_input(click_at(field_row(*field)), ctx);
-			const std::string before =
-				editor.record_model().field_value(fieldId);
-			editor.handle_input(frame({ EditorKey::ENTER }, {}), ctx);
-			EditorInput typing = frame({}, {});
-			typing.typed = "Qz";
-			editor.handle_input(typing, ctx);
-
-			editor.handle_input(frame({ EditorKey::ESCAPE }, {}), ctx);
-
-			exit_unless(editor.is_active(), "Esc while typing left the editor");
-			exit_unless(mock.menus.empty(), "Esc while typing opened a menu");
-			exit_unless(
-				editor.editor_mode() == EditorMode::NORMAL,
-				"Esc while typing kept typing");
-			exit_unless(
-				editor.record_model().field_value(fieldId) == before,
-				"Esc while typing kept the typed text");
-			editor.handle_input(frame({ EditorKey::ESCAPE }, {}), ctx);
-			exit_unless(
-				!editor.is_active(),
-				"the second Esc left the editor active");
-			exit_unless(
-				mock.menus.size() == 1,
-				"the second Esc opened no main menu");
-			finish_the_child();
-		}
-
 		// Esc in the tile picker returns to the fields with the record
 		// unchanged, and the editor stays open. Runs in a HiddenRenderer child:
-		// the picker opens on the renderer's first sheet, and an Esc that
-		// leaves opens the main menu.
+		// the picker opens on the renderer's first sheet.
 		template <typename Model>
 		[[noreturn]] void escape_in_the_picker_returns()
 		{
@@ -483,28 +403,57 @@ namespace CppRL
 		EXPECT_EQ(this->shown(*field), before + "Q");
 	}
 
+	// Esc after a Ctrl+Right leaves the editor, and the record it held is
+	// committed, so the editor opened again shows the stepped number. No menu
+	// is opened: the one the editor was opened from is still there.
 	TYPED_TEST(RecordEditorTest, EscapeCommitsTheRecordAndLeaves)
 	{
-		// Leaving opens the main menu, which needs a window, so it runs in a
-		// child.
-		const int childExitCode =
-			exit_code_in_child(&escape_commits_and_leaves<TypeParam>);
-		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
-		{
-			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
-		}
-		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
+		const std::optional<size_t> field = first_plain_number<TypeParam>();
+		ASSERT_TRUE(field.has_value()) << "the model has no plain number";
+		this->editor.handle_input(click_at(field_row(*field)), this->ctx);
+		this->editor.handle_input(
+			frame({ EditorKey::RIGHT }, { EditorKey::CONTROL }),
+			this->ctx);
+		const std::string edited = this->shown(*field);
+
+		this->editor.handle_input(frame({ EditorKey::ESCAPE }, {}), this->ctx);
+
+		EXPECT_FALSE(this->editor.is_active()) << "Esc left the editor active";
+		EXPECT_TRUE(this->mock.menus.empty()) << "Esc opened a menu";
+		RecordEditor<TypeParam> reopened{};
+		reopened.enter(this->ctx);
+		EXPECT_EQ(
+			reopened.record_model().field_value(
+				TypeParam::FIELDS.at(*field).field),
+			edited)
+			<< "the stepped number was not committed";
 	}
 
+	// Esc while typing discards the text and returns to the fields: the editor
+	// stays open and the field keeps its value. A second Esc leaves.
 	TYPED_TEST(RecordEditorTest, EscWhileTypingCancelsTheEditAndStays)
 	{
-		const int childExitCode =
-			exit_code_in_child(&escape_while_typing_cancels<TypeParam>);
-		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
-		{
-			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
-		}
-		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
+		const std::optional<size_t> field =
+			first_field_of_kind<TypeParam>(FieldKind::TEXT);
+		ASSERT_TRUE(field.has_value()) << "the model has no text field";
+		this->editor.handle_input(click_at(field_row(*field)), this->ctx);
+		const std::string before = this->shown(*field);
+		this->editor.handle_input(frame({ EditorKey::ENTER }, {}), this->ctx);
+		EditorInput typing = frame({}, {});
+		typing.typed = "Qz";
+		this->editor.handle_input(typing, this->ctx);
+
+		this->editor.handle_input(frame({ EditorKey::ESCAPE }, {}), this->ctx);
+
+		EXPECT_TRUE(this->editor.is_active())
+			<< "Esc while typing left the editor";
+		EXPECT_EQ(this->editor.editor_mode(), EditorMode::NORMAL)
+			<< "Esc while typing kept typing";
+		EXPECT_EQ(this->shown(*field), before)
+			<< "Esc while typing kept the typed text";
+		this->editor.handle_input(frame({ EditorKey::ESCAPE }, {}), this->ctx);
+		EXPECT_FALSE(this->editor.is_active())
+			<< "the second Esc left the editor active";
 	}
 
 	TYPED_TEST(RecordEditorTest, EscInThePickerReturnsToTheFieldsAndStays)

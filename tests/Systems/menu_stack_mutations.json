@@ -66,6 +66,78 @@
       "original": "\t\t\t\tback = true;\n",
       "mutated": "",
       "catches": "Escape on the name screen doing nothing"
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tctx.roomEditor->enter();\n\t\t\tkeep_menu_open(ctx);\n",
+      "mutated": "\t\t\tctx.roomEditor->enter();\n",
+      "catches": "the menu closing beneath the room editor",
+      "test": "MenuStackTest.AnEditorLeftDuringARunLeadsBackToIt",
+      "right": "the menu, 1 on the stack",
+      "wrong": "none",
+      "says": [
+        "leaving the room editor did not show one menu"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tctx.monsterEditor->enter(ctx);\n\t\t\tkeep_menu_open(ctx);\n",
+      "mutated": "\t\t\tctx.monsterEditor->enter(ctx);\n",
+      "catches": "the menu closing beneath the monster editor",
+      "test": "MenuStackTest.AnEditorLeftDuringARunLeadsBackToIt",
+      "right": "the menu, 1 on the stack",
+      "wrong": "none",
+      "says": [
+        "leaving the monster editor did not show one menu"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tctx.spellEditor->enter(ctx);\n\t\t\tkeep_menu_open(ctx);\n",
+      "mutated": "\t\t\tctx.spellEditor->enter(ctx);\n",
+      "catches": "the menu closing beneath the spell editor",
+      "test": "MenuStackTest.AnEditorLeftDuringARunLeadsBackToIt",
+      "right": "the menu, 1 on the stack",
+      "wrong": "none",
+      "says": [
+        "leaving the spell editor did not show one menu"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tctx.itemEditor->enter(ctx);\n\t\t\tkeep_menu_open(ctx);\n",
+      "mutated": "\t\t\tctx.itemEditor->enter(ctx);\n",
+      "catches": "the menu closing beneath the item editor",
+      "test": "MenuStackTest.AnEditorLeftDuringARunLeadsBackToIt",
+      "right": "the menu, 1 on the stack",
+      "wrong": "none",
+      "says": [
+        "leaving the item editor did not show one menu"
+      ]
+    },
+    {
+      "file": "src/RoomEditor.cpp",
+      "original": "\tvoid RoomEditor::exit()\n\t{\n\t\tactive = false;\n",
+      "mutated": "\tvoid RoomEditor::exit()\n\t{\n",
+      "catches": "Esc not leaving the room editor",
+      "test": "MenuStackTest.AnEditorLeftDuringARunLeadsBackToIt",
+      "right": "the menu",
+      "wrong": "the room editor",
+      "says": [
+        "leaving the room editor did not show one menu"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tonEscape = quitCommand;\n",
+      "mutated": "",
+      "catches": "Escape on the title screen after an editor doing nothing",
+      "test": "MenuStackTest.AnEditorLeftBeforeARunLeadsToTheTitle",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "Escape after the room editor did not end the program"
+      ]
     }
   ]
 }

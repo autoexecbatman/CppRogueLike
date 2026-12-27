@@ -21,7 +21,7 @@
 //   input.screenHeight = 900;
 //   items.handle_input(input, ctx);
 //   items.editor_focus();                 // -> EditorFocus::FIELDS
-//   items.exit(ctx);    // commits the record, opens the main menu
+//   items.exit(ctx);    // commits the record; is_active() -> false
 //
 // Controls:
 //   Tab              switch focus between the list and the fields
@@ -378,7 +378,8 @@ namespace CppRL
 		// Lists every record and selects the first. Requires the Model's
 		// registry in ctx.
 		void enter(GameContext& ctx);
-		// Commits the selected record, deactivates and opens the main menu.
+		// Commits the selected record and deactivates. The menu the editor was
+		// opened from is shown again.
 		void exit(GameContext& ctx);
 		// One frame: reads the real input, acts on it, then draws.
 		void tick(GameContext& ctx);

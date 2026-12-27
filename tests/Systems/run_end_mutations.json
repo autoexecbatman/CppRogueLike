@@ -95,12 +95,12 @@
       "file": "src/Game.cpp",
       "original": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
       "mutated": "\t\treturn player && gameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
-      "catches": "a run already saved, or quit without saving, saved at the end",
-      "test": "RunEndTest.AClosedWindowSavesTheRunAndMayClose",
-      "right": false,
-      "wrong": true,
+      "catches": "a run an error broke off saved as the window closes",
+      "test": "RunEndTest.AnErrorInPlayIsShownAndSavesNothing",
+      "right": "the save's bytes from before",
+      "wrong": "the stopped run's bytes",
       "says": [
-        "shutdown saved the same run again"
+        "the stopped run was written over the last save"
       ]
     },
     {
@@ -321,8 +321,8 @@
     },
     {
       "file": "src/Menu.cpp",
-      "original": "\t\t\twrap_to_width(reason, textWidth, *ctx.renderer);\n",
-      "mutated": "\t\t\twrap_to_width(\"\", textWidth, *ctx.renderer);\n",
+      "original": "\t\t\treason,\n\t\t\tGameStateManager::",
+      "mutated": "\t\t\t\"\",\n\t\t\tGameStateManager::",
       "catches": "a message that says nothing about the error",
       "test": "RunEndTest.TheMessageSaysTheReasonAndTheSave",
       "right": "two pictures for two errors",
@@ -333,8 +333,8 @@
     },
     {
       "file": "src/Menu.cpp",
-      "original": "\t\t\t\tGameStateManager::save_file_exists() ? SAVE_IS_KEPT : NO_SAVE,\n",
-      "mutated": "\t\t\t\tNO_SAVE,\n",
+      "original": "\t\t\tGameStateManager::save_file_exists() ? SAVE_IS_KEPT : NO_SAVE,\n",
+      "mutated": "\t\t\tNO_SAVE,\n",
       "catches": "a player with a save told there is none",
       "test": "RunEndTest.TheMessageSaysTheReasonAndTheSave",
       "right": "two pictures, with a save and without",
@@ -345,8 +345,8 @@
     },
     {
       "file": "src/Menu.cpp",
-      "original": "\t\t\tctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);\n",
-      "mutated": "\t\t\tctx.renderer->get_screen_width() - UI_PANEL_BORDER);\n",
+      "original": "\t\t\t\trenderer.get_screen_width() - 2 * UI_PANEL_BORDER);\n",
+      "mutated": "\t\t\t\trenderer.get_screen_width() - UI_PANEL_BORDER);\n",
       "catches": "a message whose panel leaves one of its borders outside the window",
       "test": "RunEndTest.TheMessageStandsWholeInANarrowWindow",
       "right": "a last column of at most 871 in a window 872 wide",
@@ -356,15 +356,99 @@
       ]
     },
     {
-      "file": "src/Menu.cpp",
-      "original": "\t\t\t\ttextWidth,\n\t\t\t\t*ctx.renderer),\n\t\t\tstd::back_inserter(lines));\n\t\tauto notice",
-      "mutated": "\t\t\t\tctx.renderer->measure_text(SAVE_IS_KEPT),\n\t\t\t\t*ctx.renderer),\n\t\t\tstd::back_inserter(lines));\n\t\tauto notice",
-      "catches": "what the message says about the save running out of a narrow window",
-      "test": "RunEndTest.TheMessageStandsWholeInANarrowWindow",
-      "right": "a last column of at most 871 in a window 872 wide",
-      "wrong": 872,
+      "file": "src/GameLoopCoordinator.cpp",
+      "original": "\"Your legend will be remembered.\",\n\t\t\t\t},\n\t\t\t\tENTER_QUITS,\n",
+      "mutated": "\"Your legend will be remembered.\",\n\t\t\t\t},\n\t\t\t\tANY_KEY_CONTINUES,\n",
+      "catches": "a victory screen that a held key closes unread",
+      "test": "RunEndTest.TheVictoryScreenWaitsForEnter",
+      "right": true,
+      "wrong": false,
       "says": [
-        "the message runs out of a window 872 wide: it ends at column 872"
+        "a key other than Enter closed the victory screen"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tctx.gameState->set_close_requested(true);\n",
+      "mutated": "\t\t\tctx.gameState->set_run(false);\n",
+      "catches": "the quit key ending the program without asking for the save",
+      "test": "RunEndTest.TheQuitKeySavesTheRun",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the program ended without saving the run"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tctx.gameState->set_close_requested(true);\n",
+      "mutated": "",
+      "catches": "a quit key that does nothing",
+      "test": "RunEndTest.TheQuitKeySavesTheRun",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the quit key did not end the program"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tif (gameState.is_close_requested() &&\n\t\t\tanswer_close_request() == CloseAnswer::CLOSE)\n",
+      "mutated": "\t\tif (gameState.is_close_requested())\n",
+      "catches": "the quit key ending the program unsaved",
+      "test": "RunEndTest.TheQuitKeySavesTheRun",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the program ended without saving the run"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tif (gameState.is_close_requested() &&\n\t\t\tanswer_close_request() == CloseAnswer::CLOSE)\n",
+      "mutated": "\t\tif (gameState.is_close_requested() &&\n\t\t\tanswer_close_request() != CloseAnswer::CLOSE)\n",
+      "catches": "the program ending exactly when the save fails",
+      "test": "RunEndTest.TheQuitKeyKeepsARunItCannotSave",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the program ended and the run was lost"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tgameState.set_close_requested(false);\n",
+      "mutated": "",
+      "catches": "a refused save tried again in every later frame",
+      "test": "RunEndTest.TheQuitKeyKeepsARunItCannotSave",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "Enter did not go back to the game"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\"GAME NOT SAVED\",\n\t\t\tnotice_rows(paragraphs, HOW_TO_LEAVE, *ctx.renderer),\n\t\t\tENTER_CONTINUES,\n",
+      "mutated": "\"GAME NOT SAVED\",\n\t\t\tnotice_rows(paragraphs, HOW_TO_LEAVE, *ctx.renderer),\n\t\t\tANY_KEY_CONTINUES,\n",
+      "catches": "the notice of a refused save closed by the held quit key",
+      "test": "RunEndTest.TheQuitKeyKeepsARunItCannotSave",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "a held key closed the notice unread"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tctx.gameState->set_run(false);\n\t\t\tctx.messageSystem->log(\"You quit without saving!\");\n",
+      "mutated": "\t\t\tctx.gameState->set_close_requested(true);\n\t\t\tctx.messageSystem->log(\"You quit without saving!\");\n",
+      "catches": "Quit saving a run the player gave up",
+      "test": "RunEndTest.QuitInTheMenuSavesNothing",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a run the player gave up was saved"
       ]
     }
   ]

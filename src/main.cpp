@@ -172,8 +172,6 @@ int main()
 	}
 #endif
 
-	// Shutdown
-	game->shutdown();
 	game->renderer.shutdown();
 
 	if (debugFile.is_open())

@@ -157,6 +157,8 @@ namespace CppRL
 	{
 		auto ctx = context();
 		const RunOutcome outcomeBefore = gameState.get_run_outcome();
+		// A request belongs to the frame it is made in.
+		gameState.set_close_requested(false);
 		switch (gameState.get_window_state())
 		{
 
@@ -212,6 +214,12 @@ namespace CppRL
 		{
 			menus.clear();
 			gameLoopCoordinator.open_end_of_run_screen(ctx);
+		}
+
+		if (gameState.is_close_requested() &&
+			answer_close_request() == CloseAnswer::CLOSE)
+		{
+			gameState.set_run(false);
 		}
 	}
 
@@ -276,8 +284,6 @@ namespace CppRL
 			frontNotice = menus.back().get();
 			return CloseAnswer::STAY_OPEN;
 		}
-		// Saved, so shutdown has nothing left to save.
-		gameState.set_should_save(false);
 		return CloseAnswer::CLOSE;
 	}
 
@@ -285,23 +291,6 @@ namespace CppRL
 	{
 		return frontNotice && !menus.empty() &&
 			menus.back().get() == frontNotice;
-	}
-
-	// Save on exit if needed
-	void Game::shutdown()
-	{
-		if (has_run_to_save())
-		{
-			try
-			{
-				auto ctx = context();
-				stateManager.save_game(ctx);
-			}
-			catch (const std::exception& error)
-			{
-				messageSystem.log("Error saving: " + std::string(error.what()));
-			}
-		}
 	}
 
 } // namespace CppRL

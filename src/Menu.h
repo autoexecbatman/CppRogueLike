@@ -16,8 +16,9 @@ namespace CppRL
 
 	std::unique_ptr<BaseMenu> make_main_menu(bool startup, GameContext& ctx);
 
-	// The notice shown when the window was asked to close and the game could
-	// not be saved. Any key returns to the game. Requires a renderer.
+	// The notice shown when the player asked to leave and the game could not
+	// be saved. Only Enter closes it and goes back to the game, because the
+	// quit key held down would close it unread. Requires a renderer.
 	//
 	// Example:
 	//   ctx.menus->push_back(make_unsaved_game_notice(reason, ctx));

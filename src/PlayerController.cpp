@@ -1546,11 +1546,7 @@ namespace CppRL
 
 		case Controls::QUIT:
 		{
-			ctx.gameState->set_run(false);
-			ctx.messageSystem->message(
-				ColorPairId::WHITE_BLACK,
-				"You quit the game ! Press any key ...",
-				MessageCompletion::FINISHED);
+			ctx.gameState->set_close_requested(true);
 			break;
 		}
 

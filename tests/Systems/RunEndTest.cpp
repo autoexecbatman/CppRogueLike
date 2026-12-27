@@ -75,12 +75,16 @@ namespace CppRL
 		constexpr std::string_view SAVE_ROW{
 			"The last save was not touched. What happened since is lost.",
 		};
+		// The widest row of the notice a refused save opens.
+		constexpr std::string_view LEAVE_ROW{
+			"Try again, or choose Quit in the menu to leave without saving.",
+		};
 		constexpr std::string_view LONG_ERROR{
 			"ItemRegistry::load -- item 'health_potion' has the pickableType "
 			"'corpse_food', which no item record may name",
 		};
 
-		// A small window, narrower than SAVE_ROW in its panel.
+		// A small window, narrower than either row in its panel.
 		constexpr int SMALL_WINDOW_WIDTH{ 704 };
 		constexpr int SMALL_WINDOW_HEIGHT{ 576 };
 
@@ -290,8 +294,7 @@ namespace CppRL
 			return painted_box(difference_of(one, other)).right < 0;
 		}
 
-		// Closing the window writes the save once, and nothing is left for
-		// shutdown to save.
+		// Closing the window writes the save, and the window may close.
 		[[noreturn]] void a_closed_window_saves_the_run()
 		{
 			HiddenRenderer hidden{};
@@ -305,14 +308,10 @@ namespace CppRL
 			const std::filesystem::path save = Paths::resolve(Paths::SAVE_FILE);
 			const bool isSaved = std::filesystem::exists(save);
 			std::filesystem::remove(save);
-			game.shutdown();
-			const bool isSavedAgain = std::filesystem::exists(save);
-			std::filesystem::remove(save);
 			exit_unless(
 				answer == CloseAnswer::CLOSE,
 				"a saved game was not allowed to close");
 			exit_unless(isSaved, "closing the window saved nothing");
-			exit_unless(!isSavedAgain, "shutdown saved the same run again");
 			finish_the_child();
 		}
 
@@ -412,7 +411,6 @@ namespace CppRL
 		{
 			Game game{ TEST_DICE_SEED };
 			const CloseAnswer answer = game.answer_close_request();
-			game.shutdown();
 			exit_unless(
 				answer == CloseAnswer::CLOSE,
 				"the window may not close with no run to save");
@@ -422,15 +420,13 @@ namespace CppRL
 			finish_the_child();
 		}
 
-		// Closes the window and ends the program, as main does, and says
-		// whether a save is there afterwards.
+		// Closes the window and says whether a save is there afterwards.
 		[[nodiscard]] bool is_save_there_after_closing(Game& game)
 		{
 			const CloseAnswer answer = game.answer_close_request();
 			exit_unless(
 				answer == CloseAnswer::CLOSE,
 				"the window may not close");
-			game.shutdown();
 			return std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE));
 		}
 
@@ -450,7 +446,7 @@ namespace CppRL
 			finish_the_child();
 		}
 
-		// A key on the victory screen ends the program.
+		// Enter on the victory screen ends the program.
 		[[noreturn]] void a_won_run_is_not_saved()
 		{
 			HiddenRenderer hidden{};
@@ -464,13 +460,12 @@ namespace CppRL
 
 			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
 			const bool isStillRunning = game.tick(loopNum);
-			game.shutdown();
 
 			exit_unless(
 				!isStillRunning,
-				"a key on the victory screen did not end the program");
+				"Enter on the victory screen did not end the program");
 			exit_unless(
-				!std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				!is_save_there_after_closing(game),
 				"the won run was saved");
 			finish_the_child();
 		}
@@ -828,20 +823,23 @@ namespace CppRL
 			finish_the_child();
 		}
 
-		// The message stands whole in a window its panel just fits in, in one
-		// a pixel narrower, and in a small one.
-		[[noreturn]] void the_message_stands_whole_in_a_narrow_window()
+		// Draws a notice in the window its longest sentence just fits, in one a
+		// pixel narrower and in a small one. It stands whole in each, and the
+		// first needs no more rows than a wide window does.
+		[[noreturn]] void expect_whole_in_a_narrow_window(
+			std::string_view longestSentence,
+			const std::function<std::unique_ptr<BaseMenu>(GameContext&)>&
+				make_notice)
 		{
 			HiddenRenderer hidden{};
 			Game game{ TEST_DICE_SEED };
 			GameContext ctx = game.context();
 			load_the_games_renderer(game);
 			leave_a_save();
-			const auto box_in_a_window = [&ctx](int width, int height)
+			const auto box_in_a_window = [&](int width, int height)
 			{
 				SetWindowSize(width, height);
-				const std::unique_ptr<BaseMenu> message =
-					make_play_error_notice(LONG_ERROR, ctx);
+				const std::unique_ptr<BaseMenu> message = make_notice(ctx);
 				const auto draw_message = [&message, &ctx]()
 				{
 					message->menu(ctx);
@@ -851,8 +849,8 @@ namespace CppRL
 
 			const PaintedBox roomy =
 				box_in_a_window(HIDDEN_WINDOW_WIDTH, SMALL_WINDOW_HEIGHT);
-			const int panelWidth =
-				panel_width_for_text(game.renderer.measure_text(SAVE_ROW));
+			const int panelWidth = panel_width_for_text(
+				game.renderer.measure_text(longestSentence));
 			const PaintedBox justFits =
 				box_in_a_window(panelWidth, SMALL_WINDOW_HEIGHT);
 			exit_unless(
@@ -874,6 +872,24 @@ namespace CppRL
 						box.bottom));
 			}
 			finish_the_child();
+		}
+
+		[[noreturn]] void the_message_stands_whole_in_a_narrow_window()
+		{
+			const auto make_message = [](GameContext& ctx)
+			{
+				return make_play_error_notice(LONG_ERROR, ctx);
+			};
+			expect_whole_in_a_narrow_window(SAVE_ROW, make_message);
+		}
+
+		[[noreturn]] void a_refused_saves_notice_stands_whole()
+		{
+			const auto make_notice = [](GameContext& ctx)
+			{
+				return make_unsaved_game_notice(LONG_ERROR, ctx);
+			};
+			expect_whole_in_a_narrow_window(LEAVE_ROW, make_notice);
 		}
 
 		// The item editor lists two items and the second is taken from the
@@ -1003,6 +1019,120 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// The victory screen opens while the key that used the Amulet may still
+		// be held. An arrow, a letter and the quit key leave it open, and
+		// Enter ends the program.
+		[[noreturn]] void the_victory_screen_waits_for_enter()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			game.menus.push_back(std::make_unique<WinningMenu>());
+			game.tick(loopNum);
+			const auto goes_on_after = [&](GameKey key, int character)
+			{
+				ctx.inputSystem->queue_key(key, character);
+				return game.tick(loopNum);
+			};
+
+			exit_unless(
+				goes_on_after(GameKey::RIGHT, 0) &&
+					goes_on_after(GameKey::A, 'a') &&
+					goes_on_after(GameKey::QUIT, '~') &&
+					is_a_notice_alone(game),
+				"a key other than Enter closed the victory screen");
+			exit_unless(
+				!goes_on_after(GameKey::ENTER, 0),
+				"Enter on the victory screen did not end the program");
+			finish_the_child();
+		}
+
+		// The quit key saves the run and ends the program in one tick.
+		[[noreturn]] void the_quit_key_saves_the_run()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			start_a_game(game, ctx, loopNum);
+
+			ctx.inputSystem->queue_key(GameKey::QUIT, '~');
+			const bool isGoingOn = game.tick(loopNum);
+
+			exit_unless(!isGoingOn, "the quit key did not end the program");
+			exit_unless(
+				std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				"the program ended without saving the run");
+			finish_the_child();
+		}
+
+		// A folder where the temporary file goes makes the save impossible. The
+		// quit key then opens a notice, which the same key held down and a
+		// movement key leave open. Enter goes back to the game, and once the
+		// way is clear the quit key ends the program.
+		[[noreturn]] void the_quit_key_keeps_a_run_it_cannot_save()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			const std::filesystem::path blocked =
+				temporary_beside(Paths::resolve(Paths::SAVE_FILE));
+			std::filesystem::create_directories(blocked);
+			const auto goes_on_after = [&](GameKey key, int character)
+			{
+				ctx.inputSystem->queue_key(key, character);
+				return game.tick(loopNum);
+			};
+
+			const bool isKept = goes_on_after(GameKey::QUIT, '~');
+			const bool isToldWhy = is_a_notice_alone(game);
+			const bool isStillTold = goes_on_after(GameKey::QUIT, '~') &&
+				goes_on_after(GameKey::RIGHT, 0) && is_a_notice_alone(game);
+			const bool isPlayedOn =
+				goes_on_after(GameKey::ENTER, 0) && game.menus.empty();
+			std::filesystem::remove(blocked);
+
+			exit_unless(isKept, "the program ended and the run was lost");
+			exit_unless(isToldWhy, "the player was not told");
+			exit_unless(isStillTold, "a held key closed the notice unread");
+			exit_unless(isPlayedOn, "Enter did not go back to the game");
+			// The first frame after a menu closes reads no key.
+			game.tick(loopNum);
+			exit_unless(
+				!goes_on_after(GameKey::QUIT, '~'),
+				"the quit key did not end the program after a save that worked");
+			finish_the_child();
+		}
+
+		// Quit in the menu gives the run up.
+		[[noreturn]] void quit_in_the_menu_saves_nothing()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			// The menu shows the game behind it, and its panel has bars.
+			load_sheet(game.renderer, TileSheet::SHEET_BARS);
+			start_a_game(game, ctx, loopNum);
+			game.menus.push_back(make_main_menu(false, ctx));
+
+			ctx.inputSystem->queue_key(GameKey::Q, 'q');
+			const bool isGoingOn = game.tick(loopNum);
+
+			exit_unless(!isGoingOn, "Quit did not end the program");
+			exit_unless(
+				!std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				"a run the player gave up was saved");
+			finish_the_child();
+		}
+
 		// Runs a child body and turns its exit code into a skip or a result.
 		void expect_child_passes(void (*childBody)())
 		{
@@ -1128,6 +1258,11 @@ namespace CppRL
 		expect_child_passes(&the_message_stands_whole_in_a_narrow_window);
 	}
 
+	TEST(RunEndTest, ARefusedSavesNoticeStandsWholeInANarrowWindow)
+	{
+		expect_child_passes(&a_refused_saves_notice_stands_whole);
+	}
+
 	TEST(RunEndTest, AnErrorInAnEditorIsShownInFrontOfIt)
 	{
 		expect_child_passes(&an_error_in_an_editor_is_shown_in_front_of_it);
@@ -1152,6 +1287,26 @@ namespace CppRL
 	TEST(RunEndTest, AnErrorInTheMessageEndsTheProgram)
 	{
 		expect_child_passes(&an_error_in_the_message_ends_the_program);
+	}
+
+	TEST(RunEndTest, TheVictoryScreenWaitsForEnter)
+	{
+		expect_child_passes(&the_victory_screen_waits_for_enter);
+	}
+
+	TEST(RunEndTest, TheQuitKeySavesTheRun)
+	{
+		expect_child_passes(&the_quit_key_saves_the_run);
+	}
+
+	TEST(RunEndTest, TheQuitKeyKeepsARunItCannotSave)
+	{
+		expect_child_passes(&the_quit_key_keeps_a_run_it_cannot_save);
+	}
+
+	TEST(RunEndTest, QuitInTheMenuSavesNothing)
+	{
+		expect_child_passes(&quit_in_the_menu_saves_nothing);
 	}
 
 	// end of file: RunEndTest.cpp

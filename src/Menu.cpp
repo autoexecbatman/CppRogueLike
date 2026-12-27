@@ -1,9 +1,11 @@
 // file: Menu.cpp
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <functional>
 #include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,9 +38,11 @@ namespace CppRL
 
 	namespace
 	{
-		constexpr NoticeKey ENTER_QUITS{
+		// For a notice that leads back to the game and that a held key must not
+		// close unread.
+		constexpr NoticeKey ENTER_CONTINUES{
 			GameKey::ENTER,
-			KeyHint{ KeyName::ENTER, "quit" },
+			KeyHint{ KeyName::ENTER, "continue" },
 		};
 
 		// What an error's notice says about the save.
@@ -47,6 +51,14 @@ namespace CppRL
 		};
 		constexpr std::string_view NO_SAVE{
 			"There was no save to go back to.",
+		};
+
+		// What a refused save's notice says around the reason.
+		constexpr std::string_view RUN_GOES_ON{
+			"The game is still running and nothing is lost.",
+		};
+		constexpr std::string_view HOW_TO_LEAVE{
+			"Try again, or choose Quit in the menu to leave without saving.",
 		};
 
 		// Splits text into rows no wider than maxWidth pixels, each cut at a
@@ -87,6 +99,40 @@ namespace CppRL
 					text.remove_prefix(1);
 				}
 				rows.push_back(std::move(row));
+			}
+			return rows;
+		}
+
+		// The rows of a notice: its paragraphs in order, an empty row between
+		// two of them. They are as wide as the widest sentence given, or as the
+		// window has room for.
+		//
+		// Example, in a window with room for them:
+		//   const std::array<std::string_view, 2> paragraphs{
+		//       "the bridge is out",
+		//       NO_SAVE,
+		//   };
+		//   notice_rows(paragraphs, SAVE_IS_KEPT, renderer);
+		//   // -> { "the bridge is out", "",
+		//   //      "There was no save to go back to." }
+		std::vector<std::string> notice_rows(
+			std::span<const std::string_view> paragraphs,
+			std::string_view widest,
+			const Renderer& renderer)
+		{
+			const int textWidth = std::min(
+				renderer.measure_text(widest),
+				renderer.get_screen_width() - 2 * UI_PANEL_BORDER);
+			std::vector<std::string> rows;
+			for (const std::string_view paragraph : paragraphs)
+			{
+				if (!rows.empty())
+				{
+					rows.push_back("");
+				}
+				std::ranges::move(
+					wrap_to_width(paragraph, textWidth, renderer),
+					std::back_inserter(rows));
 			}
 			return rows;
 		}
@@ -165,6 +211,25 @@ namespace CppRL
 			notice->set_on_close(return_to_main_menu);
 			ctx.menus->push_back(std::move(notice));
 		}
+
+#ifndef __EMSCRIPTEN__
+		// Keeps the menu whose entry was just chosen open beneath the editor
+		// that entry opened. An editor is shown ahead of the menus, so leaving
+		// it shows this menu again. Called by an entry's command.
+		//
+		// Example, in the command of "Item Editor":
+		//   ctx.itemEditor->enter(ctx);
+		//   keep_menu_open(ctx);
+		//   // the editor is shown; Esc in it -> the same menu again
+		void keep_menu_open(GameContext& ctx)
+		{
+			assert(
+				!ctx.menus->empty() &&
+				"keep_menu_open: called without an open menu");
+
+			ctx.menus->back()->menu_set_run_true();
+		}
+#endif
 	} // namespace
 
 	std::unique_ptr<BaseMenu> make_unsaved_game_notice(
@@ -175,25 +240,15 @@ namespace CppRL
 			ctx.renderer &&
 			"make_unsaved_game_notice: called without a renderer");
 
-		const std::string advice{
-			"Close the window again to retry, or Quit to leave without saving.",
+		const std::array<std::string_view, 3> paragraphs{
+			RUN_GOES_ON,
+			reason,
+			HOW_TO_LEAVE,
 		};
-		std::vector<std::string> lines{
-			"The game is still running and nothing is lost.",
-			"",
-		};
-		std::ranges::move(
-			wrap_to_width(
-				reason,
-				ctx.renderer->measure_text(advice),
-				*ctx.renderer),
-			std::back_inserter(lines));
-		lines.push_back("");
-		lines.push_back(advice);
 		return std::make_unique<NotificationMenu>(
 			"GAME NOT SAVED",
-			std::move(lines),
-			ANY_KEY_CONTINUES,
+			notice_rows(paragraphs, HOW_TO_LEAVE, *ctx.renderer),
+			ENTER_CONTINUES,
 			ctx);
 	}
 
@@ -205,22 +260,13 @@ namespace CppRL
 			ctx.renderer &&
 			"make_play_error_notice: called without a renderer");
 
-		// As wide as its own sentence, or as the window has room for.
-		const int textWidth = std::min(
-			ctx.renderer->measure_text(SAVE_IS_KEPT),
-			ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);
-		std::vector<std::string> lines =
-			wrap_to_width(reason, textWidth, *ctx.renderer);
-		lines.push_back("");
-		std::ranges::move(
-			wrap_to_width(
-				GameStateManager::save_file_exists() ? SAVE_IS_KEPT : NO_SAVE,
-				textWidth,
-				*ctx.renderer),
-			std::back_inserter(lines));
+		const std::array<std::string_view, 2> paragraphs{
+			reason,
+			GameStateManager::save_file_exists() ? SAVE_IS_KEPT : NO_SAVE,
+		};
 		auto notice = std::make_unique<NotificationMenu>(
 			"THE GAME HAS STOPPED",
-			std::move(lines),
+			notice_rows(paragraphs, SAVE_IS_KEPT, *ctx.renderer),
 			ENTER_QUITS,
 			ctx);
 		const auto end_the_program = [](GameContext& closeCtx)
@@ -277,6 +323,7 @@ namespace CppRL
 				"make_main_menu roomEditorCommand: called without a roomEditor");
 
 			ctx.roomEditor->enter();
+			keep_menu_open(ctx);
 		};
 		entries.push_back({ "Room Editor", 'e', roomEditorCommand });
 
@@ -287,6 +334,7 @@ namespace CppRL
 				"make_main_menu monsterEditorCommand: called without a monsterEditor");
 
 			ctx.monsterEditor->enter(ctx);
+			keep_menu_open(ctx);
 		};
 		entries.push_back({ "Monster Editor", 'm', monsterEditorCommand });
 
@@ -297,6 +345,7 @@ namespace CppRL
 				"make_main_menu spellEditorCommand: called without a spellEditor");
 
 			ctx.spellEditor->enter(ctx);
+			keep_menu_open(ctx);
 		};
 		entries.push_back({ "Spell Editor", 'p', spellEditorCommand });
 
@@ -307,6 +356,7 @@ namespace CppRL
 				"make_main_menu itemEditorCommand: called without an itemEditor");
 
 			ctx.itemEditor->enter(ctx);
+			keep_menu_open(ctx);
 		};
 		entries.push_back({ "Item Editor", 'i', itemEditorCommand });
 #endif
@@ -314,7 +364,6 @@ namespace CppRL
 		auto quitCommand = [](GameContext& ctx)
 		{
 			ctx.gameState->set_run(false);
-			ctx.gameState->set_should_save(false);
 			ctx.messageSystem->log("You quit without saving!");
 		};
 		entries.push_back({ "Quit", 'q', quitCommand });

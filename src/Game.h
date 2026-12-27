@@ -62,7 +62,7 @@
 namespace CppRL
 {
 
-	// Whether the program may end when the player closes the window.
+	// Whether the program may end when the player asks to leave.
 	enum class CloseAnswer
 	{
 		CLOSE,
@@ -176,8 +176,9 @@ namespace CppRL
 		//   game.tick(loopNum);   // Enter on the notice -> false
 		bool tick(int& loopNum);
 		// What happens inside one frame: the open menu, play or editor has its
-		// turn, and a run that ended in it gets its end screen. Lets out
-		// whatever they throw. Called by tick, with the frame open.
+		// turn, a run that ended in it gets its end screen, and the quit key
+		// gets the answer a closed window gets. Lets out whatever they throw.
+		// Called by tick, with the frame open.
 		void run_frame(int& loopNum);
 		// Ends play after an error: turns saving off and puts the error's
 		// words on screen in place of every menu. When the error came from the
@@ -203,18 +204,16 @@ namespace CppRL
 		// Throws std::runtime_error when tiles.json cannot be opened.
 		void load_item_tiles();
 		// Whether there is a run to save: a hero whose run is not over, and
-		// that the player did not quit without saving.
+		// that no error broke off.
 		//
 		// Example:
 		//   game.has_run_to_save();   // in the dungeon -> true
 		//   game.has_run_to_save();   // on the death screen -> false
 		[[nodiscard]] bool has_run_to_save() const noexcept;
-		// Saves the run if there is one to save. Called once the loop ends.
-		void shutdown();
-		// Answers the player closing the window: saves the run, and says
-		// whether the program may close. A refused save puts its reason on
-		// screen and keeps the game running. With no run to save it may always
-		// close.
+		// Answers the player closing the window or pressing the quit key: saves
+		// the run, and says whether the program may close. A refused save puts
+		// its reason on screen and keeps the game running. With no run to save
+		// it may always close. The one place a run is saved on the way out.
 		//
 		// Example:
 		//   game.answer_close_request();   // -> CloseAnswer::CLOSE, saved

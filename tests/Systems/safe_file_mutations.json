@@ -129,12 +129,6 @@
     },
     {
       "file": "src/Game.cpp",
-      "original": "\t\tgameState.set_should_save(false);\n\t\treturn CloseAnswer::CLOSE;",
-      "mutated": "\t\treturn CloseAnswer::CLOSE;",
-      "catches": "one closing saving the run twice"
-    },
-    {
-      "file": "src/Game.cpp",
       "original": "\t\tif (frontNotice)\n",
       "mutated": "\t\tif (false)\n",
       "catches": "an editor hiding the notice of a refused save",

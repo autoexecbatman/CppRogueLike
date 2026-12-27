@@ -43,6 +43,13 @@ namespace CppRL
 		KeyHint{ "Any key", "continue" },
 	};
 
+	// For a notice that ends the program when it closes. A key held down when
+	// the notice opened would close it unread, and Enter does not repeat.
+	inline constexpr NoticeKey ENTER_QUITS{
+		GameKey::ENTER,
+		KeyHint{ KeyName::ENTER, "quit" },
+	};
+
 	class NotificationMenu : public BaseMenu
 	{
 		std::string title{};

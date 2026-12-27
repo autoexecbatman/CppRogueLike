@@ -15,7 +15,8 @@
 //   Ctrl+S          -- save current canvas as prefab (enters name input mode)
 //   Enter (list)    -- load selected prefab from right panel
 //   Del             -- delete selected prefab from library
-//   Esc             -- exit Room Editor, return to menu
+//   Esc             -- exit Room Editor, back to the menu it was
+//                      opened from
 
 #include <functional>
 #include <optional>
@@ -289,7 +290,11 @@ namespace CppRL
 		// Example:
 		//   editor.enter();   // is_active() -> true, status() -> ""
 		void enter();
-		void exit(GameContext& ctx);
+		// Closes the editor. The menu it was opened from is shown again.
+		//
+		// Example:
+		//   editor.exit();   // is_active() -> false
+		void exit();
 		void tick(GameContext& ctx);
 
 		[[nodiscard]] bool is_active() const { return active; }

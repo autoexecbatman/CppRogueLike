@@ -16,7 +16,6 @@
 #include "GameContext.h"
 #include "ItemEditor.h"
 #include "ListCursor.h"
-#include "Menu.h"
 #include "MonsterEditor.h"
 #include "RecordEditor.h"
 #include "Renderer.h"
@@ -109,11 +108,8 @@ namespace CppRL
 	template <typename Model>
 	void RecordEditor<Model>::exit(GameContext& ctx)
 	{
-		assert(ctx.menus && "RecordEditor::exit: called without a menu stack");
-
 		commit_working(ctx);
 		active = false;
-		ctx.menus->push_back(make_main_menu(true, ctx));
 	}
 
 	template <typename Model>
