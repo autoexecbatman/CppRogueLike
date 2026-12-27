@@ -11,7 +11,7 @@ namespace CppRL
 	class Creature;
 	class TileConfig;
 
-	// Web class - represents a spider web that can trap players
+	// A spider web, which can trap any creature that does not walk webs
 	class Web : public SpellTile
 	{
 	private:

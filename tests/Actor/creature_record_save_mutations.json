@@ -48,6 +48,18 @@
       "original": "\t\t\tequippedItems.emplace_back(std::move(item), slot);\n",
       "mutated": "",
       "catches": "a loaded creature's equipment thrown away"
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tsource.at(\"webSquare\").at(\"x\").get<int>(),\n",
+      "mutated": "\t\t\tsource.at(\"webSquare\").at(\"y\").get<int>(),\n",
+      "catches": "a loaded creature looking for its web on another square",
+      "test": "PlayerSerializationTest.WebSquare_Preserved",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the loaded hero looked for its web on another square"
+      ]
     }
   ]
 }

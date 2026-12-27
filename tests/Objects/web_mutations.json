@@ -1,0 +1,65 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=WebTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\t(*web)->mark_destroyed();\n",
+      "mutated": "",
+      "catches": "a web left standing after a creature broke out",
+      "test": "WebTest.BreakingFreeTearsTheWebThatHeldIt",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the web it broke out of still stands"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\treturn spellTile->position == webSquare;\n",
+      "mutated": "\t\t\treturn !spellTile->is_destroyed();\n",
+      "catches": "a creature that tears a web on another square",
+      "test": "WebTest.BreakingFreeTearsTheWebThatHeldIt",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a web on another square was torn"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\trelease_from_web(ctx);\n\t\t\treturn WebEscape::STRUGGLED_FREE;\n",
+      "mutated": "\t\t\treturn WebEscape::STRUGGLED_FREE;\n",
+      "catches": "a web left standing after its hold ran out",
+      "test": "WebTest.ABindingThatRunsOutTearsTheWeb",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the web that let go still stands"
+      ]
+    },
+    {
+      "file": "src/Web.cpp",
+      "original": "apply_web_effect(stuckTurns, webStrength, position);",
+      "mutated": "apply_web_effect(stuckTurns, webStrength, creature.position);",
+      "catches": "a creature told the web stands on its own square",
+      "test": "WebTest.BreakingFreeTearsTheWebThatHeldIt",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the web it broke out of still stands"
+      ]
+    }
+  ]
+}

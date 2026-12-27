@@ -201,7 +201,7 @@ namespace CppRL
 	TEST_F(UnableToActTest, ASleeperDoesNotStruggleInAWeb)
 	{
 		Creature& goblin = place("goblin", WITHIN_BOWSHOT);
-		goblin.apply_web_effect(3, 1, nullptr);
+		goblin.apply_web_effect(3, 1, Vector2D{ 6, 5 });
 		lay_under(goblin, BuffType::SLEEP, LONG_SPELL_ROUNDS);
 		ASSERT_TRUE(goblin.is_webbed());
 

@@ -56,13 +56,14 @@
 #include "PlayerRaceState.h"
 #include "SavedEnum.h"
 #include "ShopKeeper.h"
+#include "SpellTile.h"
 #include "Spellcasting.h"
 #include "TileConfig.h"
 #include "TileRef.h"
 #include "TurnSchedule.h"
 #include "UniqueId.h"
+#include "Vector2D.h"
 #include "WeaponDamageRegistry.h"
-#include "Web.h"
 
 namespace CppRL
 {
@@ -335,8 +336,10 @@ namespace CppRL
 		}
 		webStuckTurns = source.at("webStuckTurns").get<int>();
 		webStrength = source.at("webStrength").get<int>();
-		// trappingWeb stays empty: webs are spell tiles, which the save does
-		// not hold (issues/0167).
+		webSquare = Vector2D{
+			source.at("webSquare").at("x").get<int>(),
+			source.at("webSquare").at("y").get<int>(),
+		};
 		creatureClass =
 			parse_creature_class(source.at("creatureClass").get<std::string>());
 		hitDie = source.at("hitDie").get<int>();
@@ -542,6 +545,7 @@ namespace CppRL
 		}
 		output["webStuckTurns"] = webStuckTurns;
 		output["webStrength"] = webStrength;
+		output["webSquare"] = { { "x", webSquare.x }, { "y", webSquare.y } };
 		output["creatureClass"] = encode_creature_class(creatureClass);
 		output["hitDie"] = hitDie;
 		output["attacksPerRound"] = attacksPerRound;
@@ -1605,19 +1609,19 @@ namespace CppRL
 	// Binds this creature into a web. The caller decides what is announced.
 	//
 	// Example:
-	//   creature.apply_web_effect(4, 2, web);
-	//   // held for 4 turns by a strength-2 web
-	//   creature.is_webbed();                 // -> true
-	void Creature::apply_web_effect(int duration, int strength, Web* web)
+	//   creature.apply_web_effect(4, 2, Vector2D{ 7, 5 });
+	//   // held for 4 turns by the strength-2 web on that square
+	//   creature.is_webbed(); // -> true
+	void Creature::apply_web_effect(int duration, int strength, Vector2D square)
 	{
 		webStuckTurns = duration;
 		webStrength = strength;
-		trappingWeb = web;
+		webSquare = square;
 	}
 
 	// Rolls 1d100 against a chance built from this creature's strength against
 	// the web's, then ages the binding by one turn. Both escapes destroy the
-	// web.
+	// web, if it still stands.
 	//
 	// Example:
 	//   creature.try_break_web(ctx);
@@ -1633,7 +1637,7 @@ namespace CppRL
 
 		if (ctx.dice->d100() <= breakChance)
 		{
-			release_from_web();
+			release_from_web(ctx);
 			return WebEscape::BROKE_FREE;
 		}
 
@@ -1642,20 +1646,33 @@ namespace CppRL
 		// The binding ran out; the creature is free whatever it rolled.
 		if (webStuckTurns <= 0)
 		{
-			release_from_web();
+			release_from_web(ctx);
 			return WebEscape::STRUGGLED_FREE;
 		}
 
 		return WebEscape::STILL_STUCK;
 	}
 
-	// Clears the binding and destroys whatever web held it.
-	void Creature::release_from_web()
+	// Clears the binding and destroys the web on its square. None stands there
+	// when another creature caught in it tore it first, or after a load.
+	void Creature::release_from_web(GameContext& ctx)
 	{
-		if (trappingWeb)
+		assert(
+			ctx.spellTiles &&
+			"Creature::release_from_web: called without spellTiles");
+
+		// Webs are the only spell tiles, so no kind has to be asked for.
+		const auto stands_on_its_square = [this](const auto& spellTile)
 		{
-			trappingWeb->destroy();
-			trappingWeb = nullptr;
+			assert(
+				spellTile && "release_from_web: spellTiles holds a null entry");
+			return spellTile->position == webSquare;
+		};
+		const auto web =
+			std::ranges::find_if(*ctx.spellTiles, stands_on_its_square);
+		if (web != ctx.spellTiles->end())
+		{
+			(*web)->mark_destroyed();
 		}
 
 		webStuckTurns = 0;

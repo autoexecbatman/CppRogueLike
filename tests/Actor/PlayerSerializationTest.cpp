@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "src/ArmorClass.h"
+#include "src/Creature.h"
 #include "src/CreatureClass.h"
 #include "src/EquipmentSlot.h"
 #include "src/ExperienceReward.h"
@@ -17,7 +18,10 @@
 #include "src/PlayerAttacker.h"
 #include "src/PlayerController.h"
 #include "src/PlayerRaceState.h"
+#include "src/SpellTile.h"
 #include "src/TurnSchedule.h"
+#include "src/Vector2D.h"
+#include "src/Web.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -149,7 +153,7 @@ namespace CppRL
 	TEST_F(PlayerSerializationTest, WebStatus_Preserved)
 	{
 		auto original = create_test_player();
-		original->apply_web_effect(5, 10, nullptr);
+		original->apply_web_effect(5, 10, Vector2D{ 7, 4 });
 		EXPECT_TRUE(original->is_webbed());
 
 		nlohmann::json j;
@@ -159,6 +163,27 @@ namespace CppRL
 		loaded->load(j);
 
 		EXPECT_TRUE(loaded->is_webbed());
+	}
+
+	// A loaded hero that breaks free tears the web on the square it was
+	// caught at, when one stands there.
+	TEST_F(PlayerSerializationTest, WebSquare_Preserved)
+	{
+		const Vector2D caughtAt{ 7, 4 };
+		auto original = create_test_player();
+		original->apply_web_effect(5, 10, caughtAt);
+
+		nlohmann::json saved;
+		original->save(saved);
+		auto loaded = std::make_unique<Player>(Vector2D{ 0, 0 });
+		loaded->load(saved);
+
+		mock.spellTiles.push_back(
+			std::make_unique<Web>(caughtAt, 2, mock.tile_config));
+		mock.dice.set_next_roll(1); // breaks free
+		ASSERT_EQ(loaded->try_break_web(ctx), WebEscape::BROKE_FREE);
+		EXPECT_TRUE(mock.spellTiles.front()->is_destroyed())
+			<< "the loaded hero looked for its web on another square";
 	}
 
 	TEST_F(PlayerSerializationTest, EquippedItems_Preserved)

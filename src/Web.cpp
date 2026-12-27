@@ -107,8 +107,8 @@ namespace CppRL
 			// Calculate number of turns stuck based on web strength
 			int stuckTurns = webStrength + ctx.dice->roll(1, 2);
 
-			// Apply the effect through polymorphic interface
-			creature.apply_web_effect(stuckTurns, webStrength, this);
+			// It is held where it stands; the web is on its own square
+			creature.apply_web_effect(stuckTurns, webStrength, position);
 
 			narrate(
 				isSeen,

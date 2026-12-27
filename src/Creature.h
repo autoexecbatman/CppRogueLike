@@ -43,7 +43,6 @@ namespace CppRL
 {
 
 	class DataManager;
-	class Web;
 
 	// One item sitting in one slot on a creature. The creature owns it while it
 	// is worn; unequipping hands it back to the inventory.
@@ -123,7 +122,7 @@ namespace CppRL
 		bool newcomer{ false };
 		int webStuckTurns{ 0 }; // turns remaining before the web lets go
 		int webStrength{ 0 }; // strength of the web holding this creature
-		Web* trappingWeb{ nullptr }; // the web holding it, destroyed on escape
+		Vector2D webSquare{ 0, 0 }; // where the web that caught it stands
 
 		//==Actor Attributes - Base values (buffs calculated dynamically)==
 		int baseStrength{ 0 };
@@ -192,7 +191,7 @@ namespace CppRL
 			int base_value,
 			BuffType type) const noexcept;
 
-		void release_from_web();
+		void release_from_web(GameContext& ctx);
 
 		// The death the damage caused, and the player paid for it when the
 		// player dealt it to a creature other than the player.
@@ -693,9 +692,10 @@ namespace CppRL
 		// cross-module deps
 		virtual bool is_player() const noexcept { return false; }
 
-		// Binds this creature into a web for duration turns. Pure state: the
-		// web decides what, if anything, the player is told.
-		void apply_web_effect(int duration, int strength, class Web* web);
+		// Binds this creature for duration turns into the web that stands on
+		// the square. Pure state: the web decides what, if anything, the
+		// player is told.
+		void apply_web_effect(int duration, int strength, Vector2D square);
 
 		// Whether this creature currently knows where the player is. Separate
 		// from attitude: a hostile creature that has not seen you is still
@@ -865,7 +865,8 @@ namespace CppRL
 		}
 
 		// Rolls once against the web's strength and ages the binding by a turn.
-		// Frees the creature and destroys the web on either escape.
+		// Either escape frees the creature and destroys the web, if it still
+		// stands.
 		WebEscape try_break_web(GameContext& ctx);
 
 		// Armor Class accessors

@@ -45,9 +45,15 @@
     },
     {
       "file": "src/Web.cpp",
-      "original": "\t\tcreature.apply_web_effect(stuckTurns, webStrength, this);\n",
+      "original": "\t\tcreature.apply_web_effect(stuckTurns, webStrength, position);\n",
       "mutated": "",
-      "catches": "a web that stops a monster and does not hold it"
+      "catches": "a web that stops a monster and does not hold it",
+      "test": "MonsterFeatureEntryTest.AWebCatchesAMonsterInSight",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the web let the goblin go"
+      ]
     },
     {
       "file": "src/Pathfinding.cpp",
