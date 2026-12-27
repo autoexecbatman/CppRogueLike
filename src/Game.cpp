@@ -212,9 +212,15 @@ namespace CppRL
 		animSystem.init(tileConfig, renderer.get_tile_size());
 	}
 
+	bool Game::has_run_to_save() const noexcept
+	{
+		return player && gameState.get_should_save() &&
+			gameState.get_run_outcome() == RunOutcome::UNDECIDED;
+	}
+
 	CloseAnswer Game::answer_close_request()
 	{
-		if (!player || !gameState.get_should_save())
+		if (!has_run_to_save())
 		{
 			return CloseAnswer::CLOSE;
 		}
@@ -250,7 +256,7 @@ namespace CppRL
 	// Save on exit if needed
 	void Game::shutdown()
 	{
-		if (player && gameState.get_should_save())
+		if (has_run_to_save())
 		{
 			try
 			{

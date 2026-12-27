@@ -117,12 +117,6 @@
     },
     {
       "file": "src/Game.cpp",
-      "original": "if (!player || !gameState.get_should_save())",
-      "mutated": "if (!gameState.get_should_save())",
-      "catches": "a save attempted at the menu with no player"
-    },
-    {
-      "file": "src/Game.cpp",
       "original": "\t\t\treturn CloseAnswer::STAY_OPEN;\n",
       "mutated": "\t\t\treturn CloseAnswer::CLOSE;\n",
       "catches": "the window closing over an unsaved run"
@@ -138,12 +132,6 @@
       "original": "\t\tgameState.set_should_save(false);\n\t\treturn CloseAnswer::CLOSE;",
       "mutated": "\t\treturn CloseAnswer::CLOSE;",
       "catches": "one closing saving the run twice"
-    },
-    {
-      "file": "src/Game.cpp",
-      "original": "if (player && gameState.get_should_save())",
-      "mutated": "if (gameState.get_should_save())",
-      "catches": "shutdown saving a run that has no player"
     },
     {
       "file": "src/Game.cpp",

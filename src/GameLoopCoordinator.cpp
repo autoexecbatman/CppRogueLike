@@ -798,7 +798,7 @@ namespace CppRL
 		case RunOutcome::UNDECIDED:
 		{
 			assert(false && "open_end_of_run_screen: the run has not ended");
-			break;
+			return;
 		}
 
 		case RunOutcome::VICTORY:
@@ -831,16 +831,16 @@ namespace CppRL
 				ctx.player()->is_dead() &&
 				"open_end_of_run_screen: the run is lost while the player still has hit points");
 			ctx.messageSystem->log("Player is dead!");
-			// Permadeath removes the save; false means a save outlived its
-			// character and would be offered next run.
-			if (!GameStateManager::delete_save_file())
-			{
-				std::clog
-					<< "[GameLoopCoordinator] the save file could not be deleted; it will outlive the character\n";
-			}
 			ctx.menus->push_back(std::make_unique<DeathMenu>(ctx));
 			break;
 		}
+		}
+
+		// False means the save outlived its run and Load Game will offer it.
+		if (!GameStateManager::delete_save_file())
+		{
+			std::clog
+				<< "[GameLoopCoordinator] the save file could not be deleted; it will outlive the run\n";
 		}
 	}
 

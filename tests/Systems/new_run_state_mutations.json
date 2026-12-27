@@ -45,9 +45,15 @@
     },
     {
       "file": "src/GameStateManager.cpp",
-      "original": "\t\t// Before the save is read, so what it holds is what the loaded game\n\t\t// keeps.\n\t\tstart_fresh_run(*ctx.hungerSystem, *ctx.messageSystem, *ctx.gameState);\n\n\t\tctx.menuManager->set_game_initialized(false);\n\t\tctx.dataManager->load_all_data(*ctx.messageSystem);\n\n\t\t*ctx.playerOwner = std::make_unique<Player>(Vector2D{ 0, 0 });\n\n\t\t// The one place a save is read, so the one place a loader's refusal is\n\t\t// caught.\n\t\ttry\n\t\t{\n\t\t\tif (!load_game(ctx))\n\t\t\t{\n\t\t\t\tctx.messageSystem->log(\"Error: Could not open save file.\");\n\t\t\t\treturn LoadOutcome{ LoadOutcomeKind::NO_SAVE, \"\" };\n\t\t\t}\n\t\t}\n\t\tcatch (const std::exception& refusal)\n\t\t{\n\t\t\t// A delete can fail at run time - a locked or read-only file - so\n\t\t\t// it is reported, never asserted.\n\t\t\tif (!delete_save_file())\n\t\t\t{\n\t\t\t\tctx.messageSystem->log(\n\t\t\t\t\tstd::format(\n\t\t\t\t\t\t\"Load refused, save could not be deleted: {}\",\n\t\t\t\t\t\trefusal.what()));\n\t\t\t\treturn LoadOutcome{\n\t\t\t\t\tLoadOutcomeKind::REFUSED_AND_KEPT,\n\t\t\t\t\trefusal.what(),\n\t\t\t\t};\n\t\t\t}\n\t\t\tctx.messageSystem->log(\n\t\t\t\tstd::format(\"Load refused, save deleted: {}\", refusal.what()));\n\t\t\treturn LoadOutcome{ LoadOutcomeKind::REFUSED, refusal.what() };\n\t\t}\n\t\tctx.menuManager->set_game_initialized(true);\n",
-      "mutated": "\t\tctx.menuManager->set_game_initialized(false);\n\t\tctx.dataManager->load_all_data(*ctx.messageSystem);\n\n\t\t*ctx.playerOwner = std::make_unique<Player>(Vector2D{ 0, 0 });\n\n\t\t// The one place a save is read, so the one place a loader's refusal is caught.\n\t\ttry\n\t\t{\n\t\t\tif (!load_game(ctx))\n\t\t\t{\n\t\t\t\tctx.messageSystem->log(\"Error: Could not open save file.\");\n\t\t\t\treturn LoadOutcome{ LoadOutcomeKind::NO_SAVE, \"\" };\n\t\t\t}\n\t\t}\n\t\tcatch (const std::exception& refusal)\n\t\t{\n\t\t\t// A delete can fail at run time - a locked or read-only file - so it is reported, never asserted.\n\t\t\tif (!delete_save_file())\n\t\t\t{\n\t\t\t\tctx.messageSystem->log(std::format(\"Load refused, save could not be deleted: {}\", refusal.what()));\n\t\t\t\treturn LoadOutcome{ LoadOutcomeKind::REFUSED_AND_KEPT, refusal.what() };\n\t\t\t}\n\t\t\tctx.messageSystem->log(std::format(\"Load refused, save deleted: {}\", refusal.what()));\n\t\t\treturn LoadOutcome{ LoadOutcomeKind::REFUSED, refusal.what() };\n\t\t}\n\t\tstart_fresh_run(*ctx.hungerSystem, *ctx.messageSystem, *ctx.gameState);\n\t\tctx.menuManager->set_game_initialized(true);\n",
-      "catches": "the reset run after the save is read, wiping the loaded clock"
+      "original": "\t\tctx.menuManager->set_game_initialized(true);\n",
+      "mutated": "\t\tstart_fresh_run(*ctx.hungerSystem, *ctx.messageSystem, *ctx.gameState);\n\t\tctx.menuManager->set_game_initialized(true);\n",
+      "catches": "the reset run after the save is read, wiping the loaded clock",
+      "test": "NewRunStateTest.ALoadedGameShowsNothingOfTheLastRunsMessagesAndKeepsItsClock",
+      "right": "the saved clock",
+      "wrong": 0,
+      "says": [
+        "the loaded game did not keep its saved clock"
+      ]
     },
     {
       "file": "src/HungerSystem.cpp",

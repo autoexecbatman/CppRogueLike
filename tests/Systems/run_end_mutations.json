@@ -48,6 +48,126 @@
       "original": "\t\tctx.menus->push_back(std::move(victoryMenu));\n",
       "mutated": "",
       "catches": "a won run opening no victory screen"
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "mutated": "\t\treturn gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "catches": "a save attempted at the menu with no hero",
+      "test": "RunEndTest.AWindowClosedWithNoRunMayClose",
+      "right": "the window closes",
+      "wrong": "an abort",
+      "says": [
+        "GameStateManager::save_game: called without a player"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "mutated": "\t\treturn player && gameState.get_should_save();\n",
+      "catches": "a dead hero saved from the death screen",
+      "test": "RunEndTest.AWindowClosedOnTheDeathScreenSavesNothing",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the dead hero was saved"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "mutated": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() != RunOutcome::DEFEAT;\n",
+      "catches": "a won run saved as it ends",
+      "test": "RunEndTest.AWonRunIsNotSaved",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the won run was saved"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "mutated": "\t\treturn player && gameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "catches": "a run already saved, or quit without saving, saved at the end",
+      "test": "RunEndTest.AClosedWindowSavesTheRunAndMayClose",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "shutdown saved the same run again"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\treturn player && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "mutated": "\t\treturn menuManager.is_game_initialized() && gameState.get_should_save() &&\n\t\t\tgameState.get_run_outcome() == RunOutcome::UNDECIDED;\n",
+      "catches": "a run lost because New Game was opened and left again",
+      "test": "RunEndTest.ARunLeftForNewGameAndResumedIsSaved",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the run gone back to was not saved"
+      ]
+    },
+    {
+      "file": "src/GameStateManager.cpp",
+      "original": "\t\t\t\tctx.playerOwner->reset();\n\t\t\t\tctx.messageSystem->log(\"Error: Could not open save file.\");\n",
+      "mutated": "\t\t\t\tctx.messageSystem->log(\"Error: Could not open save file.\");\n",
+      "catches": "an empty hero saved after a load that found no file",
+      "test": "RunEndTest.ALoadWithNoFileLeavesNothingToSave",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the empty hero of the failed load was saved"
+      ]
+    },
+    {
+      "file": "src/GameStateManager.cpp",
+      "original": "\t\t\tctx.playerOwner->reset();\n\t\t\t// A delete can fail at run time - a locked or read-only file - so\n",
+      "mutated": "\t\t\t// A delete can fail at run time - a locked or read-only file - so\n",
+      "catches": "a half-read game saved after its save was refused",
+      "test": "RunEndTest.ARefusedLoadLeavesNothingToSave",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the half-read game was saved"
+      ]
+    },
+    {
+      "file": "src/GameLoopCoordinator.cpp",
+      "original": "\t\tif (!GameStateManager::delete_save_file())\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "a death that leaves the save to try again from",
+      "test": "RunEndTest.ADeathRemovesTheEarlierSave",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the save from before the end is still there"
+      ]
+    },
+    {
+      "file": "src/GameLoopCoordinator.cpp",
+      "original": "\t\tif (!GameStateManager::delete_save_file())\n",
+      "mutated": "\t\tif (ctx.player()->is_dead() &&\n\t\t\t!GameStateManager::delete_save_file())\n",
+      "catches": "a win that leaves the save from before it",
+      "test": "RunEndTest.AWinRemovesTheEarlierSave",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the save from before the end is still there"
+      ]
+    },
+    {
+      "file": "src/GameLoopCoordinator.cpp",
+      "original": "\t\t\tctx.messageSystem->log(\"Player is dead!\");\n",
+      "mutated": "\t\t\tctx.messageSystem->log(\"Player is dead!\");\n\t\t\tctx.gameState->set_should_save(false);\n",
+      "catches": "one death that stops every later run from being saved",
+      "test": "RunEndTest.TheRunAfterADeathIsSaved",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the run after a death was not saved"
+      ]
     }
   ]
 }

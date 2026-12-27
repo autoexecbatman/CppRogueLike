@@ -25,16 +25,16 @@ namespace CppRL
 		void update(GameContext& ctx);
 
 		// Opens the screen a run ends on, for the outcome the game state holds:
-		// the death screen after removing the save, or the victory screen,
-		// whose closing ends the program. Game::tick calls it once, in the tick
-		// the outcome was decided, after clearing the menu stack. Refuses, by
-		// assertion, a run that has not ended, and a lost run whose player
-		// still has hit points.
+		// the death screen, or the victory screen, whose closing ends the
+		// program. Removes the save, since a run that is over cannot be gone
+		// back to. Game::tick calls it once, in the tick the outcome was
+		// decided, after clearing the menu stack. Refuses, by assertion, a run
+		// that has not ended, and a lost run whose player still has hit points.
 		//
 		// Example:
 		//   ctx.player()->die(ctx);                // the run is lost
 		//   coordinator.open_end_of_run_screen(ctx);
-		//   // -> a DeathMenu on ctx.menus
+		//   // -> a DeathMenu on ctx.menus, and no save file
 		//   // with RunOutcome::UNDECIDED: aborts, "the run has not ended"
 		void open_end_of_run_screen(GameContext& ctx);
 

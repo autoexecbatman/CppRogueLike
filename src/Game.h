@@ -177,6 +177,13 @@ namespace CppRL
 		//
 		// Throws std::runtime_error when tiles.json cannot be opened.
 		void load_item_tiles();
+		// Whether there is a run to save: a hero whose run is not over, and
+		// that the player did not quit without saving.
+		//
+		// Example:
+		//   game.has_run_to_save();   // in the dungeon -> true
+		//   game.has_run_to_save();   // on the death screen -> false
+		[[nodiscard]] bool has_run_to_save() const noexcept;
 		// Saves the run if there is one to save. Called once the loop ends.
 		void shutdown();
 		// Answers the player closing the window: saves the run, and says

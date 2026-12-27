@@ -141,8 +141,9 @@ namespace CppRL
 		// required key missing, a value out of range - is logged, deleted, and
 		// reported with the loader's reason, by the owner's ruling on
 		// issues/0293; a delete that fails, as on a locked file, is reported as
-		// REFUSED_AND_KEPT. The containers it half-filled are left for New Game
-		// to replace.
+		// REFUSED_AND_KEPT. A load that fails leaves no hero, so there is no
+		// run to save; the containers it half-filled are left for New Game to
+		// replace.
 		//
 		// Example:
 		//   stateManager.load_all(ctx);

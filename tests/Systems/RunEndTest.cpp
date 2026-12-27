@@ -1,10 +1,11 @@
 // file: RunEndTest.cpp
-// A run that ends takes the screen in the tick it ends, whatever was open. A death or a
-// win reached inside a menu used to leave every menu open, so a dead player went on using
-// the pack until the last menu closed, and the end screen then waited for a key.
+// How a run ends. A death or a win takes the screen in the tick it happens,
+// whatever was open. Closing the window saves a run that is going on, and
+// leaves no save of one that is over or was never loaded.
 //
-// Each test runs Game::tick in a child process with tests/mocks/HiddenRenderer.h, because
-// the tick opens a frame, and skips with the reason where there is no OpenGL driver.
+// Each test runs a whole Game in a child process with
+// tests/mocks/HiddenRenderer.h, because a tick opens a frame, and skips with
+// the reason where there is no OpenGL driver.
 //
 // Run it:
 //
@@ -32,8 +33,10 @@
 #include "src/ExperienceReward.h"
 #include "src/Game.h"
 #include "src/GameContext.h"
+#include "src/GameStateManager.h"
 #include "src/HealthPool.h"
 #include "src/InputSystem.h"
+#include "src/Menu.h"
 #include "src/NotificationMenu.h"
 #include "src/Paths.h"
 #include "src/Player.h"
@@ -123,6 +126,7 @@ namespace CppRL
 			game.playerBlueprint.creatureClass = CreatureClass::FIGHTER;
 			game.playerBlueprint.playerRaceState = PlayerRaceState::HUMAN;
 			game.stateManager.init_new_game(ctx);
+			game.menuManager.set_game_initialized(true);
 
 			ctx.inputSystem->queue_key(GameKey::WAIT, 0);
 			game.tick(loopNum);
@@ -285,6 +289,209 @@ namespace CppRL
 			finish_the_child();
 		}
 
+		// Closes the window and ends the program, as main does, and says
+		// whether a save is there afterwards.
+		[[nodiscard]] bool is_save_there_after_closing(Game& game)
+		{
+			const CloseAnswer answer = game.answer_close_request();
+			exit_unless(
+				answer == CloseAnswer::CLOSE,
+				"the window may not close");
+			game.shutdown();
+			return std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE));
+		}
+
+		[[noreturn]] void a_window_closed_on_the_death_screen_saves_nothing()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			start_a_game(game, ctx, loopNum);
+			game.menus.push_back(std::make_unique<FatalMenu>());
+			game.tick(loopNum);
+
+			exit_unless(
+				!is_save_there_after_closing(game),
+				"the dead hero was saved");
+			finish_the_child();
+		}
+
+		// A key on the victory screen ends the program.
+		[[noreturn]] void a_won_run_is_not_saved()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			game.menus.push_back(std::make_unique<WinningMenu>());
+			game.tick(loopNum);
+
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			const bool isStillRunning = game.tick(loopNum);
+			game.shutdown();
+
+			exit_unless(
+				!isStillRunning,
+				"a key on the victory screen did not end the program");
+			exit_unless(
+				!std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				"the won run was saved");
+			finish_the_child();
+		}
+
+		// Saves a game, ends it in the given menu, and looks for that save.
+		[[noreturn]] void expect_no_earlier_save_after(
+			std::unique_ptr<BaseMenu> ending)
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			start_a_game(game, ctx, loopNum);
+			game.stateManager.save_game(ctx);
+			exit_unless(
+				std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				"there was no earlier save to look for");
+
+			game.menus.push_back(std::move(ending));
+			game.tick(loopNum);
+
+			exit_unless(
+				!std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)),
+				"the save from before the end is still there");
+			finish_the_child();
+		}
+
+		[[noreturn]] void a_death_removes_the_earlier_save()
+		{
+			expect_no_earlier_save_after(std::make_unique<FatalMenu>());
+		}
+
+		[[noreturn]] void a_win_removes_the_earlier_save()
+		{
+			expect_no_earlier_save_after(std::make_unique<WinningMenu>());
+		}
+
+		// The next hero is as much worth saving as the first.
+		[[noreturn]] void the_run_after_a_death_is_saved()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			start_a_game(game, ctx, loopNum);
+			game.menus.push_back(std::make_unique<FatalMenu>());
+			game.tick(loopNum);
+
+			game.playerBlueprint.creatureClass = CreatureClass::FIGHTER;
+			game.playerBlueprint.playerRaceState = PlayerRaceState::HUMAN;
+			game.stateManager.init_new_game(ctx);
+
+			exit_unless(
+				is_save_there_after_closing(game),
+				"the run after a death was not saved");
+			finish_the_child();
+		}
+
+		// Load Game chosen in the middle of a run. The save lacks the key that
+		// is read last, so a whole game is in memory when it is refused.
+		[[noreturn]] void a_refused_load_leaves_nothing_to_save()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			// The menu shows the game behind it, and its panel has bars.
+			load_sheet(game.renderer, TileSheet::SHEET_BARS);
+			start_a_game(game, ctx, loopNum);
+			game.stateManager.save_game(ctx);
+			const std::filesystem::path save = Paths::resolve(Paths::SAVE_FILE);
+			nlohmann::json saved{};
+			{
+				std::ifstream in(save);
+				in >> saved;
+			}
+			saved.erase("time");
+			{
+				std::ofstream out(save);
+				out << saved;
+			}
+
+			// Load Game is the second entry of the menu.
+			game.menus.push_back(make_main_menu(false, ctx));
+			ctx.inputSystem->queue_key(GameKey::DOWN, 0);
+			game.tick(loopNum);
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			game.tick(loopNum);
+			exit_unless(
+				!std::filesystem::exists(save) && !game.menus.empty() &&
+					typeid(*game.menus.back()) == typeid(NotificationMenu),
+				"the damaged save was not refused");
+			// The notice is drawn, a key closes it, the main menu is drawn.
+			game.tick(loopNum);
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			game.tick(loopNum);
+			game.tick(loopNum);
+
+			exit_unless(
+				!is_save_there_after_closing(game),
+				"the half-read game was saved");
+			finish_the_child();
+		}
+
+		[[noreturn]] void a_load_with_no_file_leaves_nothing_to_save()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			start_a_game(game, ctx, loopNum);
+
+			const LoadOutcome outcome = game.stateManager.load_all(ctx);
+			exit_unless(
+				outcome.kind == LoadOutcomeKind::NO_SAVE,
+				"a load with no file did not say so");
+
+			exit_unless(
+				!is_save_there_after_closing(game),
+				"the empty hero of the failed load was saved");
+			finish_the_child();
+		}
+
+		// New Game is chosen and left again with Escape, twice: the first
+		// closes the hero's first screen, the second the main menu.
+		[[noreturn]] void a_run_left_for_new_game_and_resumed_is_saved()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			// The menu shows the game behind it, and its panel has bars.
+			load_sheet(game.renderer, TileSheet::SHEET_BARS);
+			start_a_game(game, ctx, loopNum);
+			game.menus.push_back(make_main_menu(false, ctx));
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			game.tick(loopNum);
+			exit_unless(
+				game.menus.size() == 2,
+				"New Game did not open the first screen of a hero");
+			ctx.inputSystem->queue_key(GameKey::ESCAPE, 0);
+			game.tick(loopNum);
+			ctx.inputSystem->queue_key(GameKey::ESCAPE, 0);
+			game.tick(loopNum);
+			exit_unless(game.menus.empty(), "the menus did not close");
+
+			exit_unless(
+				is_save_there_after_closing(game),
+				"the run gone back to was not saved");
+			finish_the_child();
+		}
+
 		// The player dies inside a menu with another open beneath it: after the
 		// one tick, the death screen is all that is on the stack.
 		[[noreturn]] void a_death_under_a_menu_takes_the_screen()
@@ -442,6 +649,46 @@ namespace CppRL
 	TEST(RunEndTest, AWindowClosedWithNoRunMayClose)
 	{
 		expect_child_passes(&a_window_closed_with_no_run_may_close);
+	}
+
+	TEST(RunEndTest, AWindowClosedOnTheDeathScreenSavesNothing)
+	{
+		expect_child_passes(&a_window_closed_on_the_death_screen_saves_nothing);
+	}
+
+	TEST(RunEndTest, AWonRunIsNotSaved)
+	{
+		expect_child_passes(&a_won_run_is_not_saved);
+	}
+
+	TEST(RunEndTest, ADeathRemovesTheEarlierSave)
+	{
+		expect_child_passes(&a_death_removes_the_earlier_save);
+	}
+
+	TEST(RunEndTest, AWinRemovesTheEarlierSave)
+	{
+		expect_child_passes(&a_win_removes_the_earlier_save);
+	}
+
+	TEST(RunEndTest, TheRunAfterADeathIsSaved)
+	{
+		expect_child_passes(&the_run_after_a_death_is_saved);
+	}
+
+	TEST(RunEndTest, ARefusedLoadLeavesNothingToSave)
+	{
+		expect_child_passes(&a_refused_load_leaves_nothing_to_save);
+	}
+
+	TEST(RunEndTest, ALoadWithNoFileLeavesNothingToSave)
+	{
+		expect_child_passes(&a_load_with_no_file_leaves_nothing_to_save);
+	}
+
+	TEST(RunEndTest, ARunLeftForNewGameAndResumedIsSaved)
+	{
+		expect_child_passes(&a_run_left_for_new_game_and_resumed_is_saved);
 	}
 
 	TEST(RunEndTest, ADeathUnderAMenuTakesTheScreen)

@@ -466,12 +466,14 @@ namespace CppRL
 		{
 			if (!load_game(ctx))
 			{
+				ctx.playerOwner->reset();
 				ctx.messageSystem->log("Error: Could not open save file.");
 				return LoadOutcome{ LoadOutcomeKind::NO_SAVE, "" };
 			}
 		}
 		catch (const std::exception& refusal)
 		{
+			ctx.playerOwner->reset();
 			// A delete can fail at run time - a locked or read-only file - so
 			// it is reported, never asserted.
 			if (!delete_save_file())
