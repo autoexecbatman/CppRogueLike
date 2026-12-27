@@ -107,6 +107,10 @@ jobs:
         path: ${{ env.VCPKG_ARCHIVES }}
         key: vcpkg-archives-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
 
+    # The window tests ask for 1280 by 900, and the runner's screen starts at 1024 by 768.
+    - name: Enlarge the screen
+      run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
     - name: Setup Mesa
       run: |
         $archive = "mesa3d-$env:MESA_VERSION-release-msvc.7z"
