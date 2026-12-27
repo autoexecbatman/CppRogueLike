@@ -59,6 +59,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterRegistryTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterEquipmentTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterRoundTripTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterNameTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterSizeTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterIntelligenceRatingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Factories/MonsterPoisonTest.cpp

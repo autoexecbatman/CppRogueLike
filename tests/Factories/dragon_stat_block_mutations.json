@@ -87,9 +87,15 @@
     },
     {
       "file": "data/content/monsters.json",
-      "original": "\"morale\": 18,\n    \"size\": \"gargantuan\"",
-      "mutated": "\"morale\": 19,\n    \"size\": \"gargantuan\"",
-      "catches": "a morale of 19 where it is 18"
+      "original": "\"morale\": 18,\n    \"name\": \"dragon\",\n    \"size\": \"gargantuan\"",
+      "mutated": "\"morale\": 19,\n    \"name\": \"dragon\",\n    \"size\": \"gargantuan\"",
+      "catches": "a morale of 19 where it is 18",
+      "test": "DragonStatBlockTest.ItsMoraleIsEighteen",
+      "right": "18",
+      "wrong": "19",
+      "says": [
+        "dragon_from_data().morale"
+      ]
     },
     {
       "file": "data/content/monsters.json",

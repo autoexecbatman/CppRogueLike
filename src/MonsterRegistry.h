@@ -42,7 +42,8 @@ namespace CppRL
 	//
 	//   MonsterRegistry monsters;
 	//   monsters.load("data/content/monsters.json");
-	//   // throws if missing or a standard monster has no record
+	//   // throws if missing, if a standard monster has no record, or if a
+	//   // record has no name
 	//   monsters.get_params("goblin").thaco; // -> 20
 	//   monsters.add_custom(MonsterParams{ .name = "Registry Beast" });
 	//   // -> "registry_beast"
@@ -79,8 +80,7 @@ namespace CppRL
 	{
 		// Identity
 		TileRef symbol{};
-		// The name messages and menus show; a standard monster's is read from
-		// its corpse.
+		// The name messages and menus show. Every record states one.
 		std::string name;
 		// The colour pair it is drawn in.
 		ColorPairId color{ ColorPairId::WHITE_BLACK };
@@ -258,7 +258,8 @@ namespace CppRL
 		void set_tile(std::string_view key, TileRef tile);
 
 		// Adds a user-created monster under a key made from its name, numbered
-		// past any key already taken, and returns that key.
+		// past any key already taken, and returns that key. A monster without a
+		// name is refused by an assertion.
 		[[nodiscard]] std::string add_custom(MonsterParams params);
 
 		// Removes a user-created monster. Throws std::invalid_argument for a

@@ -285,7 +285,41 @@ namespace CppRL
 		expect_the_next_start_accepts_the_files();
 	}
 
-	// Only the spell field is checked, and empty text there removes the power.
+	// The goblin is a monster the code knows, and its new name still holds
+	// after a restart. An empty name stays open for correction.
+	TEST_F(EditorSaveTest, AMonsterKeepsTheNameItIsGiven)
+	{
+		using Field = MonsterEditorModel::FieldId;
+		MonsterEditor editor{};
+		editor.enter(ctx);
+		select_record(editor, "goblin");
+		select_field(editor, Field::NAME);
+
+		editor.handle_input(frame({ EditorKey::ENTER }, {}), ctx);
+		// The field opens holding what it shows; clear it first.
+		for (
+			size_t letter = 0; letter < std::string{ "goblin" }.size();
+			++letter)
+		{
+			editor.handle_input(frame({ EditorKey::BACKSPACE }, {}), ctx);
+		}
+		editor.handle_input(frame({ EditorKey::ENTER }, {}), ctx);
+
+		ASSERT_EQ(editor.editor_mode(), EditorMode::EDIT_STRING);
+		EXPECT_TRUE(editor.edit_refusal().has_value());
+		EXPECT_EQ(editor.record_model().field_value(Field::NAME), "goblin");
+
+		type_and_confirm(editor, "cave goblin");
+		EXPECT_EQ(editor.editor_mode(), EditorMode::NORMAL);
+		editor.handle_input(ctrl_s(), ctx);
+		ASSERT_FALSE(editor.save_error().has_value()) << *editor.save_error();
+
+		MonsterRegistry nextStart{};
+		nextStart.load(Paths::MONSTERS);
+		EXPECT_EQ(nextStart.get_params("goblin").name, "cave goblin");
+	}
+
+	// Any name but an empty one is taken, and an empty spell removes the power.
 	TEST_F(EditorSaveTest, OtherTextAndAnEmptySpellAreTaken)
 	{
 		using Field = MonsterEditorModel::FieldId;

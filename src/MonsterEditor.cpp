@@ -1,7 +1,6 @@
 // file: MonsterEditor.cpp
 #include <algorithm>
 #include <cassert>
-#include <cctype>
 #include <format>
 #include <optional>
 #include <stdexcept>
@@ -132,31 +131,6 @@ namespace CppRL
 			return Alignment::Morality::NEUTRAL;
 		}
 
-		std::string prettify_key(std::string_view key)
-		{
-			std::string result;
-			bool capNext = true;
-			for (char character : key)
-			{
-				if (character == '_')
-				{
-					result += ' ';
-					capNext = true;
-				}
-				else if (capNext)
-				{
-					result += static_cast<char>(
-						std::toupper(static_cast<unsigned char>(character)));
-					capNext = false;
-				}
-				else
-				{
-					result += character;
-				}
-			}
-			return result;
-		}
-
 	} // namespace
 
 	// -------------------------------------------------------------------------
@@ -226,14 +200,13 @@ namespace CppRL
 		const GameContext& ctx,
 		std::string_view key) const
 	{
-		const std::string& name = monster_registry(ctx).get_params(key).name;
-		return name.empty() ? prettify_key(key) : name;
+		return monster_registry(ctx).get_params(key).name;
 	}
 
 	std::string MonsterEditorModel::working_row_label(
-		std::string_view key) const
+		[[maybe_unused]] std::string_view key) const
 	{
-		return working.name.empty() ? prettify_key(key) : working.name;
+		return working.name;
 	}
 
 	TileRef MonsterEditorModel::row_tile(
@@ -994,6 +967,10 @@ namespace CppRL
 		FieldId field,
 		std::string_view text) const
 	{
+		if (field == FieldId::NAME && text.empty())
+		{
+			return "a monster needs a name";
+		}
 		if (field == FieldId::POISON_PENALTY_ROUNDS)
 		{
 			if (working.poison.has_value() &&

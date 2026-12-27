@@ -453,8 +453,7 @@ namespace CppRL
 			const GameContext& ctx,
 			std::string_view key) const;
 
-		// The list's text for a monster that is not selected: its name, or its
-		// key made readable when it has none.
+		// The list's text for a monster that is not selected: its name.
 		[[nodiscard]] std::string row_label(
 			const GameContext& ctx,
 			std::string_view key) const;
@@ -483,15 +482,17 @@ namespace CppRL
 		void field_toggle(FieldId field);
 		// Sets a text field. The frame asks text_refusal first.
 		void field_set_string(FieldId field, std::string newValue);
-		// Why this text cannot go in the field, or nothing when it can: an
-		// innate spell has to be one the game holds, and a penalty's rounds
-		// dice it can last. Empty text removes the power.
+		// Why this text cannot go in the field, or nothing when it can: a name
+		// cannot be empty, an innate spell has to be one the game holds, and a
+		// penalty's rounds dice it can last. An empty spell removes the power.
 		//
 		// Example:
 		//   model.text_refusal(ctx, FieldId::INNATE_SPELL, "magic_missile");
 		//   // -> nullopt
 		//   model.text_refusal(ctx, FieldId::INNATE_SPELL, "magic misile");
 		//   // -> "no spell has the key 'magic misile'"
+		//   model.text_refusal(ctx, FieldId::NAME, "");
+		//   // -> "a monster needs a name"
 		//   model.text_refusal(ctx, FieldId::POISON_PENALTY_ROUNDS, "d4");
 		//   // -> "not a dice expression: d4"
 		[[nodiscard]] std::optional<std::string> text_refusal(

@@ -1,0 +1,77 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=MonsterNameTest.*:EditorSaveTest.*:MonsterRoundTripTest.*:MonsterRegistryTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "params.name = parse_name(key, entry);",
+      "mutated": "params.name = std::string{ key };",
+      "catches": "a monster shown by its key",
+      "test": "MonsterNameTest.EveryMonsterCarriesItsName",
+      "right": "fire wolf",
+      "wrong": "fire_wolf",
+      "says": [
+        "fire_wolf"
+      ]
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "\t\t\tstandardMonsters[id] = parse_full_params(key, root.at(key));\n",
+      "mutated": "\t\t\tstandardMonsters[id] = parse_full_params(key, root.at(key));\n\t\t\tif (standardMonsters[id].corpseName.starts_with(\"dead \"))\n\t\t\t{\n\t\t\t\tstandardMonsters[id].name =\n\t\t\t\t\tstandardMonsters[id].corpseName.substr(5);\n\t\t\t}\n",
+      "catches": "a name worked out from the corpse, which undoes a rename",
+      "test": "EditorSaveTest.AMonsterKeepsTheNameItIsGiven",
+      "right": "cave goblin after a restart",
+      "wrong": "goblin",
+      "says": [
+        "cave goblin"
+      ]
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "\t\t\tif (!entry.contains(\"name\") ||\n\t\t\t\tentry.at(\"name\").get<std::string>().empty())\n",
+      "mutated": "\t\t\tif (!entry.contains(\"name\"))\n",
+      "catches": "an empty name accepted, so messages name nothing",
+      "test": "MonsterNameTest.ARecordWithoutANameIsRefused",
+      "right": "refused",
+      "wrong": "loaded",
+      "says": [
+        "with an empty name"
+      ]
+    },
+    {
+      "file": "src/MonsterRegistry.cpp",
+      "original": "\t\t\tif (!entry.contains(\"name\") ||\n\t\t\t\tentry.at(\"name\").get<std::string>().empty())\n",
+      "mutated": "\t\t\tif (entry.at(\"name\").get<std::string>().empty())\n",
+      "catches": "a record without a name refused without saying whose",
+      "test": "MonsterNameTest.ARecordWithoutANameIsRefused",
+      "right": "the refusal names the goblin",
+      "wrong": "the refusal says only that a key is missing",
+      "says": [
+        "key 'name' not found"
+      ]
+    },
+    {
+      "file": "src/MonsterEditor.cpp",
+      "original": "if (field == FieldId::NAME && text.empty())",
+      "mutated": "if (field == FieldId::NAME && text.empty() && working.name.empty())",
+      "catches": "an empty name taken by the editor, which the next start refuses",
+      "test": "EditorSaveTest.AMonsterKeepsTheNameItIsGiven",
+      "right": "the field stays open",
+      "wrong": "the empty name is taken",
+      "says": [
+        "EditorMode::EDIT_STRING"
+      ]
+    }
+  ]
+}

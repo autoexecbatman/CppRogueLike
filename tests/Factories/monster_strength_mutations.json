@@ -117,9 +117,15 @@
     },
     {
       "file": "data/content/monsters.json",
-      "original": "    \"morale\": 12,\n    \"size\": \"large\",\n    \"strength\": null,\n    \"thaco\": 13,\n",
-      "mutated": "    \"morale\": 12,\n    \"size\": \"large\",\n    \"strength\": {\n      \"exceptional\": 0,\n      \"score\": 18\n    },\n    \"thaco\": 13,\n",
-      "catches": "the troll given a Strength, where it rolls one"
+      "original": "    \"morale\": 12,\n    \"name\": \"troll\",\n    \"size\": \"large\",\n    \"strength\": null,\n    \"thaco\": 13,\n",
+      "mutated": "    \"morale\": 12,\n    \"name\": \"troll\",\n    \"size\": \"large\",\n    \"strength\": {\n      \"exceptional\": 0,\n      \"score\": 18\n    },\n    \"thaco\": 13,\n",
+      "catches": "the troll given a Strength, where it rolls one",
+      "test": "MonsterStrengthTest.EveryOtherMonsterRollsItsStrength",
+      "right": "none in the record",
+      "wrong": "18",
+      "says": [
+        "troll carries a Strength"
+      ]
     }
   ]
 }

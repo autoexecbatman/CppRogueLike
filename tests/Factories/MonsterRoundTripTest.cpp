@@ -130,9 +130,8 @@ namespace CppRL
 			std::runtime_error);
 	}
 
-	// data/content/monsters.json gives dungeon_jailer the display name "Dungeon
-	// Jailer". The parser reads an optional "name" key, so the encoder must
-	// write one.
+	// data/content/monsters.json names dungeon_jailer "Dungeon Jailer", which
+	// its key and its corpse do not give.
 	TEST_F(MonsterRoundTripTest, AuthoredDisplayNameSurvivesASave)
 	{
 		ASSERT_EQ(monsters.get_params("dungeon_jailer").name, "Dungeon Jailer")

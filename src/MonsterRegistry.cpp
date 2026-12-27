@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <cctype>
 #include <filesystem>
 #include <format>
@@ -512,9 +513,40 @@ namespace CppRL
 			return entries;
 		}
 
-		MonsterParams parse_full_params(const nlohmann::json& entry)
+		// The name messages and menus show. A record without one is refused,
+		// and the refusal says whose is missing.
+		//
+		// Example, the fire wolf's record and an empty one:
+		//   parse_name("fire_wolf", record);   // -> "fire wolf"
+		//   parse_name("fire_wolf", nlohmann::json::object());
+		//   // throws: MonsterRegistry::load -- the monster 'fire_wolf' has no
+		//   // name
+		std::string parse_name(
+			std::string_view key,
+			const nlohmann::json& entry)
+		{
+			if (!entry.contains("name") ||
+				entry.at("name").get<std::string>().empty())
+			{
+				throw std::runtime_error(
+					std::format(
+						"MonsterRegistry::load -- the monster '{}' has no name",
+						key));
+			}
+			return entry.at("name").get<std::string>();
+		}
+
+		// The monster a record describes. Throws when a field is missing or
+		// holds what no monster can have.
+		//
+		// Example, the goblin's record from monsters.json:
+		//   parse_full_params("goblin", record).thaco;   // -> 20
+		MonsterParams parse_full_params(
+			std::string_view key,
+			const nlohmann::json& entry)
 		{
 			MonsterParams params;
+			params.name = parse_name(key, entry);
 			params.symbol = TileRefJson::parse_tile(entry.at("tile"));
 			params.color =
 				parse_color_pair(entry.at("color").get<std::string>());
@@ -588,11 +620,6 @@ namespace CppRL
 			params.levelMinimum = entry.at("depth_min").get<int>();
 			params.levelMaximum = entry.at("depth_max").get<int>();
 			params.levelScaling = entry.at("depth_scale").get<float>();
-			// Optional display name - overrides the key-derived fallback.
-			if (entry.contains("name"))
-			{
-				params.name = entry.at("name").get<std::string>();
-			}
 			return params;
 		}
 
@@ -716,17 +743,7 @@ namespace CppRL
 						"MonsterRegistry::load -- missing entry '{}'",
 						key));
 			}
-			MonsterParams& params = standardMonsters[id];
-			params = parse_full_params(root.at(key));
-			const std::string deadPrefix = "dead ";
-			if (params.corpseName.starts_with(deadPrefix))
-			{
-				params.name = params.corpseName.substr(deadPrefix.size());
-			}
-			else
-			{
-				params.name = key;
-			}
+			standardMonsters[id] = parse_full_params(key, root.at(key));
 		}
 
 		// Custom monsters: any remaining JSON entry with a "hit_dice" field
@@ -742,12 +759,7 @@ namespace CppRL
 				continue;
 			}
 
-			MonsterParams params = parse_full_params(entry);
-			if (params.name.empty())
-			{
-				params.name = key;
-			}
-			customMonsters[key] = std::move(params);
+			customMonsters[key] = parse_full_params(key, entry);
 		}
 	}
 
@@ -943,14 +955,17 @@ namespace CppRL
 
 	std::string MonsterRegistry::add_custom(MonsterParams params)
 	{
+		assert(
+			!params.name.empty() &&
+			"MonsterRegistry::add_custom: a monster without a name");
+
 		auto is_taken = [this](std::string_view key) -> bool
 		{
 			return key_to_standard_id(key).has_value() ||
 				customMonsters.contains(key);
 		};
 
-		const std::string base =
-			normalize_key(params.name.empty() ? "new_monster" : params.name);
+		const std::string base = normalize_key(params.name);
 		std::string key = base;
 		if (is_taken(key))
 		{
