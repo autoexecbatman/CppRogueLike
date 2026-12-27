@@ -9,48 +9,11 @@ jobs:
   screen:
     runs-on: windows-latest
     steps:
-    - name: List the modes and try to change the size
-      shell: pwsh
+    - name: Enlarge the screen
+      run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+    - name: Read it in the next step
       run: |
-        Add-Type @'
-        using System;
-        using System.Runtime.InteropServices;
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        public struct DeviceMode
-        {
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string deviceName;
-            public ushort specVersion, driverVersion, size, driverExtra;
-            public uint fields;
-            public int positionX, positionY;
-            public uint orientation, fixedOutput;
-            public short color, duplex, yResolution, ttOption, collate;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string formName;
-            public ushort logPixels;
-            public uint bitsPerPel, width, height, flags, frequency;
-            public uint icmMethod, icmIntent, mediaType, ditherType, reserved1, reserved2, panningWidth, panningHeight;
-        }
-        public static class Screen
-        {
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-            public static extern bool EnumDisplaySettingsW(string device, int mode, ref DeviceMode found);
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-            public static extern int ChangeDisplaySettingsW(ref DeviceMode wanted, uint flags);
-            [DllImport("user32.dll")]
-            public static extern int GetSystemMetrics(int index);
-        }
-        '@
-        function Show-Size { "screen now: $([Screen]::GetSystemMetrics(0)) x $([Screen]::GetSystemMetrics(1))" }
-        Get-CimInstance Win32_VideoController | Format-List Name, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution
-        Show-Size
-        $mode = New-Object DeviceMode
-        $mode.size = [Runtime.InteropServices.Marshal]::SizeOf([type][DeviceMode])
-        $modes = for ($index = 0; [Screen]::EnumDisplaySettingsW($null, $index, [ref]$mode); ++$index) { "$($mode.width)x$($mode.height)" }
-        "modes: $(($modes | Select-Object -Unique) -join ', ')"
-        if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { "Set-DisplayResolution exists"; try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { $_.Exception.Message } } else { "no Set-DisplayResolution" }
-        Show-Size
-        [void][Screen]::EnumDisplaySettingsW($null, -1, [ref]$mode)
-        $mode.width = 1920
-        $mode.height = 1080
-        $mode.fields = 0x180000
-        "ChangeDisplaySettings answers $([Screen]::ChangeDisplaySettingsW([ref]$mode, 0))"
-        Show-Size
+        Get-CimInstance Win32_VideoController | Format-List CurrentHorizontalResolution, CurrentVerticalResolution
+        Add-Type -AssemblyName System.Windows.Forms
+        "bounds $([Windows.Forms.Screen]::PrimaryScreen.Bounds) work area $([Windows.Forms.Screen]::PrimaryScreen.WorkingArea)"
