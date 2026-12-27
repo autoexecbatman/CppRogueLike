@@ -253,7 +253,6 @@ namespace CppRL
 			inventoryData(CreatureInventory(50))
 		{
 			add_state(ActorState::BLOCKS);
-			/*add_state(ActorState::FOV_ONLY);*/
 		};
 
 		// Replaces this creature's slots wholesale. Authored per creature in
@@ -1053,6 +1052,14 @@ namespace CppRL
 		// kill's credit is take_damage_and_check_death's, which knows who dealt
 		// it.
 		virtual void die(GameContext& ctx);
+
+		// False, since a creature may have walked off. True for a mimic in
+		// disguise, which stands still as the item it looks like.
+		//
+		// Example:
+		//   goblin.stays_where_seen();           // -> false
+		//   disguisedMimic.stays_where_seen();   // -> true
+		[[nodiscard]] bool stays_where_seen() const noexcept override;
 
 		TileRef get_display_tile() const noexcept override;
 		ColorPairId get_display_color() const noexcept override;

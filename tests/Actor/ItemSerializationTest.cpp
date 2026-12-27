@@ -213,7 +213,7 @@ namespace CppRL
 	TEST_F(ItemSerializationTest, States_SavedAndLoaded)
 	{
 		auto original = create_test_item();
-		original->add_state(ActorState::FOV_ONLY);
+		original->add_state(ActorState::IS_INVISIBLE);
 
 		nlohmann::json j;
 		original->save(j);
@@ -223,13 +223,13 @@ namespace CppRL
 			ActorData{ TileRef{}, "temp", ColorPairId::WHITE_BLACK });
 		loaded->load(j);
 
-		EXPECT_TRUE(loaded->has_state(ActorState::FOV_ONLY));
+		EXPECT_TRUE(loaded->has_state(ActorState::IS_INVISIBLE));
 	}
 
 	TEST_F(ItemSerializationTest, States_AbsentState_StaysAbsent)
 	{
 		auto original = create_test_item();
-		// Don't add FOV_ONLY
+		// Don't add IS_INVISIBLE
 
 		nlohmann::json j;
 		original->save(j);
@@ -239,14 +239,14 @@ namespace CppRL
 			ActorData{ TileRef{}, "temp", ColorPairId::WHITE_BLACK });
 		loaded->load(j);
 
-		EXPECT_FALSE(loaded->has_state(ActorState::FOV_ONLY));
+		EXPECT_FALSE(loaded->has_state(ActorState::IS_INVISIBLE));
 	}
 
 	TEST_F(ItemSerializationTest, States_LoadClearsPreviousStates)
 	{
 		// Regression test: loading should clear existing states, not accumulate
 		auto original = create_test_item();
-		// Original has no FOV_ONLY
+		// Original has no IS_INVISIBLE
 
 		nlohmann::json j;
 		original->save(j);
@@ -255,21 +255,21 @@ namespace CppRL
 		auto loaded = std::make_unique<Item>(
 			Vector2D{ 0, 0 },
 			ActorData{ TileRef{}, "temp", ColorPairId::WHITE_BLACK });
-		loaded->add_state(ActorState::FOV_ONLY); // Pre-existing state
-		ASSERT_TRUE(loaded->has_state(ActorState::FOV_ONLY));
+		loaded->add_state(ActorState::IS_INVISIBLE); // Pre-existing state
+		ASSERT_TRUE(loaded->has_state(ActorState::IS_INVISIBLE));
 
 		// Load should REPLACE states, not ADD to them
 		loaded->load(j);
 
 		// After loading, the pre-existing state should be gone
-		EXPECT_FALSE(loaded->has_state(ActorState::FOV_ONLY))
+		EXPECT_FALSE(loaded->has_state(ActorState::IS_INVISIBLE))
 			<< "Loading should clear previous states, not accumulate";
 	}
 
 	TEST_F(ItemSerializationTest, States_MultipleStates_AllPreserved)
 	{
 		auto original = create_test_item();
-		original->add_state(ActorState::FOV_ONLY);
+		original->add_state(ActorState::IS_INVISIBLE);
 		original->add_state(ActorState::BLOCKS);
 
 		nlohmann::json j;
@@ -280,7 +280,7 @@ namespace CppRL
 			ActorData{ TileRef{}, "temp", ColorPairId::WHITE_BLACK });
 		loaded->load(j);
 
-		EXPECT_TRUE(loaded->has_state(ActorState::FOV_ONLY));
+		EXPECT_TRUE(loaded->has_state(ActorState::IS_INVISIBLE));
 		EXPECT_TRUE(loaded->has_state(ActorState::BLOCKS));
 	}
 

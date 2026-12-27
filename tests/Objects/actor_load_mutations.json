@@ -64,8 +64,14 @@
     {
       "file": "src/Actor.cpp",
       "original": "\t\t\tstates.push_back(saved_enum_value(\n\t\t\t\tstate,\n\t\t\t\t\"Actor::load\",\n\t\t\t\t\"states\",\n\t\t\t\t\"ActorState\",\n\t\t\t\t&actor_state_from));",
-      "mutated": "\t\t\tstates.push_back(ActorState::FOV_ONLY);",
-      "catches": "the saved states replaced on load"
+      "mutated": "\t\t\tstates.push_back(ActorState::IS_HELD);",
+      "catches": "the saved states replaced on load",
+      "test": "ActorLoadTest.ARoundTripKeepsPositionDirectionAndStates",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the saved state was lost"
+      ]
     }
   ]
 }

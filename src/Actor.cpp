@@ -32,15 +32,14 @@ namespace CppRL
 		// is a compile error (C4062, -Wswitch).
 		//
 		// Example:
-		//   actor_state_from(10);    // -> ActorState::IS_SURPRISED
-		//   actor_state_from(11);    // -> nullopt
+		//   actor_state_from(9);     // -> ActorState::IS_SURPRISED
+		//   actor_state_from(10);    // -> nullopt
 		std::optional<ActorState> actor_state_from(int saved)
 		{
 			const ActorState candidate = static_cast<ActorState>(saved);
 			switch (candidate)
 			{
 			case ActorState::BLOCKS:
-			case ActorState::FOV_ONLY:
 			case ActorState::CAN_SWIM:
 			case ActorState::CAN_FLY:
 			case ActorState::IS_INVISIBLE:
@@ -169,20 +168,25 @@ namespace CppRL
 		}
 	}
 
-	// check if the actor is visible
 	bool Actor::is_visible(const GameContext& ctx) const noexcept
 	{
 		assert(ctx.map && "Actor::is_visible: called without a map");
 
-		// Invisible actors are hidden unless there's special detection
+		// Invisibility hides it even in plain view.
 		if (has_state(ActorState::IS_INVISIBLE))
 		{
 			return false;
 		}
 
 		const bool isRemembered =
-			!has_state(ActorState::FOV_ONLY) && ctx.map->is_explored(position);
-		return isRemembered || ctx.map->is_in_fov(position);
+			stays_where_seen() && ctx.map->is_explored(position);
+		return isRemembered || ctx.map->is_in_fov(position) ||
+			ctx.map->is_revealed();
+	}
+
+	bool Actor::stays_where_seen() const noexcept
+	{
+		return true;
 	}
 
 } // namespace CppRL

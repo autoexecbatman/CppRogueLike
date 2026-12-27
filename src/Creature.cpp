@@ -2073,6 +2073,12 @@ namespace CppRL
 		}
 	}
 
+	bool Creature::stays_where_seen() const noexcept
+	{
+		// The player has no Ai.
+		return ai && ai->is_disguised();
+	}
+
 	TileRef Creature::get_display_tile() const noexcept
 	{
 		if (is_invisible())

@@ -89,6 +89,11 @@ namespace CppRL
 			return AiType::MIMIC;
 		}
 
+		[[nodiscard]] bool is_disguised() const noexcept override
+		{
+			return isDisguised;
+		}
+
 		void load(const nlohmann::json& source) override;
 		void save(nlohmann::json& output) const override;
 	};

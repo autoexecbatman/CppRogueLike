@@ -202,6 +202,7 @@ namespace CppRL
 	void Map::init_tiles()
 	{
 		tiles.clear();
+		revealed = false;
 
 		// Reset with tiles, so is_unobstructed and is_wall agree when
 		// init_tiles runs alone, as tests run it. A new FovCell is neither
@@ -287,6 +288,7 @@ namespace CppRL
 		seed = source.at("seed").get<int>();
 
 		tiles.clear();
+		revealed = false;
 		for (const auto& tileJson : source.at("tiles"))
 		{
 			Vector2D position(
@@ -1927,6 +1929,12 @@ namespace CppRL
 		{
 			tile.explored = true;
 		}
+		revealed = true;
+	}
+
+	bool Map::is_revealed() const noexcept
+	{
+		return revealed;
 	}
 
 	// regenerate map

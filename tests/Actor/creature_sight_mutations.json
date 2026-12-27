@@ -1,0 +1,163 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=CreatureSightTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Actor.cpp",
+      "original": "\t\t\tstays_where_seen() && ctx.map->is_explored(position);\n",
+      "mutated": "\t\t\tctx.map->is_explored(position);\n",
+      "catches": "every creature drawn on explored ground",
+      "test": "CreatureSightTest.ACreatureBehindAWallIsNotSeen",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a goblin is seen through the wall"
+      ]
+    },
+    {
+      "file": "src/Actor.cpp",
+      "original": "\t\t\tstays_where_seen() && ctx.map->is_explored(position);\n",
+      "mutated": "\t\t\tstays_where_seen();\n",
+      "catches": "things drawn on ground never explored",
+      "test": "CreatureSightTest.AnItemStaysWhereItWasSeen",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "on ground never explored"
+      ]
+    },
+    {
+      "file": "src/Actor.cpp",
+      "original": "\t\treturn isRemembered || ctx.map->is_in_fov(position) ||\n\t\t\tctx.map->is_revealed();\n",
+      "mutated": "\t\treturn isRemembered || ctx.map->is_revealed();\n",
+      "catches": "nothing that moves ever drawn, the hero among it",
+      "test": "CreatureSightTest.TheHeroIsSeenOnTheirOwnSquare",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "mock.player->is_visible(ctx)",
+        "Actual: false"
+      ]
+    },
+    {
+      "file": "src/Actor.cpp",
+      "original": "\t\tif (has_state(ActorState::IS_INVISIBLE))\n\t\t{\n\t\t\treturn false;\n",
+      "mutated": "\t\tif (has_state(ActorState::IS_INVISIBLE))\n\t\t{\n\t\t\treturn ctx.map->is_in_fov(position);\n",
+      "catches": "an invisible creature drawn when it is in view",
+      "test": "CreatureSightTest.AnInvisibleCreatureInViewIsNotSeen",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "goblin->is_visible(ctx)",
+        "Actual: true"
+      ]
+    },
+    {
+      "file": "src/Actor.cpp",
+      "original": "\tbool Actor::stays_where_seen() const noexcept\n\t{\n\t\treturn true;\n",
+      "mutated": "\tbool Actor::stays_where_seen() const noexcept\n\t{\n\t\treturn false;\n",
+      "catches": "an item gone from the map once it is out of view",
+      "test": "CreatureSightTest.AnItemStaysWhereItWasSeen",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "on explored ground"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\treturn ai && ai->is_disguised();\n",
+      "mutated": "\t\treturn false;\n",
+      "catches": "a disguised mimic gone once it is out of view",
+      "test": "CreatureSightTest.AMimicInDisguiseStaysAsAnItemDoes",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the mimic gave itself away by vanishing"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\treturn ai && ai->is_disguised();\n",
+      "mutated": "\t\treturn ai != nullptr;\n",
+      "catches": "every monster remembered as if it were disguised",
+      "test": "CreatureSightTest.ACreatureBehindAWallIsNotSeen",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a goblin is seen through the wall"
+      ]
+    },
+    {
+      "file": "src/AiMimic.h",
+      "original": "\t\t\treturn isDisguised;\n",
+      "mutated": "\t\t\treturn true;\n",
+      "catches": "a mimic taken for an item after it showed itself",
+      "test": "CreatureSightTest.AMimicThatShowedItselfIsACreatureAgain",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a revealed mimic is seen through the wall"
+      ]
+    },
+    {
+      "file": "src/Ai.h",
+      "original": "\t\t[[nodiscard]] virtual bool is_disguised() const noexcept\n\t\t{\n\t\t\treturn false;\n",
+      "mutated": "\t\t[[nodiscard]] virtual bool is_disguised() const noexcept\n\t\t{\n\t\t\treturn true;\n",
+      "catches": "a mind that says nothing of a disguise counted as disguised",
+      "test": "CreatureSightTest.AConfusedMimicMovesSoItIsNotRemembered",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a walking item is seen through the wall"
+      ]
+    },
+    {
+      "file": "src/Actor.cpp",
+      "original": "\t\treturn isRemembered || ctx.map->is_in_fov(position) ||\n\t\t\tctx.map->is_revealed();\n",
+      "mutated": "\t\treturn isRemembered || ctx.map->is_in_fov(position);\n",
+      "catches": "a revealed map that shows no creature",
+      "test": "CreatureSightTest.ARevealedMapShowsEveryCreature",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "the goblin is hidden on a revealed map"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\ttiles.clear();\n\t\trevealed = false;\n\n\t\t// Reset with tiles, so is_unobstructed",
+      "mutated": "\t\ttiles.clear();\n\n\t\t// Reset with tiles, so is_unobstructed",
+      "catches": "the level after a revealed one starting revealed",
+      "test": "CreatureSightTest.ANewLevelIsNotRevealed",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the next level started revealed"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\ttiles.clear();\n\t\trevealed = false;\n\t\tfor (const auto& tileJson",
+      "mutated": "\t\ttiles.clear();\n\t\tfor (const auto& tileJson",
+      "catches": "a game loaded into a revealed level staying revealed",
+      "test": "CreatureSightTest.ALoadedLevelIsNotRevealed",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the loaded level was still revealed"
+      ]
+    }
+  ]
+}

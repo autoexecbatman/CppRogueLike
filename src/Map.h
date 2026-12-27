@@ -83,6 +83,8 @@ namespace CppRL
 	private:
 		int mapWidth{};
 		int mapHeight{};
+		// Never saved: a loaded level hides its creatures again.
+		bool revealed{ false };
 
 		Vector2D get_map_size() const noexcept
 		{
@@ -234,7 +236,22 @@ namespace CppRL
 			Vector2D pos,
 			const GameContext& ctx) const noexcept;
 		std::vector<std::vector<Tile>> get_map() const noexcept;
-		void reveal(); // reveal the map
+
+		// Marks every square explored and shows every creature on the level,
+		// for debugging. Lasts until a new level is made or a game is loaded.
+		//
+		// Example:
+		//   map.reveal();
+		//   map.is_explored(farSquare);   // -> true
+		//   map.is_revealed();            // -> true
+		void reveal();
+
+		// Whether reveal() was called on this level.
+		//
+		// Example, on a new level:
+		//   map.is_revealed();   // -> false
+		[[nodiscard]] bool is_revealed() const noexcept;
+
 		void regenerate(GameContext& ctx); // regenerate the map
 
 		int get_width() const noexcept { return mapWidth; }

@@ -192,6 +192,16 @@ namespace CppRL
 		{
 		}
 
+		// Whether its creature passes for an item, standing still as one.
+		//
+		// Example:
+		//   mimic.ai->is_disguised();    // -> true until the player is near
+		//   goblin.ai->is_disguised();   // -> false
+		[[nodiscard]] virtual bool is_disguised() const noexcept
+		{
+			return false;
+		}
+
 		// A fresh Ai of this kind, as a monster built from its record gets it;
 		// nothing is restored into it.
 		//

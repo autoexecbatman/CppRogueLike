@@ -25,7 +25,6 @@ namespace CppRL
 	enum class ActorState
 	{
 		BLOCKS,
-		FOV_ONLY,
 		CAN_SWIM,
 		CAN_FLY,
 		IS_INVISIBLE,
@@ -69,7 +68,23 @@ namespace CppRL
 
 		int get_tile_distance(Vector2D tilePosition) const noexcept;
 		void render(const GameContext& ctx) const noexcept;
+
+		// Whether the player sees it: its square is in view, or was explored
+		// and this stays where it was seen. A revealed map shows it anywhere,
+		// and invisibility hides it always.
+		//
+		// Example, on an explored square behind a wall:
+		//   ration.is_visible(ctx);   // -> true
+		//   goblin.is_visible(ctx);   // -> false
 		bool is_visible(const GameContext& ctx) const noexcept;
+
+		// Whether it is still where it was last seen. An item, a stair or a web
+		// never moves by itself.
+		//
+		// Example:
+		//   ration.stays_where_seen();   // -> true
+		//   goblin.stays_where_seen();   // -> false, it may have walked off
+		[[nodiscard]] virtual bool stays_where_seen() const noexcept;
 
 		virtual TileRef get_display_tile() const noexcept
 		{
