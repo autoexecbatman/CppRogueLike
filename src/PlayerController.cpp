@@ -32,7 +32,6 @@
 #include "DisplayManager.h"
 #include "GameContext.h"
 #include "InputHandler.h"
-#include "InputSystem.h"
 #include "InventoryData.h"
 #include "InventoryOperations.h"
 #include "InventoryUI.h"
@@ -62,6 +61,7 @@
 #include "ThiefSkills.h"
 #include "TileConfig.h"
 #include "TileType.h"
+#include "TileUnderMouse.h"
 #include "Trap.h"
 #include "TurnSchedule.h"
 #include "TurnUndead.h"
@@ -725,35 +725,6 @@ namespace CppRL
 		return false;
 	}
 
-	bool PlayerController::resolve_mouse_world_tile(
-		GameContext& ctx,
-		Vector2D& out_world_tile) const
-	{
-		assert(
-			ctx.map &&
-			"PlayerController::resolve_mouse_world_tile: called without a map");
-		assert(
-			ctx.inputSystem &&
-			"PlayerController::resolve_mouse_world_tile: called without an inputSystem");
-		if (!ctx.renderer)
-		{
-			return false;
-		}
-
-		int tileSize = ctx.renderer->get_tile_size();
-		if (tileSize <= 0)
-		{
-			return false;
-		}
-
-		out_world_tile = ctx.inputSystem->get_mouse_world_tile(
-			ctx.renderer->get_camera_x(),
-			ctx.renderer->get_camera_y(),
-			tileSize);
-
-		return ctx.map->is_in_bounds(out_world_tile);
-	}
-
 	void PlayerController::flush_fov(GameContext& ctx)
 	{
 		assert(ctx.map && "PlayerController::flush_fov: called without a map");
@@ -1182,11 +1153,12 @@ namespace CppRL
 			ctx.map &&
 			"PlayerController::handle_left_click: called without a map");
 
-		Vector2D world_tile;
-		if (!resolve_mouse_world_tile(ctx, world_tile))
+		const std::optional<Vector2D> clicked = tile_under_mouse(ctx);
+		if (!clicked)
 		{
 			return;
 		}
+		Vector2D world_tile = *clicked;
 
 		if (world_tile == playerOwner.position)
 		{
@@ -1257,11 +1229,12 @@ namespace CppRL
 			ctx.map &&
 			"PlayerController::handle_right_click: called without a map");
 
-		Vector2D world_tile;
-		if (!resolve_mouse_world_tile(ctx, world_tile))
+		const std::optional<Vector2D> clicked = tile_under_mouse(ctx);
+		if (!clicked)
 		{
 			return;
 		}
+		const Vector2D world_tile = *clicked;
 
 		// The menu opens over the clicked tile, at the corner the tile is drawn
 		// from.

@@ -142,14 +142,26 @@
     {
       "file": "src/InventoryUI.cpp",
       "original": "\t\t\t// Refused by a curse, which says so itself.\n\t\t\tif (!player.unequip_item(slot, ctx))\n\t\t\t{\n\t\t\t\treturn;\n\t\t\t}\n",
-      "mutated": "\t\t\tplayer.unequip_item(slot, ctx);\n",
-      "catches": "a cursed item that stays on charged and reported as taken off"
+      "mutated": "\t\t\tstatic_cast<void>(player.unequip_item(slot, ctx));\n",
+      "catches": "a cursed item that stays on charged and reported as taken off",
+      "test": "ActionPaidOnceTest.ACursedItemThatStaysOnCostsNothing",
+      "right": "0",
+      "wrong": "one round",
+      "says": [
+        "open.window.cost_in_menu(GameKey::ENTER, 0)"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
       "original": "\t\t\tif (!player.unequip_item(slot, ctx))\n\t\t\t{\n\t\t\t\treturn;\n\t\t\t}\n\t\t\t// Off the body and onto the floor is one act.\n",
-      "mutated": "\t\t\tplayer.unequip_item(slot, ctx);\n",
-      "catches": "a cursed item that cannot be dropped costing a round"
+      "mutated": "\t\t\tstatic_cast<void>(player.unequip_item(slot, ctx));\n",
+      "catches": "a cursed item that cannot be dropped costing a round",
+      "test": "ActionPaidOnceTest.ACursedItemThatStaysOnCostsNothing",
+      "right": "0",
+      "wrong": "one round",
+      "says": [
+        "open.window.cost_in_menu(GameKey::DROP, 0)"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",

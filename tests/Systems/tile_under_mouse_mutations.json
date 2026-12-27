@@ -1,0 +1,173 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=TileUnderMouseTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "pixel.y < hud_top(renderer);",
+      "mutated": "pixel.y <= hud_top(renderer);",
+      "catches": "a click on the first row of the panels walks the hero",
+      "test": "TileUnderMouseTest.ThePanelsCoverTheMap",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "pixel.y < hud_top(renderer);",
+      "mutated": "pixel.y < hud_top(renderer) - 1;",
+      "catches": "the last row of the map above the panels answers nothing",
+      "test": "TileUnderMouseTest.ThePanelsCoverTheMap",
+      "right": "a walk",
+      "wrong": "no walk",
+      "says": [
+        "a tile in sight was refused"
+      ]
+    },
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "if (!isOnMapView || ctx.minimap->covers(pixel, *ctx.map, renderer))",
+      "mutated": "if (!isOnMapView)",
+      "catches": "a click on the open minimap walks the hero",
+      "test": "TileUnderMouseTest.TheOpenMinimapCoversTheMap",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "pixel.x >= 0 && pixel.y >= 0 &&",
+      "mutated": "pixel.y >= 0 &&",
+      "catches": "a place left of the window walks the hero",
+      "test": "TileUnderMouseTest.NothingLiesOutsideTheWindow",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "pixel.x >= 0 && pixel.y >= 0 &&",
+      "mutated": "pixel.x >= 0 &&",
+      "catches": "a place above the window walks the hero",
+      "test": "TileUnderMouseTest.NothingLiesOutsideTheWindow",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "pixel.x < renderer.get_screen_width() &&",
+      "mutated": "pixel.x <= renderer.get_screen_width() &&",
+      "catches": "a place right of the window walks the hero",
+      "test": "TileUnderMouseTest.NothingLiesOutsideTheWindow",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/TileUnderMouse.cpp",
+      "original": "if (!ctx.map->is_in_bounds(tile))",
+      "mutated": "if (false)",
+      "catches": "a tile given beyond the map's edge",
+      "test": "TileUnderMouseTest.NothingLiesBeyondTheMap",
+      "right": "std::nullopt",
+      "wrong": "column 10 of a level 10 wide",
+      "says": [
+        "a tile was given where none is drawn"
+      ]
+    },
+    {
+      "file": "src/Minimap.cpp",
+      "original": "\t\tif (!visible)\n\t\t{\n\t\t\treturn false;\n\t\t}\n\t\tconst MinimapPlace place",
+      "mutated": "\t\tconst MinimapPlace place",
+      "catches": "a closed minimap still swallows the clicks where it was",
+      "test": "TileUnderMouseTest.AClosedMinimapCoversNothing",
+      "right": "a walk",
+      "wrong": "no walk",
+      "says": [
+        "a tile in sight was refused"
+      ]
+    },
+    {
+      "file": "src/Minimap.cpp",
+      "original": "pixel.x >= place.left &&",
+      "mutated": "pixel.x > place.left &&",
+      "catches": "the left edge of the minimap's frame lets a click through",
+      "test": "TileUnderMouseTest.TheOpenMinimapCoversTheMap",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/Minimap.cpp",
+      "original": "pixel.x < place.left + place.width &&",
+      "mutated": "pixel.x <= place.left + place.width &&",
+      "catches": "the map right of the minimap's frame answers nothing",
+      "test": "TileUnderMouseTest.TheOpenMinimapCoversTheMap",
+      "right": "a walk",
+      "wrong": "no walk",
+      "says": [
+        "a tile in sight was refused"
+      ]
+    },
+    {
+      "file": "src/Minimap.cpp",
+      "original": "pixel.y >= place.top &&",
+      "mutated": "pixel.y > place.top &&",
+      "catches": "the top edge of the minimap's frame lets a click through",
+      "test": "TileUnderMouseTest.TheOpenMinimapCoversTheMap",
+      "right": "no walk",
+      "wrong": "a walk",
+      "says": [
+        "a covered tile was walked to"
+      ]
+    },
+    {
+      "file": "src/Minimap.cpp",
+      "original": "pixel.y < place.top + place.height;",
+      "mutated": "pixel.y <= place.top + place.height;",
+      "catches": "the map below the minimap's frame answers nothing",
+      "test": "TileUnderMouseTest.TheOpenMinimapCoversTheMap",
+      "right": "a walk",
+      "wrong": "no walk",
+      "says": [
+        "a tile in sight was refused"
+      ]
+    },
+    {
+      "file": "src/GameLoopCoordinator.cpp",
+      "original": "if (!hovered || !ctx.map->is_explored(*hovered))",
+      "mutated": "if (!hovered)",
+      "catches": "the hover text names a tile the player has not seen",
+      "test": "TileUnderMouseTest.AnUnseenTileIsNotNamed",
+      "right": "nothing drawn",
+      "wrong": "a marked tile",
+      "says": [
+        "an unseen tile was named"
+      ]
+    }
+  ]
+}

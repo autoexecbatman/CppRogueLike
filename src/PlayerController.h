@@ -94,9 +94,6 @@ namespace CppRL
 		void confirm_attack_on_peaceful(Creature& target, GameContext& ctx);
 		void strike(Creature& target, GameContext& ctx);
 		Vector2D handle_direction_input(int dirKey, GameContext& ctx);
-		bool resolve_mouse_world_tile(
-			GameContext& ctx,
-			Vector2D& out_world_tile) const;
 		void flush_fov(GameContext& ctx);
 		bool is_mouse_pending_cancelled(GameContext& ctx) const;
 		bool handle_mouse_path(GameContext& ctx);
@@ -106,7 +103,8 @@ namespace CppRL
 		// them and picks up otherwise. Clicking an adjacent creature attacks it
 		// at once; a distant one is not walked to, because a route never runs
 		// through a creature. Any other tile begins a path, and a tile holding
-		// an item or a door walks to pick up or to open.
+		// an item or a door walks to pick up or to open. A click where no tile
+		// is drawn, as on the panels, does nothing.
 		//
 		// Example, clicking a tile two squares away that holds a potion:
 		//   handle_left_click(ctx);
@@ -114,9 +112,8 @@ namespace CppRL
 		void handle_left_click(GameContext& ctx);
 		// Opens a context menu for whatever is under the cursor, built from
 		// what is actually there: an item on the tile adds "Pick up", a door
-		// adds its own actions. A menu always opens, because "Cancel" is
-		// appended unconditionally - an empty tile gets a menu offering only
-		// that.
+		// adds its own actions, and "Cancel" comes last. No menu opens where
+		// there is nothing to do, as on rock, on the panels or on the minimap.
 		//
 		// Example, right-clicking a tile holding a dagger:
 		//   handle_right_click(ctx);

@@ -215,6 +215,12 @@ namespace CppRL
 				// The pack's equipment page draws its slots.
 				load_sheet(hidden.renderer, TileSheet::SHEET_SLOTS);
 				world.ctx.renderer = &hidden.renderer;
+				// The camera follows the hero, as in play.
+				hidden.renderer.set_camera_center(
+					START.x,
+					START.y,
+					get_map_width(),
+					get_map_height());
 			}
 
 			// Puts the pointer on the middle of a tile.
@@ -347,12 +353,7 @@ namespace CppRL
 		void a_clicked_menu_entry_costs_one_attack()
 		{
 			WindowedWorld open{};
-			Renderer& renderer = open.hidden.renderer;
-			renderer.set_camera_center(
-				START.x,
-				START.y,
-				get_map_width(),
-				get_map_height());
+			const Renderer& renderer = open.hidden.renderer;
 			const int tileTop =
 				EAST.y * renderer.get_tile_size() - renderer.get_camera_y();
 			EXPECT_NE(tileTop % renderer.get_tile_size(), 0);

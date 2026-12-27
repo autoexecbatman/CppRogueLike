@@ -17,8 +17,8 @@ namespace CppRL
 	//
 	// A body plan is the set of slots a creature has at all, which is a
 	// different question from what is currently in them. Templates are shared
-	// vocabulary: sixteen monsters and the player are all built on "humanoid",
-	// so the composition is written once and named many times.
+	// vocabulary: the player and every monster with a human shape are built on
+	// "humanoid", so the composition is written once and named many times.
 	//
 	// A body has only the slots its shape allows. Living snakes leave no room
 	// for a helmet, so "serpent_haired" is a humanoid body without the head

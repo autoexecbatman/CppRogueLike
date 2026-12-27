@@ -17,6 +17,11 @@ namespace CppRL
 		void handle_update_phase(GameContext& ctx, Gui& gui);
 		void handle_render_phase(GameContext& ctx, Gui& gui);
 		void handle_menu_check(GameContext& ctx);
+
+	protected:
+		// Marks the tile of the map under the mouse and names it with what
+		// lies on it. Draws nothing over a tile the player has not seen, nor
+		// where tile_under_mouse gives none.
 		void draw_hover_tooltip(GameContext& ctx);
 
 	public:

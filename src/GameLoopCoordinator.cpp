@@ -5,6 +5,7 @@
 #include <format>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,6 +41,7 @@
 #include "SpellTile.h"
 #include "TileConfig.h"
 #include "TileFeature.h"
+#include "TileUnderMouse.h"
 #include "Trap.h"
 #include "TurnSchedule.h"
 #include "Vector2D.h"
@@ -377,59 +379,21 @@ namespace CppRL
 		assert(
 			ctx.map &&
 			"GameLoopCoordinator::draw_hover_tooltip: called without a map");
-		assert(
-			ctx.inputSystem &&
-			"GameLoopCoordinator::draw_hover_tooltip: called without an inputSystem");
-		if (!ctx.renderer)
+
+		const std::optional<Vector2D> hovered = tile_under_mouse(ctx);
+		if (!hovered || !ctx.map->is_explored(*hovered))
 		{
 			return;
 		}
-
-		int tileSize = ctx.renderer->get_tile_size();
-		if (tileSize <= 0)
-		{
-			return;
-		}
-
-		int cam_x = ctx.renderer->get_camera_x();
-		int cam_y = ctx.renderer->get_camera_y();
-
-		// Correct world tile: combined division avoids split-integer rounding
-		// error when cam_x is not tile-aligned (an odd get_viewport_cols() on
-		// web).
-		Vector2D world_tile =
-			ctx.inputSystem->get_mouse_world_tile(cam_x, cam_y, tileSize);
+		const Vector2D world_tile = *hovered;
 
 		// Screen pixel position - same formula as tile rendering so the square
 		// tracks the actual rendered tile regardless of camera alignment.
-		int tilePixelX = world_tile.x * tileSize - cam_x;
-		int tilePixelY = world_tile.y * tileSize - cam_y;
-
-		// Ignore cursor over the GUI panel rows at the bottom
-		int map_rows = ctx.renderer->get_viewport_rows() -
-			ctx.renderer->get_gui_reserve_rows();
-
-		if (tilePixelX < 0 || tilePixelY < 0)
-		{
-			return;
-		}
-		if (tilePixelY / tileSize >= map_rows)
-		{
-			return;
-		}
-		if (tilePixelX / tileSize >= ctx.renderer->get_viewport_cols())
-		{
-			return;
-		}
-
-		if (!ctx.map->is_in_bounds(world_tile))
-		{
-			return;
-		}
-		if (!ctx.map->is_explored(world_tile))
-		{
-			return;
-		}
+		const int tileSize = ctx.renderer->get_tile_size();
+		const int tilePixelX =
+			world_tile.x * tileSize - ctx.renderer->get_camera_x();
+		const int tilePixelY =
+			world_tile.y * tileSize - ctx.renderer->get_camera_y();
 
 		bool in_fov = ctx.map->is_in_fov(world_tile);
 

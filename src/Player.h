@@ -28,6 +28,28 @@ namespace CppRL
 	// than a circle.
 	inline constexpr int REST_DANGER_RADIUS = 5;
 
+	// The six a character can be, in the order the race menu offers them. NONE
+	// is not among them: it is the state a Player has before a race is chosen,
+	// not a choice.
+	inline constexpr std::array<PlayerRaceState, 6> ALL_PLAYER_RACE{
+		PlayerRaceState::HUMAN,
+		PlayerRaceState::DWARF,
+		PlayerRaceState::ELF,
+		PlayerRaceState::GNOME,
+		PlayerRaceState::HALFELF,
+		PlayerRaceState::HALFLING
+	};
+
+	// The four classes a character can be, in the order the class menu offers
+	// them. MONSTER is not among them: it is the class of every creature that
+	// is not a player.
+	inline constexpr std::array<CreatureClass, 4> ALL_PLAYER_CLASS{
+		CreatureClass::FIGHTER,
+		CreatureClass::ROGUE,
+		CreatureClass::CLERIC,
+		CreatureClass::WIZARD
+	};
+
 	class Player : public Creature
 	{
 	private:
@@ -224,28 +246,6 @@ namespace CppRL
 		};
 
 		DualWieldInfo get_dual_wield_info() const noexcept;
-	};
-
-	// The six a character can be, in the order the race menu offers them. NONE
-	// is not among them: it is the state a Player has before a race is chosen,
-	// not a choice.
-	inline constexpr std::array<PlayerRaceState, 6> ALL_PLAYER_RACE{
-		PlayerRaceState::HUMAN,
-		PlayerRaceState::DWARF,
-		PlayerRaceState::ELF,
-		PlayerRaceState::GNOME,
-		PlayerRaceState::HALFELF,
-		PlayerRaceState::HALFLING
-	};
-
-	// The four classes a character can be, in the order the class menu offers
-	// them. MONSTER is not among them: it is the class of every creature that
-	// is not a player.
-	inline constexpr std::array<CreatureClass, 4> ALL_PLAYER_CLASS{
-		CreatureClass::FIGHTER,
-		CreatureClass::ROGUE,
-		CreatureClass::CLERIC,
-		CreatureClass::WIZARD
 	};
 
 	// What a class is called on screen. **This is the only place a class's name

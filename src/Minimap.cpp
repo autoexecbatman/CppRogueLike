@@ -12,6 +12,7 @@
 #include "Stairs.h"
 #include "TileConfig.h"
 #include "TileDefinition.h"
+#include "Vector2D.h"
 
 namespace CppRL
 {
@@ -30,6 +31,39 @@ namespace CppRL
 		constexpr int PADDING = 8;
 		// Pixels the opaque frame extends past the map on every side.
 		constexpr int BORDER = 3;
+
+		// Where the minimap lies in the window, its frame included, and how
+		// many pixels one tile of the map takes in it.
+		struct MinimapPlace
+		{
+			int left{ 0 };
+			int top{ 0 };
+			int width{ 0 };
+			int height{ 0 };
+			int tilePx{ 0 };
+		};
+
+		// In the top right corner. The tile takes the largest whole number of
+		// pixels that keeps the map inside the overlay's share, so every cell
+		// matches.
+		MinimapPlace place_of_minimap(const Map& map, const Renderer& renderer)
+		{
+			const int screenW = renderer.get_screen_width();
+			const int screenH = renderer.get_screen_height();
+			const int tilePx = std::max(
+				1,
+				std::min(
+					screenW * MAX_WIDTH_PERCENT / 100 / map.get_width(),
+					screenH * MAX_HEIGHT_PERCENT / 100 / map.get_height()));
+			const int width = map.get_width() * tilePx + 2 * BORDER;
+			return MinimapPlace{
+				.left = screenW - PADDING + BORDER - width,
+				.top = PADDING - BORDER,
+				.width = width,
+				.height = map.get_height() * tilePx + 2 * BORDER,
+				.tilePx = tilePx,
+			};
+		}
 	} // namespace
 
 	void Minimap::toggle() noexcept
@@ -40,6 +74,20 @@ namespace CppRL
 	bool Minimap::is_visible() const noexcept
 	{
 		return visible;
+	}
+
+	bool Minimap::covers(
+		Vector2D pixel,
+		const Map& map,
+		const Renderer& renderer) const
+	{
+		if (!visible)
+		{
+			return false;
+		}
+		const MinimapPlace place = place_of_minimap(map, renderer);
+		return pixel.x >= place.left && pixel.x < place.left + place.width &&
+			pixel.y >= place.top && pixel.y < place.top + place.height;
 	}
 
 	void Minimap::render(const GameContext& ctx) const
@@ -53,44 +101,29 @@ namespace CppRL
 		}
 
 		const Map& map = *ctx.map;
-		const Renderer& renderer = *ctx.renderer;
-
-		int mapW = map.get_width();
-		int mapH = map.get_height();
-		int screenW = renderer.get_screen_width();
-		int screenH = renderer.get_screen_height();
-
-		// The largest whole number of pixels a tile can take inside the
-		// overlay's share, so every cell matches.
-		const int tilePx = std::max(
-			1,
-			std::min(
-				screenW * MAX_WIDTH_PERCENT / 100 / mapW,
-				screenH * MAX_HEIGHT_PERCENT / 100 / mapH));
-
-		int panelW = mapW * tilePx;
-		int panelH = mapH * tilePx;
-		int originX = screenW - panelW - PADDING;
-		int originY = PADDING;
+		const MinimapPlace place = place_of_minimap(map, *ctx.renderer);
+		const int tilePx = place.tilePx;
+		const int originX = place.left + BORDER;
+		const int originY = place.top + BORDER;
 
 		// Opaque, with an edge: a translucent backdrop vanishes against
 		// unexplored map and leaves no bounds.
 		DrawRectangle(
-			originX - BORDER,
-			originY - BORDER,
-			panelW + 2 * BORDER,
-			panelH + 2 * BORDER,
+			place.left,
+			place.top,
+			place.width,
+			place.height,
 			UI_PANEL_FILL);
 		DrawRectangleLines(
-			originX - BORDER,
-			originY - BORDER,
-			panelW + 2 * BORDER,
-			panelH + 2 * BORDER,
+			place.left,
+			place.top,
+			place.width,
+			place.height,
 			Color{ 120, 120, 150, 255 });
 
-		for (int row = 0; row < mapH; ++row)
+		for (int row = 0; row < map.get_height(); ++row)
 		{
-			for (int col = 0; col < mapW; ++col)
+			for (int col = 0; col < map.get_width(); ++col)
 			{
 				Vector2D pos{ col, row };
 				if (!map.is_explored(pos))

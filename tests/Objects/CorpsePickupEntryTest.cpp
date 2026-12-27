@@ -4,10 +4,13 @@
 // a left click on the player's own tile, and a click on the corpse that walks there and
 // arrives in WALK_TO_PICKUP - gives one answer from one state (issues/0229).
 //
-// Each entry point gets a world of its own, built the same way: a character of the given
-// class and Strength in its class's starting kit, and a monster killed on open floor. The
-// click cases read the mouse where raylib leaves it with no window open, pixel 0,0, so the
-// clicked tile is the map's corner and the world is laid out around it.
+// Each entry point gets a world of its own, built the same way: a character of
+// the given class and Strength in its class's starting kit, and a monster
+// killed on open floor. The mouse stays at pixel 0,0, so the clicked tile is
+// the corner of the map, and the world is laid out around it. A click needs a
+// window to land in, so the test of the three ways runs in a child process
+// with a hidden one (tests/mocks/HiddenRenderer.h), and skips where no OpenGL
+// driver exists.
 //
 // Run it:
 //
@@ -23,6 +26,8 @@
 #include <tuple>
 #include <variant>
 #include <vector>
+
+#include <raylib.h>
 
 #include "src/ArmorClass.h"
 #include "src/Creature.h"
@@ -42,6 +47,7 @@
 #include "src/Renderer.h"
 #include "src/TileType.h"
 #include "src/Vector2D.h"
+#include "tests/mocks/HiddenRenderer.h"
 #include "tests/mocks/MockGameContext.h"
 
 namespace CppRL
@@ -49,8 +55,7 @@ namespace CppRL
 
 	namespace
 	{
-		// Where an unopened window leaves the mouse: pixel 0,0, world tile 0,0
-		// with the camera at the origin.
+		// The tile at pixel 0,0 while the camera is at the origin.
 		const Vector2D UNDER_THE_MOUSE{ 0, 0 };
 		// Three tiles along the same row, so a click on the corpse is a walk of
 		// three steps.
@@ -76,9 +81,9 @@ namespace CppRL
 		// One game state, built fresh for one entry point.
 		struct PickupWorld
 		{
+			Renderer& renderer;
 			MockGameContext mock{};
 			GameContext ctx{ mock.to_game_context() };
-			Renderer renderer{};
 
 			// One frame of the game loop's input step, as GameLoopCoordinator
 			// runs it.
@@ -189,33 +194,55 @@ namespace CppRL
 	{
 	};
 
+	namespace
+	{
+		// The child re-runs its test, so it reads the same parameters.
+		[[noreturn]] void every_entry_point_gives_one_answer()
+		{
+			HiddenRenderer hidden{};
+			SetMousePosition(0, 0);
+			const auto [creatureClass, strength] =
+				CorpsePickupEntryTest::GetParam();
+
+			const PickupOutcome byKey =
+				std::make_unique<PickupWorld>(hidden.renderer)
+					->pick_up_through(
+						Entry::PICK_KEY,
+						creatureClass,
+						strength,
+						"goblin");
+			const PickupOutcome byOwnTileClick =
+				std::make_unique<PickupWorld>(hidden.renderer)
+					->pick_up_through(
+						Entry::CLICK_OWN_TILE,
+						creatureClass,
+						strength,
+						"goblin");
+			const PickupOutcome byWalk =
+				std::make_unique<PickupWorld>(hidden.renderer)
+					->pick_up_through(
+						Entry::WALK_TO_PICKUP,
+						creatureClass,
+						strength,
+						"goblin");
+
+			EXPECT_EQ(byKey.isTaken, byOwnTileClick.isTaken)
+				<< "the key and a click on the player's tile disagree";
+			EXPECT_EQ(byKey.isTaken, byWalk.isTaken)
+				<< "the key and a walk to the corpse disagree";
+			finish_the_child();
+		}
+	} // namespace
+
 	TEST_P(CorpsePickupEntryTest, EveryEntryPointGivesOneAnswer)
 	{
-		const auto [creatureClass, strength] = GetParam();
-
-		const PickupOutcome byKey =
-			std::make_unique<PickupWorld>()->pick_up_through(
-				Entry::PICK_KEY,
-				creatureClass,
-				strength,
-				"goblin");
-		const PickupOutcome byOwnTileClick =
-			std::make_unique<PickupWorld>()->pick_up_through(
-				Entry::CLICK_OWN_TILE,
-				creatureClass,
-				strength,
-				"goblin");
-		const PickupOutcome byWalk =
-			std::make_unique<PickupWorld>()->pick_up_through(
-				Entry::WALK_TO_PICKUP,
-				creatureClass,
-				strength,
-				"goblin");
-
-		EXPECT_EQ(byKey.isTaken, byOwnTileClick.isTaken)
-			<< "the key and a click on the player's tile disagree";
-		EXPECT_EQ(byKey.isTaken, byWalk.isTaken)
-			<< "the key and a walk to the corpse disagree";
+		const int childExitCode =
+			exit_code_in_child(&every_entry_point_gives_one_answer);
+		if (childExitCode == HIDDEN_RENDERER_NO_OPENGL_DRIVER)
+		{
+			GTEST_SKIP() << NO_OPENGL_DRIVER_REASON;
+		}
+		EXPECT_EQ(childExitCode, HIDDEN_RENDERER_PASSED);
 	}
 
 	// The owner's report: a rogue at 21 of 110 pounds could not lift a dead
@@ -223,8 +250,9 @@ namespace CppRL
 	// + 5 is at most 110.
 	TEST(CorpsePickupRatTest, ARogueAtStrengthTenPicksUpADeadRat)
 	{
+		Renderer renderer{};
 		const PickupOutcome outcome =
-			std::make_unique<PickupWorld>()->pick_up_through(
+			std::make_unique<PickupWorld>(renderer)->pick_up_through(
 				Entry::PICK_KEY,
 				CreatureClass::ROGUE,
 				10,

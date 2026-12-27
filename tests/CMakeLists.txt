@@ -265,6 +265,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/RecordEditorTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ScriptedInputTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ActionPaidOnceTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/TileUnderMouseTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/DoorForcingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/OpenLocksTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/NewRunStateTest.cpp
@@ -381,6 +382,7 @@ set(PARENT_SOURCES
     ${PARENT_SOURCE_DIR}/DungeonNames.cpp
     ${PARENT_SOURCE_DIR}/FovMap.cpp
     ${PARENT_SOURCE_DIR}/Minimap.cpp
+    ${PARENT_SOURCE_DIR}/TileUnderMouse.cpp
     ${PARENT_SOURCE_DIR}/CostOverlay.cpp
 
     # Items
