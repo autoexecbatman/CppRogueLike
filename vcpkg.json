@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg/master/scripts/vcpkg.schema.json",
   "name": "cpproguelike",
   "version-semver": "0.0.0",
-  "builtin-baseline": "efcfaaf60d7ec57a159fc3110403d939bfb69729",
+  "builtin-baseline": "cc45850c99c93a2e423e923cd99a14096f242258",
   "dependencies": [
     "nlohmann-json",
     "raylib",

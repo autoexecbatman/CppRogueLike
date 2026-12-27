@@ -83,6 +83,7 @@ namespace CppRL
 		{
 		private:
 			GlyphInfo* glyphs{ nullptr };
+			int glyphCount{ 0 };
 
 		public:
 			explicit LoadedFace(std::string_view path)
@@ -97,18 +98,24 @@ namespace CppRL
 					UI_FONT_SIZE,
 					nullptr,
 					CHARACTER_COUNT,
-					FONT_DEFAULT);
+					FONT_DEFAULT,
+					&glyphCount);
 				UnloadFileData(bytes);
 			}
 
-			~LoadedFace() { UnloadFontData(glyphs, CHARACTER_COUNT); }
+			~LoadedFace() { UnloadFontData(glyphs, glyphCount); }
 
 			LoadedFace(const LoadedFace&) = delete;
 			LoadedFace& operator=(const LoadedFace&) = delete;
 			LoadedFace(LoadedFace&&) = delete;
 			LoadedFace& operator=(LoadedFace&&) = delete;
 
-			[[nodiscard]] bool is_loaded() const { return glyphs != nullptr; }
+			// Raylib leaves out a character the font does not have, and
+			// letter() finds each one by its place, so all must be there.
+			[[nodiscard]] bool is_loaded() const
+			{
+				return glyphCount == CHARACTER_COUNT;
+			}
 
 			[[nodiscard]] const GlyphInfo& letter(char character) const
 			{

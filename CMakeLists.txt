@@ -32,7 +32,7 @@ if(EMSCRIPTEN)
     FetchContent_Declare(
         raylib
         GIT_REPOSITORY https://github.com/raysan5/raylib.git
-        GIT_TAG 5.5
+        GIT_TAG 6.2
     )
     FetchContent_Declare(
         nlohmann_json
@@ -43,9 +43,8 @@ if(EMSCRIPTEN)
     FetchContent_MakeAvailable(raylib nlohmann_json)
     set(CMAKE_WARN_DEPRECATED ON CACHE BOOL "" FORCE)
 
-    # ASYNCIFY is required: raylib 5.5 calls emscripten_sleep internally (glfwPollEvents,
-    # glfwSwapBuffers) and cannot be prevented. Input correctness is handled by calling
-    # PollInputEvents() explicitly in handle_input_phase before reading key state.
+    # ASYNCIFY is required: emscripten_loop calls raylib's WindowShouldClose every
+    # frame, and on the web that calls emscripten_sleep.
     set(EMCC_FLAGS "-sWASM=1 -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_RUNTIME_METHODS=['cwrap'] -sASSERTIONS=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sEXPORTED_FUNCTIONS=['_main','_malloc'] -sNO_DISABLE_EXCEPTION_CATCHING -sUSE_GLFW=3 -sGL_ENABLE_GET_PROC_ADDRESS=1 -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536")
 
     # Set linker flags with shell file and preload all JSON files at once

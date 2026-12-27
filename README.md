@@ -70,7 +70,8 @@ cd build\bin\Debug
 ## Build for the web
 
 You need the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html)
-and Ninja. The published game is built with Emscripten 4.0.7.
+and Ninja. The published game is built with the version that
+`.github/workflows/web-build.yaml` names.
 
 ```
 emcmake cmake -S . -B build-web -G Ninja -DCMAKE_BUILD_TYPE=Release

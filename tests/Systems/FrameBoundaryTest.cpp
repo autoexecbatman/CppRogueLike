@@ -36,8 +36,8 @@ namespace CppRL
 
 	namespace
 	{
-		// Raylib keeps AutomationEventType inside rcore.c; these are its values
-		// in raylib 5.5.
+		// Raylib keeps AutomationEventType inside rcore.c; these are its
+		// values.
 		constexpr unsigned int AUTOMATION_KEY_DOWN = 2;
 		constexpr unsigned int AUTOMATION_MOUSE_BUTTON_DOWN = 6;
 

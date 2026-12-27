@@ -14,7 +14,7 @@ jobs:
     steps:
     # The whole history, so the base of the pushed range exists here.
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -56,10 +56,16 @@ jobs:
       # carry the directory from one run to the next.
       VCPKG_ARCHIVES: C:\vcpkg-archives
       VCPKG_BINARY_SOURCES: clear;files,C:\vcpkg-archives,readwrite
+      # The runner has no graphics driver, so the tests that open a window draw with
+      # Mesa's software OpenGL.
+      MESA: C:\mesa
+      MESA_VERSION: 26.3.3
+      MESA_SHA256: 13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c
+      GALLIUM_DRIVER: llvmpipe
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     # vcpkg is checked out at the commit vcpkg.json names, so every run builds the same
     # library versions the last one did. The commit lives in vcpkg.json alone; moving it
@@ -80,7 +86,7 @@ jobs:
     # set, and vcpkg takes from it whatever still matches.
     - name: Restore vcpkg archives
       id: restore-vcpkg-archives
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ env.VCPKG_ARCHIVES }}
         key: vcpkg-archives-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
@@ -96,10 +102,22 @@ jobs:
     # throw the build away. Only on a miss: a cache key is written once and never replaced.
     - name: Save vcpkg archives
       if: steps.restore-vcpkg-archives.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ${{ env.VCPKG_ARCHIVES }}
         key: vcpkg-archives-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+
+    # The window tests ask for 1280 by 900, and the runner's screen starts at 1024 by 768.
+    - name: Enlarge the screen
+      run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+    - name: Setup Mesa
+      run: |
+        $archive = "mesa3d-$env:MESA_VERSION-release-msvc.7z"
+        Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$env:MESA_VERSION/$archive" -OutFile $archive
+        if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $env:MESA_SHA256) { throw "$archive is not the pinned file" }
+        7z e $archive "-o$env:MESA" x64\opengl32.dll x64\libgallium_wgl.dll
+        if ($LASTEXITCODE -ne 0) { exit 1 }
 
     - name: Build tests (Debug)
       run: |
@@ -113,6 +131,8 @@ jobs:
       run: |
         $PSNativeCommandUseErrorActionPreference = $false
         cd build\bin\Debug
+        # Windows looks for opengl32.dll beside the program first.
+        Copy-Item "$env:MESA\*.dll" .
         .\test_exe.exe > test_stdout.txt 2> test_stderr.txt
         $code = $LASTEXITCODE
         Get-Content test_stdout.txt
@@ -136,6 +156,7 @@ jobs:
       run: |
         $PSNativeCommandUseErrorActionPreference = $false
         cd build\bin\Release
+        Copy-Item "$env:MESA\*.dll" .
         .\test_exe.exe > test_stdout.txt 2> test_stderr.txt
         $code = $LASTEXITCODE
         Get-Content test_stdout.txt
@@ -146,3 +167,9 @@ jobs:
           Get-Content test_stderr.txt -Tail 30 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
         }
         exit $code
+
+    # A test that finds no OpenGL skips itself, and a skip leaves the run green.
+    - name: Check that every window test opened its window
+      run: |
+        $skipped = Select-String -SimpleMatch "no OpenGL driver on this machine" -Path build\bin\Debug\test_stdout.txt, build\bin\Release\test_stdout.txt
+        if ($skipped) { throw "$($skipped.Count) window tests found no OpenGL" }
