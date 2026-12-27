@@ -1,17 +1,11 @@
 // file: WaterSpawnTest.cpp
 //
-// That nothing is placed standing in water.
+// That nothing is placed standing in water, and that water never closes a way.
 //
-// What it is for. is_water is consulted in four places in the whole source, and three
-// of them place items and stairs. No creature placement path asked it, and the
-// predicate every monster spawn went through tested wall, closed door, actor and
-// decoration and never water. It took no creature either, so it could not ask whether
-// this one swims.
-//
-// The ordering is why: find_spawn_position picks the tile, then add_monster picks what
-// stands there, so the tile is committed before anyone knows what will occupy it. Of 38
-// monsters, 35 cannot swim, and one placed in water holds its breath for a round or two
-// and then rolls to drown.
+// What it is for. The hero a game starts with cannot swim, so an item in
+// water is out of reach, and a puddle across the only way ends the run. A
+// monster's tile is picked before the monster is, so no placement can ask
+// whether this one swims.
 //
 // Run it:
 //
@@ -20,7 +14,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cassert>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -50,6 +46,44 @@ namespace CppRL
 		constexpr int ROOM_ROW = 2;
 		constexpr int ROOM_SIZE = 4;
 		constexpr int DRAWS = 200;
+
+		// The square a picture of three rows by three is asked about: its
+		// middle.
+		constexpr Vector2D MIDDLE{ 10, 10 };
+
+		// The ground round one square, and whether that square may turn to
+		// water. In a picture '.' is floor, '~' water, '+' a shut door and '#'
+		// rock.
+		struct Surroundings
+		{
+			std::string name{};
+			std::vector<std::string> rows{};
+			bool canHoldWater{ false };
+		};
+
+		TileType ground_drawn_as(char symbol)
+		{
+			switch (symbol)
+			{
+			case '.':
+			{
+				return TileType::FLOOR;
+			}
+			case '~':
+			{
+				return TileType::WATER;
+			}
+			case '+':
+			{
+				return TileType::CLOSED_DOOR;
+			}
+			default:
+			{
+				assert(symbol == '#' && "a picture holds an unknown symbol");
+				return TileType::WALL;
+			}
+			}
+		}
 
 		// spawn_water rolls the map's own dice, which are protected; a derived
 		// class scripts them without widening the real interface.
@@ -98,6 +132,25 @@ namespace CppRL
 					}
 				}
 			}
+		}
+
+		// Lays the picture round MIDDLE and rolls water for that square alone.
+		bool turns_to_water(const std::vector<std::string>& rows)
+		{
+			map.init_tiles();
+			for (int row = 0; row < 3; ++row)
+			{
+				for (int col = 0; col < 3; ++col)
+				{
+					map.set_tile(
+						Vector2D{ MIDDLE.x - 1 + col, MIDDLE.y - 1 + row },
+						ground_drawn_as(rows.at(static_cast<size_t>(row))
+								.at(static_cast<size_t>(col))));
+				}
+			}
+			map.script_next_roll(1);
+			map.spawn_water(DungeonRoom{ MIDDLE.x, MIDDLE.y, 1, 1 }, ctx);
+			return map.is_water(MIDDLE);
 		}
 
 		MockGameContext mock{};
@@ -190,6 +243,32 @@ namespace CppRL
 		map.spawn_water(DungeonRoom{ tile.x, tile.y, 1, 1 }, ctx);
 
 		EXPECT_FALSE(map.is_water(tile)) << "a roll of 6 made water";
+	}
+
+	// A square turns to water only where the dry squares beside it stay joined
+	// round it, so whoever cannot swim can always walk past. Squares that touch
+	// at a corner alone are not joined.
+	TEST_F(WaterSpawnTest, WaterNeverClosesAWay)
+	{
+		const std::vector<Surroundings> surroundings{
+			{ "open floor", { "...", "...", "..." }, true },
+			{ "along a wall", { "###", "...", "..." }, true },
+			{ "in a corner", { "###", "#..", "#.." }, true },
+			{ "beside a puddle", { "...", "..~", "..." }, true },
+			{ "the end of a dead end", { "###", "#..", "###" }, true },
+			{ "a passage", { "###", "...", "###" }, false },
+			{ "a passage running down", { "#.#", "#.#", "#.#" }, false },
+			{ "a bend", { "###", "#..", "#.#" }, false },
+			{ "a crossing", { "#.#", "...", "#.#" }, false },
+			{ "in front of a door", { "#+#", "...", "..." }, false },
+			{ "beside a puddle by a wall", { "###", "...", ".~." }, false },
+		};
+
+		for (const Surroundings& place : surroundings)
+		{
+			EXPECT_EQ(turns_to_water(place.rows), place.canHoldWater)
+				<< place.name;
+		}
 	}
 
 } // namespace CppRL

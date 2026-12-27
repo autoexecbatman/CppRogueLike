@@ -10,7 +10,7 @@
     "-Configuration",
     "Debug",
     "-Filter",
-    "--gtest_filter=DungeonConnectivityTest.*:WaterMovementTest.*"
+    "--gtest_filter=DungeonConnectivityTest.*:WaterMovementTest.*:WaterSpawnTest.*"
   ],
   "mutations": [
     {
@@ -21,21 +21,135 @@
     },
     {
       "file": "src/Map.cpp",
-      "original": "\t\treturn get_tile_type(pos) != TileType::WALL;",
-      "mutated": "\t\treturn get_tile_type(pos) != TileType::WATER;",
-      "catches": "the flood treating walls as passable and water as solid"
+      "original": "\t\treturn in_bounds(pos) && get_tile_type(pos) != TileType::WALL &&\n\t\t\t!is_water(pos);",
+      "mutated": "\t\treturn in_bounds(pos) && !is_water(pos);",
+      "catches": "rock counted as ground, so a level is sound whatever is sealed in it",
+      "test": "DungeonConnectivityTest.AStartOffTheMapIsRefusedRatherThanReportedClean",
+      "right": -1,
+      "wrong": 0,
+      "says": [
+        "map.count_unreachable_tiles(Vector2D{ 0, 0 })"
+      ]
     },
     {
       "file": "src/Map.cpp",
-      "original": "\t\tif (!in_bounds(start) || !is_open(start))\n\t\t{\n\t\t\treturn -1;\n\t\t}",
-      "mutated": "\t\tif (!in_bounds(start) || !is_open(start))\n\t\t{\n\t\t\treturn 0;\n\t\t}",
-      "catches": "a start off the map answered as a sound dungeon rather than refused"
+      "original": "\t\treturn in_bounds(pos) && get_tile_type(pos) != TileType::WALL &&\n\t\t\t!is_water(pos);",
+      "mutated": "\t\treturn in_bounds(pos) && get_tile_type(pos) != TileType::WALL;",
+      "catches": "water counted as a way through, so floor behind it passes as reachable",
+      "test": "DungeonConnectivityTest.WaterAcrossAPassageCutsOffTheFloorBehindIt",
+      "right": 3,
+      "wrong": 0,
+      "says": [
+        "nobody walks from a square of water"
+      ]
     },
     {
       "file": "src/Map.cpp",
-      "original": "\t\t\tif (tile.type != TileType::WALL &&\n\t\t\t\t!reached[get_index(tile.position)])",
-      "mutated": "\t\t\tif (tile.type != TileType::WALL &&reached[get_index(tile.position)])",
-      "catches": "the count reporting what it reached instead of what it could not"
+      "original": "\t\tif (!is_dry_ground(start))\n\t\t{\n\t\t\treturn -1;\n\t\t}",
+      "mutated": "\t\tif (!is_dry_ground(start))\n\t\t{\n\t\t\treturn 0;\n\t\t}",
+      "catches": "a start off the map answered as a sound dungeon rather than refused",
+      "test": "DungeonConnectivityTest.AStartOffTheMapIsRefusedRatherThanReportedClean",
+      "right": -1,
+      "wrong": 0,
+      "says": [
+        "map.count_unreachable_tiles(Vector2D{ 0, 0 })"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\t\tif (is_dry_ground(tile.position) &&\n\t\t\t\t!reached[get_index(tile.position)])",
+      "mutated": "\t\t\tif (is_dry_ground(tile.position) &&\n\t\t\t\treached[get_index(tile.position)])",
+      "catches": "the count reporting what it reached instead of what it could not",
+      "test": "DungeonConnectivityTest.WaterAcrossAPassageCutsOffTheFloorBehindIt",
+      "right": 3,
+      "wrong": 2,
+      "says": [
+        "map.count_unreachable_tiles(Vector2D{ 5, 5 })"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\treturn drySides > joins + 1;",
+      "mutated": "\t\treturn false;",
+      "catches": "water laid without asking, so a puddle shuts a passage",
+      "test": "WaterSpawnTest.WaterNeverClosesAWay",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a passage"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\treturn drySides > joins + 1;",
+      "mutated": "\t\treturn drySides > joins;",
+      "catches": "one join too many asked for, so no water ever lies along a wall",
+      "test": "WaterSpawnTest.WaterNeverClosesAWay",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "along a wall"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "is_dry_ground(pos + next) && is_dry_ground(pos + here + next)",
+      "mutated": "is_dry_ground(pos + next)",
+      "catches": "sides that touch at a corner of rock taken for joined, so water shuts a bend",
+      "test": "WaterSpawnTest.WaterNeverClosesAWay",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "a bend"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "(!can_place_at(pos, ctx) || would_cut_ground(pos))",
+      "mutated": "(!is_unobstructed(pos, ctx) || would_cut_ground(pos))",
+      "catches": "the barrel placement asking only whether the tile is clear, which drops barrels into water",
+      "test": "DungeonConnectivityTest.NothingIsGeneratedStandingInWater",
+      "right": 0,
+      "wrong": "about 36",
+      "says": [
+        "barrels generated in water"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "(!can_place_at(pos, ctx) || would_cut_ground(pos))",
+      "mutated": "!can_place_at(pos, ctx)",
+      "catches": "a barrel set down in the only way",
+      "test": "DungeonConnectivityTest.NoBarrelShutsAWayByItself",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "shuts a way"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\tfor (const DungeonRoom& room : *ctx.rooms)\n\t\t{\n\t\t\tspawn_water(room, ctx);\n\t\t}\n",
+      "mutated": "",
+      "catches": "the water never laid",
+      "test": "DungeonConnectivityTest.WaterOnlyEverReplacesFloorTheRoomCarved",
+      "right": "more than 0",
+      "wrong": 0,
+      "says": [
+        "no level holds any water"
+      ]
+    },
+    {
+      "file": "src/Map.cpp",
+      "original": "\t\tfor (const DungeonRoom& room : *ctx.rooms)\n\t\t{\n\t\t\tspawn_water(room, ctx);\n\t\t}\n\n\t\tspawn_player(ctx.rooms->front(), ctx);\n\t\tfor (const DungeonRoom& room : *ctx.rooms)\n\t\t{\n\t\t\tspawn_barrels(room, ctx);\n\t\t\tspawn_items(room, ctx);\n\t\t\tspawn_traps(room, ctx);\n\t\t\tplan_encounter(room, ctx);\n\t\t}\n",
+      "mutated": "\n\t\tspawn_player(ctx.rooms->front(), ctx);\n\t\tfor (const DungeonRoom& room : *ctx.rooms)\n\t\t{\n\t\t\tspawn_barrels(room, ctx);\n\t\t\tspawn_items(room, ctx);\n\t\t\tspawn_traps(room, ctx);\n\t\t\tplan_encounter(room, ctx);\n\t\t}\n\t\tfor (const DungeonRoom& room : *ctx.rooms)\n\t\t{\n\t\t\tspawn_water(room, ctx);\n\t\t}\n",
+      "catches": "the water laid after the contents, so it rises under the hero",
+      "test": "DungeonConnectivityTest.NothingIsGeneratedStandingInWater",
+      "right": "dry",
+      "wrong": "in water",
+      "says": [
+        "Map::init left tiles the player cannot reach"
+      ]
     },
     {
       "file": "src/Map.cpp",
@@ -60,12 +174,6 @@
       "original": "\t\t\t\t\tif (step_cost(next, mobility, ctx))\n\t\t\t\t\t{\n\t\t\t\t\t\tpriced.push_back(next);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn priced;\n\t\t\t};\n\t\t\tconst auto entry_price =\n\t\t\t\t[&mobility,\n\t\t\t\t\t&ctx]([[maybe_unused]] Vector2D current, Vector2D next)\n\t\t\t{\n\t\t\t\tassert(\n\t\t\t\t\tcurrent.chebyshev_distance_to(next) == 1 &&\n\t\t\t\t\t\"cost_map: a step priced between tiles that do not touch\");\n\t\t\t\tconst std::optional<int> price = step_cost(next, mobility, ctx);",
       "mutated": "\t\t\t\t\tif (ctx.map->get_tile_type(next) != TileType::WALL)\n\t\t\t\t\t{\n\t\t\t\t\t\tpriced.push_back(next);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\treturn priced;\n\t\t\t};\n\t\t\tconst auto entry_price =\n\t\t\t\t[&mobility,\n\t\t\t\t\t&ctx]([[maybe_unused]] Vector2D current, Vector2D next)\n\t\t\t{\n\t\t\t\tassert(\n\t\t\t\t\tcurrent.chebyshev_distance_to(next) == 1 &&\n\t\t\t\t\t\"cost_map: a step priced between tiles that do not touch\");\n\t\t\t\tconst std::optional<int> price = ctx.map->get_tile_type(next) == TileType::WALL ? std::nullopt : std::optional<int>{ 1 };",
       "catches": "the flood ignoring the mover, as the old one did, so it promises water and shut doors the step refuses"
-    },
-    {
-      "file": "src/Map.cpp",
-      "original": "\t\twhile (tries < MAX_BARREL_TRIES && !can_place_at(pos, ctx))",
-      "mutated": "\t\twhile (tries < MAX_BARREL_TRIES && !is_unobstructed(pos, ctx))",
-      "catches": "the barrel placement asking only whether the tile is clear, which drops barrels into water"
     },
     {
       "file": "src/Map.cpp",

@@ -398,7 +398,7 @@ namespace CppRL
 			ctx.map = &map;
 			rooms.clear();
 
-			map.create_room(room, false, ctx);
+			map.create_room(room, ctx);
 
 			EXPECT_TRUE(map.room_layout_is_sound(room))
 				<< "a cross under prefab '" << room.prefabName
@@ -440,7 +440,7 @@ namespace CppRL
 		map.init_tiles();
 		ctx.map = &map;
 
-		map.create_room(room, false, ctx);
+		map.create_room(room, ctx);
 
 		EXPECT_TRUE(map.room_layout_is_sound(room))
 			<< "the room was left split by its prefab's wall";

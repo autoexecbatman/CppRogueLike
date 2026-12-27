@@ -408,7 +408,7 @@ namespace CppRL
 		// Does not affect room type assignment.
 		add_extra_corridors(rooms, rng);
 
-		// ---- Render graph to tiles and spawn content ----
+		// ---- Render graph to tiles ----
 		map.place_from_graph(rooms, ctx);
 
 		assert(ctx.rooms && "DungeonGenerator::generate: called without rooms");

@@ -69,7 +69,7 @@ namespace CppRL
 		void load(const nlohmann::json& source) override;
 		void save(nlohmann::json& output) const override;
 
-		// NOTE: coordinates are being set in the function create_room() in
+		// NOTE: coordinates are being set in the function spawn_player() in
 		// Map.cpp
 
 		// Pays the race onto the six scores and reports what it did, one line

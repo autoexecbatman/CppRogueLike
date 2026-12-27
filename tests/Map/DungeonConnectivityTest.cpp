@@ -21,7 +21,8 @@
 //
 // Reachability is terrain, not permission: a door is a way through whether it is open,
 // shut or locked. Counting a closed door as a wall would report the locked treasure room,
-// which is deliberate, as a defect.
+// which is deliberate, as a defect. Water is no way through: the hero a
+// game starts with cannot swim.
 //
 // Run it:
 //
@@ -77,6 +78,9 @@ namespace CppRL
 		// than not. One dungeon per seed, from 1 to DUNGEONS, so a failure
 		// names the seed that reproduces it.
 		constexpr unsigned int DUNGEONS = 60;
+
+		// Fewer where a case walks the whole level once for every barrel.
+		constexpr unsigned int BARREL_DUNGEONS = 20;
 
 	} // namespace
 
@@ -180,8 +184,8 @@ namespace CppRL
 
 		EXPECT_EQ(strandedMaps, 0)
 			<< strandedMaps << " of " << DUNGEONS
-			<< " dungeons sealed carved tiles inside rock; "
-			<< "the worst left " << worstStranded << " of them";
+			<< " dungeons sealed ground in rock or behind water; "
+			<< "the worst cut off " << worstStranded << " tiles";
 	}
 
 	TEST_F(DungeonConnectivityTest, WaterOnlyEverReplacesFloorTheRoomCarved)
@@ -190,6 +194,7 @@ namespace CppRL
 		// has to sit where a room or corridor put walkable ground, never in a
 		// shaped room's walled-back corner. A water tile with wall on all four
 		// sides is that corner.
+		int waterTiles = 0;
 		for (const unsigned int seed : std::views::iota(1u, DUNGEONS + 1))
 		{
 			Map map{ MAP_WIDTH, MAP_HEIGHT };
@@ -204,6 +209,7 @@ namespace CppRL
 					{
 						continue;
 					}
+					++waterTiles;
 					const bool walledIn =
 						map.get_tile_type(Vector2D{ col + 1, row }) ==
 							TileType::WALL &&
@@ -219,6 +225,57 @@ namespace CppRL
 				}
 			}
 		}
+		EXPECT_GT(waterTiles, 0) << "no level holds any water";
+	}
+
+	// A hero who cannot swim stops at the water, so the floor behind it is cut
+	// off. The water is no floor, so it is never counted itself.
+	TEST_F(DungeonConnectivityTest, WaterAcrossAPassageCutsOffTheFloorBehindIt)
+	{
+		Map map{ MAP_WIDTH, MAP_HEIGHT };
+		map.init_tiles();
+		for (int col = 5; col <= 10; ++col)
+		{
+			map.set_tile(Vector2D{ col, 5 }, TileType::CORRIDOR);
+		}
+		map.set_tile(Vector2D{ 7, 5 }, TileType::WATER);
+
+		EXPECT_EQ(map.count_unreachable_tiles(Vector2D{ 5, 5 }), 3);
+		EXPECT_EQ(map.count_unreachable_tiles(Vector2D{ 10, 5 }), 2);
+		EXPECT_EQ(map.count_unreachable_tiles(Vector2D{ 7, 5 }), -1)
+			<< "nobody walks from a square of water";
+	}
+
+	// Take any one barrel for a wall, and the ground still hangs together: a
+	// barrel never stands in the only way.
+	TEST_F(DungeonConnectivityTest, NoBarrelShutsAWayByItself)
+	{
+		int barrels = 0;
+		for (
+			const unsigned int seed : std::views::iota(1u, BARREL_DUNGEONS + 1))
+		{
+			Map map{ MAP_WIDTH, MAP_HEIGHT };
+			generate_into(map, seed);
+
+			for (const auto& decoration : decorations)
+			{
+				assert(
+					decoration && "a generated level holds a null decoration");
+				if (decoration->name != "barrel")
+				{
+					continue;
+				}
+				++barrels;
+				const Vector2D tile = decoration->position;
+				const TileType ground = map.get_tile_type(tile);
+				map.set_tile(tile, TileType::WALL);
+				EXPECT_EQ(map.count_unreachable_tiles(player_start()), 0)
+					<< "seed " << seed << ": the barrel at " << tile.x << ","
+					<< tile.y << " shuts a way";
+				map.set_tile(tile, ground);
+			}
+		}
+		EXPECT_GT(barrels, 0);
 	}
 
 	// The cost maps monsters descend promise nothing the step refuses. Every

@@ -98,15 +98,29 @@ namespace CppRL
 		// Whether that tile is ground a creature can stand on and light can
 		// reach: floor, corridor, open door or water.
 		bool is_open_ground(Vector2D pos) const noexcept;
+		// Whether that tile is ground nobody has to swim: on the map, neither
+		// wall nor water. A door counts, open, shut or locked.
+		bool is_dry_ground(Vector2D pos) const noexcept;
 
 		void place_stairs(GameContext& ctx);
 		bool is_stairs(Vector2D pos, GameContext& ctx) const;
-		bool would_water_block_entrance(
-			Vector2D waterPos,
-			GameContext& ctx) const;
+		// Whether closing that tile, with water or a barrel, would part the
+		// dry ground round it: its dry sides are not all joined by way of its
+		// corners. No longer way round is looked for, so a yes is sometimes
+		// too careful and a no is always right.
+		//
+		// Example:
+		//   map.would_cut_ground(passage); // -> true, one tile wide
+		//   map.would_cut_ground(middle); // -> false, open floor
+		bool would_cut_ground(Vector2D pos) const noexcept;
 		void spawn_items(const DungeonRoom& room, GameContext& ctx);
+		// Sets up to MAX_ROOM_BARRELS in the room, each on a free tile where
+		// it cuts no ground off by itself.
 		void spawn_barrels(const DungeonRoom& room, GameContext& ctx);
 		void spawn_player(const DungeonRoom& room, GameContext& ctx);
+		// Digs the rooms, corridors and doors, then lays the water, then sets
+		// down the player, the rooms' contents and the stairs. In that order,
+		// so the water closes no way and nothing lies under it.
 		void generate_rooms(GameContext& ctx);
 
 		bool is_floor(Vector2D pos) const noexcept
@@ -127,9 +141,11 @@ namespace CppRL
 		void dig(Vector2D begin, Vector2D end);
 		void dig_corridor(Vector2D begin, Vector2D end);
 		void set_door(Vector2D position);
-		void create_room(const DungeonRoom& room, bool first, GameContext& ctx);
-		// Turns each carved floor tile of the room to water on 1d100 at or
-		// under WATER_PERCENTAGE, unless that would block an entrance.
+		// Digs the room in its shape and stamps its prefab's furniture.
+		void create_room(const DungeonRoom& room, GameContext& ctx);
+		// Turns each floor tile of the room to water on 1d100 at or under
+		// WATER_PERCENTAGE, unless furniture stands there or the water would
+		// cut any ground off.
 		void spawn_water(const DungeonRoom& room, GameContext& ctx);
 		// Walls back cells inside the bounding box that the chosen RoomShape
 		// excludes. Must be called after dig() and before any spawning. No-op
@@ -370,11 +386,11 @@ namespace CppRL
 		// prefab together into something unenterable.
 		bool room_layout_is_sound(const DungeonRoom& room) const;
 
-		// How many non-wall tiles cannot be reached from start, walking four
-		// ways and treating every door as a way through. Zero is the invariant
-		// generation must leave: a pool or a room sealed inside rock is a
-		// defect. Returns -1 when start is itself off the map or a wall, so a
-		// bad question cannot read as a clean map.
+		// How many tiles of dry ground cannot be walked to from start, four
+		// ways, with every door a way through and water none. Zero is the
+		// invariant generation must leave: ground sealed in rock or behind
+		// water is a defect. Returns -1 when start is no dry ground itself, so
+		// a bad question cannot read as a clean map.
 		//
 		// Example:
 		//   map.count_unreachable_tiles(entrance);

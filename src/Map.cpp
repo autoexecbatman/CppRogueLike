@@ -73,6 +73,9 @@ namespace CppRL
 		constexpr uint8_t EAST_BIT{ 4 };
 		constexpr uint8_t SOUTH_BIT{ 2 };
 		constexpr uint8_t WEST_BIT{ 1 };
+		// The four sides of a tile in turn, so each and the next share a
+		// corner.
+		constexpr std::array CLOCKWISE_SIDES{ DIR_N, DIR_E, DIR_S, DIR_W };
 		// How many tiles in from a room's corners its pillars stand.
 		constexpr int PILLAR_OFFSET{ 2 };
 		// The traps a room can be given, one die face each.
@@ -245,8 +248,6 @@ namespace CppRL
 
 		generate_rooms(ctx);
 
-		post_process_doors();
-
 		if (ctx.levelManager->get_dungeon_level() >= 1)
 		{
 			TreasureRoom::maybe_create(
@@ -258,7 +259,6 @@ namespace CppRL
 
 		// Everything carved must be reachable, asked from the player's tile and
 		// never a room's centre, which a moat prefab fills with rock.
-		assert(!ctx.rooms->empty() && "Map::init generated no rooms");
 		assert(ctx.player() && "Map::init finished without placing the player");
 		assert(
 			count_unreachable_tiles(ctx.player()->position) == 0 &&
@@ -278,6 +278,25 @@ namespace CppRL
 	{
 		DungeonGenerator gen;
 		gen.generate(mapWidth, mapHeight, mapRng, ctx, *this);
+		post_process_doors();
+
+		assert(ctx.rooms && "Map::generate_rooms: called without rooms");
+		assert(
+			!ctx.rooms->empty() &&
+			"Map::generate_rooms: the generator dug no rooms");
+		for (const DungeonRoom& room : *ctx.rooms)
+		{
+			spawn_water(room, ctx);
+		}
+
+		spawn_player(ctx.rooms->front(), ctx);
+		for (const DungeonRoom& room : *ctx.rooms)
+		{
+			spawn_barrels(room, ctx);
+			spawn_items(room, ctx);
+			spawn_traps(room, ctx);
+			plan_encounter(room, ctx);
+		}
 		place_stairs(ctx);
 	}
 
@@ -381,6 +400,12 @@ namespace CppRL
 			tileType == TileType::OPEN_DOOR || tileType == TileType::WATER;
 	}
 
+	bool Map::is_dry_ground(Vector2D pos) const noexcept
+	{
+		return in_bounds(pos) && get_tile_type(pos) != TileType::WALL &&
+			!is_water(pos);
+	}
+
 	bool Map::is_wall_light(Vector2D pos) const noexcept
 	{
 		if (!in_bounds(pos) || get_tile_type(pos) != TileType::WALL)
@@ -445,14 +470,7 @@ namespace CppRL
 
 	int Map::count_unreachable_tiles(Vector2D start) const noexcept
 	{
-		// Every door counts as a way through. is_wall reads the field-of-view
-		// grid, where a shut door is a wall.
-		auto is_open = [this](Vector2D pos)
-		{
-			return get_tile_type(pos) != TileType::WALL;
-		};
-
-		if (!in_bounds(start) || !is_open(start))
+		if (!is_dry_ground(start))
 		{
 			return -1;
 		}
@@ -477,8 +495,7 @@ namespace CppRL
 			};
 			for (const Vector2D& next : steps)
 			{
-				if (!in_bounds(next) || reached[get_index(next)] ||
-					!is_open(next))
+				if (!is_dry_ground(next) || reached[get_index(next)])
 				{
 					continue;
 				}
@@ -490,7 +507,7 @@ namespace CppRL
 		int unreachable = 0;
 		for (const auto& tile : tiles)
 		{
-			if (tile.type != TileType::WALL &&
+			if (is_dry_ground(tile.position) &&
 				!reached[get_index(tile.position)])
 			{
 				++unreachable;
@@ -1365,7 +1382,7 @@ namespace CppRL
 		}
 	}
 
-	void Map::create_room(const DungeonRoom& room, bool first, GameContext& ctx)
+	void Map::create_room(const DungeonRoom& room, GameContext& ctx)
 	{
 		assert(ctx.rooms && "Map::create_room: called without rooms");
 		ctx.rooms->push_back(room);
@@ -1430,18 +1447,6 @@ namespace CppRL
 				ctx.decorations->push_back(std::move(decoration));
 			}
 		}
-
-		spawn_water(room, ctx);
-
-		if (first)
-		{
-			spawn_player(room, ctx);
-		}
-
-		spawn_barrels(room, ctx);
-		spawn_items(room, ctx);
-		spawn_traps(room, ctx);
-		plan_encounter(room, ctx);
 	}
 
 	void Map::spawn_traps(const DungeonRoom& room, GameContext& ctx)
@@ -1528,9 +1533,7 @@ namespace CppRL
 					{
 						continue;
 					}
-					// CRITICAL FIX: Check if water would block entrances using
-					// pattern matching
-					if (!would_water_block_entrance(waterPos, ctx))
+					if (!would_cut_ground(waterPos))
 					{
 						set_tile(waterPos, TileType::WATER);
 					}
@@ -1539,148 +1542,29 @@ namespace CppRL
 		}
 	}
 
-	bool Map::would_water_block_entrance(
-		Vector2D waterPos,
-		GameContext& ctx) const
+	bool Map::would_cut_ground(Vector2D pos) const noexcept
 	{
-		// Pattern matching to prevent water from blocking entrances Check all 8
-		// directions around the water position for potential entrance patterns
-
-		// Get surrounding positions
-		std::vector<Vector2D> adjacent = {
-			{ waterPos.x - 1, waterPos.y - 1 },
-			{ waterPos.x, waterPos.y - 1 },
-			{ waterPos.x + 1, waterPos.y - 1 }, // Top row    (NW, N, NE)
-			{ waterPos.x - 1, waterPos.y },
-			{ waterPos.x + 1, waterPos.y }, // Middle row (W, E)
-			{ waterPos.x - 1, waterPos.y + 1 },
-			{ waterPos.x, waterPos.y + 1 },
-			{ waterPos.x + 1, waterPos.y + 1 } // Bottom row (SW, S, SE)
-		};
-
-		// Count walls around this position
-		int wallCount = 0;
-
-		for (const auto& pos : adjacent)
+		size_t drySides = 0;
+		size_t joins = 0;
+		for (size_t side = 0; side < CLOCKWISE_SIDES.size(); ++side)
 		{
-			if (!in_bounds(pos))
-			{
-				wallCount++; // Out of bounds = wall
-				continue;
-			}
-
-			if (get_tile_type(pos) == TileType::WALL)
-			{
-				wallCount++;
-			}
-		}
-
-		// ENTRANCE PATTERN 1: Corner or edge position (high wall density) If
-		// surrounded by 5+ walls, this is likely a corner or edge - safe for
-		// water
-		if (wallCount >= 5)
-		{
-			return false; // Safe to place water
-		}
-
-		// ENTRANCE PATTERN 2: Doorway position (walls on opposite sides)
-		// Check for corridor-like patterns: walls on opposite sides
-		auto isWallOrOOB = [this](Vector2D pos)
-		{
-			return !in_bounds(pos) || get_tile_type(pos) == TileType::WALL;
-		};
-
-		// Check horizontal corridor pattern: W-F-W (wall-floor-wall)
-		if (isWallOrOOB({ waterPos.x - 1, waterPos.y }) &&
-			isWallOrOOB({ waterPos.x + 1, waterPos.y }))
-		{
-			return true; // Would block horizontal passage
-		}
-
-		// Check vertical corridor pattern: wall above and below (W/F/W)
-		if (isWallOrOOB({ waterPos.x, waterPos.y - 1 }) &&
-			isWallOrOOB({ waterPos.x, waterPos.y + 1 }))
-		{
-			return true; // Would block vertical passage
-		}
-
-		// ENTRANCE PATTERN 3: near a room edge, where a door may later be
-		// placed
-
-		// Check for L-shaped entrance patterns (common near room corners)
-		int adjacentWalls = 0;
-		int adjacentFloors = 0;
-
-		// Count direct adjacent (not diagonal) walls and floors
-		std::vector<Vector2D> directAdjacent = {
-			{ waterPos.x, waterPos.y - 1 }, // North
-			{ waterPos.x, waterPos.y + 1 }, // South
-			{ waterPos.x - 1, waterPos.y }, // West
-			{ waterPos.x + 1, waterPos.y } // East
-		};
-
-		for (const auto& pos : directAdjacent)
-		{
-			if (!in_bounds(pos))
-			{
-				adjacentWalls++;
-				continue;
-			}
-
-			TileType tileType = get_tile_type(pos);
-			if (tileType == TileType::WALL)
-			{
-				adjacentWalls++;
-			}
-			else if (tileType == TileType::FLOOR)
-			{
-				adjacentFloors++;
-			}
-		}
-
-		// ENTRANCE PATTERN 4: Potential door position If this position has
-		// exactly 2 walls and 2 floors adjacent, it might be a door spot
-		if (adjacentWalls == 2 && adjacentFloors == 2)
-		{
-			// Check if walls are opposite each other (forming a corridor)
-			bool hasOppositeWalls =
-				(isWallOrOOB({ waterPos.x, waterPos.y - 1 }) &&
-					isWallOrOOB({ waterPos.x, waterPos.y + 1 })) ||
-				(isWallOrOOB({ waterPos.x - 1, waterPos.y }) &&
-					isWallOrOOB({ waterPos.x + 1, waterPos.y }));
-
-			if (hasOppositeWalls)
-			{
-				return true; // Would block potential door
-			}
-		}
-
-		// ENTRANCE PATTERN 5: Room boundary positions If this floor tile is on
-		// the edge of the room, it might be where a corridor connects
-		assert(
-			ctx.rooms &&
-			"Map::would_water_block_entrance: called without rooms");
-		for (const DungeonRoom& room : *ctx.rooms)
-		{
-			if (!room.contains(waterPos.x, waterPos.y))
+			const Vector2D here = CLOCKWISE_SIDES[side];
+			const Vector2D next =
+				CLOCKWISE_SIDES[(side + 1) % CLOCKWISE_SIDES.size()];
+			if (!is_dry_ground(pos + here))
 			{
 				continue;
 			}
-
-			// On the floor perimeter -- corridor likely connects here.
-			const bool on_edge = waterPos.x == room.col ||
-				waterPos.x == room.col_end() || waterPos.y == room.row ||
-				waterPos.y == room.row_end();
-
-			if (on_edge && adjacentWalls >= 1 && adjacentFloors >= 1)
+			++drySides;
+			// Two sides are joined by way of the corner between them.
+			if (is_dry_ground(pos + next) && is_dry_ground(pos + here + next))
 			{
-				return true;
+				++joins;
 			}
-			break;
 		}
 
-		// If none of the blocking patterns match, water is safe to place
-		return false;
+		// Sides in one piece have at least one join fewer than there are sides.
+		return drySides > joins + 1;
 	}
 
 	void Map::spawn_items(const DungeonRoom& room, GameContext& ctx)
@@ -1727,7 +1611,9 @@ namespace CppRL
 				mapRng.roll(room.row, room.row_end()),
 			};
 			int tries = 0;
-			while (tries < MAX_BARREL_TRIES && !can_place_at(pos, ctx))
+			while (
+				tries < MAX_BARREL_TRIES &&
+				(!can_place_at(pos, ctx) || would_cut_ground(pos)))
 			{
 				pos.x = mapRng.roll(room.col, room.col_end());
 				pos.y = mapRng.roll(room.row, room.row_end());
@@ -2404,9 +2290,7 @@ namespace CppRL
 	{
 		auto isRoom = [this](Vector2D pos)
 		{
-			return in_bounds(pos) &&
-				(get_tile_type(pos) == TileType::FLOOR ||
-					get_tile_type(pos) == TileType::WATER);
+			return in_bounds(pos) && is_floor(pos);
 		};
 		auto isWall = [this](Vector2D pos)
 		{
@@ -2506,17 +2390,6 @@ namespace CppRL
 							shouldExclude = true;
 						}
 
-						// Exclude WRw/WCC/WWW pattern (where w = water)
-						if (isWall(upLeft) && isRoom(up) &&
-							get_tile_type(upRight) == TileType::WATER &&
-							isWall(left) &&
-							get_tile_type(right) == TileType::CORRIDOR &&
-							isWall(downLeft) && isWall(down) &&
-							isWall(downRight))
-						{
-							shouldExclude = true;
-						}
-
 						if (shouldExclude)
 						{
 							continue; // Skip placing door for excluded patterns
@@ -2527,21 +2400,6 @@ namespace CppRL
 							get_tile_type(up) == TileType::CORRIDOR &&
 							isWall(upRight) && isRoom(left) && isWall(right) &&
 							isRoom(downLeft) && isWall(down) &&
-							isWall(downRight))
-						{
-							// Move door UP
-							Vector2D upPos = { pos.x, pos.y - 1 };
-							set_door(upPos);
-						}
-						// Check for W.w/CDW/WWW pattern (move door UP) - where
-						// . = water or corridor
-						else if (
-							isWall(upLeft) &&
-							(get_tile_type(up) == TileType::WATER ||
-								get_tile_type(up) == TileType::CORRIDOR) &&
-							get_tile_type(upRight) == TileType::WATER &&
-							get_tile_type(left) == TileType::CORRIDOR &&
-							isWall(right) && isWall(downLeft) && isWall(down) &&
 							isWall(downRight))
 						{
 							// Move door UP
@@ -2585,12 +2443,12 @@ namespace CppRL
 			"place_from_graph: Starting with " + std::to_string(rooms.size()) +
 			" rooms");
 
-		// Step 1: Create all rooms (dig them, spawn water/items/player)
+		// Step 1: Create all rooms (dig them, stamp their furniture)
 		for (
 			int roomIndex = 0; roomIndex < static_cast<int>(rooms.size());
 			++roomIndex)
 		{
-			create_room(rooms[roomIndex], roomIndex == 0, ctx);
+			create_room(rooms[roomIndex], ctx);
 		}
 
 		assert(
