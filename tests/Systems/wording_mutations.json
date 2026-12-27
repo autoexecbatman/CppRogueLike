@@ -78,6 +78,33 @@
       "original": "\t\tconst std::unordered_set<BuffType> hit_affecting_buffs = {\n\t\t\tBuffType::BLESS,\n\t\t\tBuffType::HAIRY_SPIDER_VENOM,\n",
       "mutated": "\t\tconst std::unordered_set<BuffType> hit_affecting_buffs = {\n\t\t\tBuffType::HAIRY_SPIDER_VENOM,\n",
       "catches": "a blessing that never reaches the attack roll"
+    },
+    {
+      "file": "src/Wording.cpp",
+      "original": "? \"an\" : \"a\"",
+      "mutated": "? \"a\" : \"a\"",
+      "catches": "every noun takes \"a\", as in \"a orc\"",
+      "test": "WordingTest.TheArticleGoesByTheFirstLetter",
+      "right": "an",
+      "wrong": "a",
+      "says": [
+        "archer"
+      ]
+    },
+    {
+      "file": "src/Wording.cpp",
+      "original": "aeiouAEIOU",
+      "mutated": "aeiou",
+      "catches": "a name with a capital vowel takes \"a\"",
+      "test": "WordingTest.TheArticleGoesByTheFirstLetter",
+      "right": "an",
+      "wrong": "a",
+      "says": [
+        "Ogre"
+      ],
+      "introduces": [
+        "aeiou"
+      ]
     }
   ]
 }

@@ -1,6 +1,7 @@
 // file: WordingTest.cpp
 // A count beside its noun: the singular for exactly one, the plural for every other count,
-// none included, and the plural taken as given rather than built; and a duration in rounds.
+// none included, and the plural taken as given rather than built; a duration
+// in rounds; and the article that goes before a noun.
 //
 // Run it:
 //
@@ -48,6 +49,17 @@ namespace CppRL
 		EXPECT_EQ(Wording::rounds(1), "1 round");
 		EXPECT_EQ(Wording::rounds(3), "3 rounds");
 		EXPECT_EQ(Wording::rounds(0), "0 rounds");
+	}
+
+	// A vowel takes "an", whether the name opens with a capital or not.
+	TEST(WordingTest, TheArticleGoesByTheFirstLetter)
+	{
+		EXPECT_EQ(Wording::article("goblin"), "a");
+		EXPECT_EQ(Wording::article("Dungeon Warden"), "a");
+		for (const char* noun : { "archer", "elf", "imp", "orc", "Ogre" })
+		{
+			EXPECT_EQ(Wording::article(noun), "an") << noun;
+		}
 	}
 
 	// end of file: WordingTest.cpp

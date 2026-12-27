@@ -117,9 +117,27 @@
     },
     {
       "file": "src/PlayerController.cpp",
-      "original": "\t\t\texecute_arrival(ctx);\n\t\t\tmouseMode = MouseMode::IDLE;\n\t\t}\n\n\t\treturn true;\n",
-      "mutated": "\t\t\texecute_arrival(ctx);\n\t\t\tmouseMode = MouseMode::IDLE;\n\t\t}\n\n\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n\n\t\treturn true;\n",
-      "catches": "a mouse walk that charges for its step a second time, or for a refused one"
+      "original": "\t\t\t\texecute_arrival(ctx);\n\t\t\t}\n\t\t\tstop_walking(ctx);\n\t\t}\n\n\t\treturn true;\n",
+      "mutated": "\t\t\t\texecute_arrival(ctx);\n\t\t\t}\n\t\t\tstop_walking(ctx);\n\t\t}\n\n\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n\n\t\treturn true;\n",
+      "catches": "a mouse walk that charges for its step a second time",
+      "test": "ActionPaidOnceTest.AClickedWalkCostsARoundATile",
+      "right": "4 rounds",
+      "wrong": "8 rounds",
+      "says": [
+        "4 * ONE_ROUND"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tstop_walking(ctx);\n\t\t\treturn true;\n",
+      "mutated": "\t\t\tstop_walking(ctx);\n\t\t\tspend_player_action(ctx, TIME_UNITS_PER_ROUND);\n\t\t\treturn true;\n",
+      "catches": "a mouse walk that charges for a step it could not take",
+      "test": "ActionPaidOnceTest.ARefusedWalkStepCostsNothing",
+      "right": "no time",
+      "wrong": "1 round",
+      "says": [
+        "open.world.cost_of(GameKey::NONE, 0)"
+      ]
     },
     {
       "file": "src/PlayerController.cpp",

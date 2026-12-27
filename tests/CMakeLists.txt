@@ -266,6 +266,7 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ScriptedInputTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/ActionPaidOnceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/TileUnderMouseTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Systems/WalkEndTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/DoorForcingTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/OpenLocksTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Systems/NewRunStateTest.cpp

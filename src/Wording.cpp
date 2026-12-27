@@ -9,6 +9,11 @@
 namespace CppRL
 {
 
+	namespace
+	{
+		constexpr std::string_view VOWELS{ "aeiouAEIOU" };
+	} // namespace
+
 	namespace Wording
 	{
 
@@ -26,6 +31,12 @@ namespace CppRL
 		std::string rounds(int count)
 		{
 			return counted(count, "round", "rounds");
+		}
+
+		std::string_view article(std::string_view noun)
+		{
+			assert(!noun.empty() && "Wording::article: nothing to name");
+			return VOWELS.contains(noun.front()) ? "an" : "a";
 		}
 
 	} // namespace Wording

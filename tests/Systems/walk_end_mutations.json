@@ -1,0 +1,281 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=WalkEndTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "return isHurt || !new_enemies(ctx).empty();",
+      "mutated": "return isHurt;",
+      "catches": "an enemy who appears does not end a walk",
+      "test": "WalkEndTest.AnEnemyWhoAppearsEndsTheWalk",
+      "right": "the hero stops",
+      "wrong": "the hero walks on",
+      "says": [
+        "the walk goes on"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "playerOwner.get_effective_hp() < dangerAtLastStep.hitPoints;",
+      "mutated": "playerOwner.get_effective_hp() < 0;",
+      "catches": "a hit does not end a walk",
+      "test": "WalkEndTest.AHitEndsTheWalk",
+      "right": "the hero stops",
+      "wrong": "the hero walks on",
+      "says": [
+        "the walk goes on"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "playerOwner.get_effective_hp() < dangerAtLastStep.hitPoints;",
+      "mutated": "playerOwner.get_effective_hp() != dangerAtLastStep.hitPoints;",
+      "catches": "healing ends a walk as a hit does",
+      "test": "WalkEndTest.AHitEndsTheWalk",
+      "right": "the healed hero walks on",
+      "wrong": "the healed hero stops",
+      "says": [
+        "the walk ended"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": ".hitPoints = playerOwner.get_effective_hp()",
+      "mutated": ".hitPoints = playerOwner.get_hp()",
+      "catches": "a hit that temporary hit points take does not end a walk",
+      "test": "WalkEndTest.AHitEndsTheWalk",
+      "right": "the hero stops",
+      "wrong": "the hero walks on",
+      "says": [
+        "the walk goes on"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tconst bool isEnemy = !creature->is_dead() &&\n\t\t\t\t\tcreature->get_attitude() == Attitude::HOSTILE;\n",
+      "mutated": "\t\t\t\tconst bool isEnemy = !creature->is_dead();\n",
+      "catches": "a peaceful creature ends a walk",
+      "test": "WalkEndTest.NobodyElseEndsTheWalk",
+      "right": "the hero walks on",
+      "wrong": "the hero stops",
+      "says": [
+        "a peaceful creature"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tconst bool isEnemy = !creature->is_dead() &&\n\t\t\t\t\tcreature->get_attitude() == Attitude::HOSTILE;\n",
+      "mutated": "\t\t\t\tconst bool isEnemy =\n\t\t\t\t\tcreature->get_attitude() == Attitude::HOSTILE;\n",
+      "catches": "an enemy already dead ends a walk",
+      "test": "WalkEndTest.NobodyElseEndsTheWalk",
+      "right": "the hero walks on",
+      "wrong": "the hero stops",
+      "says": [
+        "a dead enemy not yet cleared away"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tif (isEnemy && creature->is_visible(ctx) &&\n\t\t\t\t\t!creature->ai->is_disguised())\n",
+      "mutated": "\t\t\t\tif (isEnemy && !creature->ai->is_disguised())\n",
+      "catches": "an enemy the player cannot see ends a walk and gives itself away",
+      "test": "WalkEndTest.NobodyElseEndsTheWalk",
+      "right": "the hero walks on",
+      "wrong": "the hero stops",
+      "says": [
+        "an invisible enemy"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tif (isEnemy && creature->is_visible(ctx) &&\n\t\t\t\t\t!creature->ai->is_disguised())\n",
+      "mutated": "\t\t\t\tif (isEnemy && creature->is_visible(ctx))\n",
+      "catches": "a mimic that looks like an item ends a walk and gives itself away",
+      "test": "WalkEndTest.NobodyElseEndsTheWalk",
+      "right": "the hero walks on",
+      "wrong": "the hero stops",
+      "says": [
+        "a mimic that looks like an item"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tmouseDoorTarget = actionTarget;\n\t\tdangerAtLastStep = walk_danger(ctx);\n",
+      "mutated": "\t\tmouseDoorTarget = actionTarget;\n",
+      "catches": "a walk begun in sight of an enemy never gets past the first step",
+      "test": "WalkEndTest.AnEnemyWhoAppearsEndsTheWalk",
+      "right": "the walk arrives",
+      "wrong": "the hero stays where they are",
+      "says": [
+        "a known enemy ended the walk"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tdangerAtLastStep = walk_danger(ctx);\n\t\tVector2D next = ctx.mousePathOverlay->front();\n",
+      "mutated": "\t\tVector2D next = ctx.mousePathOverlay->front();\n",
+      "catches": "an enemy who left and came back does not end a walk",
+      "test": "WalkEndTest.AnEnemyWhoAppearsEndsTheWalk",
+      "right": "the hero stops",
+      "wrong": "the hero walks on",
+      "says": [
+        "the walk goes on"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "if (isWalking && ctx.inputHandler->has_key())",
+      "mutated": "if (isWalking && key == Controls::ESCAPE)",
+      "catches": "a click during a walk is thrown away",
+      "test": "WalkEndTest.AClickDuringAWalkCounts",
+      "right": "the hero waits for the new route",
+      "wrong": "the hero takes a step of the old one",
+      "says": [
+        "the click also took a step of the old walk"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "// Any other input also does what it always does.\n\t\t\tif (key == Controls::ESCAPE)",
+      "mutated": "// Any other input also does what it always does.\n\t\t\tif (key == Controls::ESCAPE && !isWalking)",
+      "catches": "Escape during a walk opens the menu too",
+      "test": "WalkEndTest.EscapeOnlyStopsTheWalk",
+      "right": "no menu",
+      "wrong": "a menu",
+      "says": [
+        "Escape opened a menu too"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "// Any other input also does what it always does.\n\t\t\tif (key == Controls::ESCAPE)",
+      "mutated": "// Any other input also does what it always does.\n\t\t\tif (key == Controls::ESCAPE || isWalking)",
+      "catches": "a key during a walk stops the hero and does nothing else",
+      "test": "WalkEndTest.AKeyDuringAWalkCounts",
+      "right": "the pack opens",
+      "wrong": "the pack stays shut",
+      "says": [
+        "the pack stayed shut"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "const bool isWalking = mouseMode != MouseMode::IDLE;",
+      "mutated": "const bool isWalking =\n\t\t\tmouseMode != MouseMode::IDLE && !playerOwner.is_webbed();",
+      "catches": "a hero caught in a web struggles on while an enemy comes",
+      "test": "WalkEndTest.DangerEndsTheStruggleInAWeb",
+      "right": "no time passes",
+      "wrong": "a round passes",
+      "says": [
+        "the hero struggled on by themselves"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tif (has_new_danger(ctx))\n\t\t\t{\n\t\t\t\ttell_of_new_enemies(ctx);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\texecute_arrival(ctx);\n\t\t\t}\n",
+      "mutated": "\t\t\ttell_of_new_enemies(ctx);\n\t\t\texecute_arrival(ctx);\n",
+      "catches": "the hero picks a potion up in front of an enemy just seen",
+      "test": "WalkEndTest.DangerAtTheGoalStopsTheErrand",
+      "right": "the potion lies there",
+      "wrong": "the potion is taken",
+      "says": [
+        "the hero stooped for a potion in front of the enemy"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tctx.mousePathOverlay->clear();\n\t\tmouseMode = MouseMode::IDLE;\n",
+      "mutated": "\t\tmouseMode = MouseMode::IDLE;\n",
+      "catches": "a walk that ended leaves its route, which is drawn on the map",
+      "test": "WalkEndTest.EscapeOnlyStopsTheWalk",
+      "right": "no route",
+      "wrong": "the old route",
+      "says": [
+        "the walk goes on"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\tctx.mousePathOverlay->clear();\n\t\tmouseMode = MouseMode::IDLE;\n",
+      "mutated": "\t\tctx.mousePathOverlay->clear();\n",
+      "catches": "a walk that ended still runs its errand, far from the goal",
+      "test": "WalkEndTest.EscapeOnlyStopsTheWalk",
+      "right": "no time passes",
+      "wrong": "the hero stoops for a potion that is not there",
+      "says": [
+        "standing still took time"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "if (isWalking && ctx.inputHandler->has_key())",
+      "mutated": "if (isWalking && !ctx.inputHandler->has_key())",
+      "catches": "a frame without input counts as input",
+      "test": "WalkEndTest.NobodyElseEndsTheWalk",
+      "right": "the walk goes on",
+      "wrong": "the walk stops at once",
+      "says": [
+        "the walk never began"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\ttell_of_new_enemies(ctx);\n\t\t\tstop_walking(ctx);\n\t\t\treturn;\n",
+      "mutated": "\t\t\tstop_walking(ctx);\n\t\t\treturn;\n",
+      "catches": "a walk that an enemy ended stops without a word",
+      "test": "WalkEndTest.EachNewEnemyIsNamed",
+      "right": "a line for the goblin and one for the orc",
+      "wrong": "no line",
+      "says": [
+        "goblinAndOrc"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\ttell_of_new_enemies(ctx);\n\t\t\tstop_walking(ctx);\n\t\t\treturn;\n",
+      "mutated": "\t\t\ttell_of_new_enemies(ctx);\n\t\t\tstop_walking(ctx);\n",
+      "catches": "an input that came before the player saw the enemy counts",
+      "test": "WalkEndTest.AnInputAsTheEnemyAppearsOnlyStops",
+      "right": "the hero stands still",
+      "wrong": "the hero walks on, steps down or opens the pack",
+      "says": [
+        "the input counted"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\tif (has_new_danger(ctx))\n\t\t\t{\n\t\t\t\ttell_of_new_enemies(ctx);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\texecute_arrival(ctx);\n\t\t\t}\n",
+      "mutated": "\t\t\tif (!has_new_danger(ctx))\n\t\t\t{\n\t\t\t\texecute_arrival(ctx);\n\t\t\t}\n",
+      "catches": "an errand left undone at the goal is not explained",
+      "test": "WalkEndTest.DangerAtTheGoalStopsTheErrand",
+      "right": "the potion's line and the goblin's",
+      "wrong": "the potion's line alone",
+      "says": [
+        "potionThenGoblin"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "for (const Creature* enemy : new_enemies(ctx))",
+      "mutated": "for (const Creature* enemy : enemies_in_view(ctx))",
+      "catches": "an enemy the hero knows is named again with each new one",
+      "test": "WalkEndTest.EachNewEnemyIsNamed",
+      "right": "one line, for the troll",
+      "wrong": "three lines",
+      "says": [
+        "You catch sight of a troll."
+      ]
+    }
+  ]
+}

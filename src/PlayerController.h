@@ -5,12 +5,14 @@
 
 #include <functional>
 #include <optional>
+#include <vector>
 
 #include <nlohmann/json_fwd.hpp>
 
 #include "Actor.h"
 #include "GameContext.h"
 #include "TurnSchedule.h"
+#include "UniqueId.h"
 
 namespace CppRL
 {
@@ -45,6 +47,13 @@ namespace CppRL
 			WALK_TO_STAIRS
 		};
 
+		// What the hero had to fear at one moment of a walk.
+		struct WalkDanger
+		{
+			int hitPoints{ 0 };
+			std::vector<UniqueId::IdType> enemiesInView{};
+		};
+
 		bool shouldComputeFOV{ false };
 		bool isWaiting{ false };
 		// The clock reading the confusion ends at, held until the player is
@@ -56,6 +65,7 @@ namespace CppRL
 		MouseMode mouseMode{ MouseMode::IDLE };
 		PendingDoorAction mouseDoorAction{ PendingDoorAction::NONE };
 		Vector2D mouseDoorTarget{ -1, -1 };
+		WalkDanger dangerAtLastStep{};
 
 		void move(Vector2D target);
 		// Picks up the first item lying on the player's own tile. Gold goes
@@ -95,7 +105,55 @@ namespace CppRL
 		void strike(Creature& target, GameContext& ctx);
 		Vector2D handle_direction_input(int dirKey, GameContext& ctx);
 		void flush_fov(GameContext& ctx);
-		bool is_mouse_pending_cancelled(GameContext& ctx) const;
+		// What there is to fear now: the hero's hit points, the temporary ones
+		// included, and every enemy the player can see.
+		//
+		// Example, a hero of 20 hit points, a goblin in view and one behind a
+		// wall:
+		//   walk_danger(ctx).hitPoints;              // -> 20
+		//   walk_danger(ctx).enemiesInView.size();   // -> 1
+		[[nodiscard]] WalkDanger walk_danger(const GameContext& ctx) const;
+		// The enemies in view who were not at the last step of the walk. The
+		// pointers hold until the list of creatures changes.
+		//
+		// Example, a goblin who was in view when the walk began and an orc who
+		// comes round the corner:
+		//   new_enemies(ctx).front()->get_name();   // -> "orc"
+		[[nodiscard]] std::vector<const Creature*> new_enemies(
+			const GameContext& ctx) const;
+		// Whether the hero has been hurt since the last step of the walk, or
+		// sees an enemy who was not in view then. A wound that has healed again
+		// since that step is not noticed.
+		//
+		// Example, a goblin who was in view when the walk began:
+		//   has_new_danger(ctx);   // -> false
+		//   // a second goblin comes round the corner
+		//   has_new_danger(ctx);   // -> true
+		[[nodiscard]] bool has_new_danger(const GameContext& ctx) const;
+		// Names each new enemy in the message log, one line for each, and is
+		// silent when there is none: a hit has a line of its own.
+		//
+		// Example, an orc who comes round the corner:
+		//   tell_of_new_enemies(ctx);
+		//   // "You catch sight of an orc."
+		void tell_of_new_enemies(GameContext& ctx) const;
+		// Forgets the route and the errand at its end. The hero stands where
+		// they are.
+		//
+		// Example, three steps from a potion the player clicked:
+		//   stop_walking(ctx);
+		//   // the next frame without input does nothing
+		void stop_walking(GameContext& ctx);
+		// Takes the next step of a walk, and at the goal does the errand the
+		// walk was for. The walk ends where a step is refused, and an errand is
+		// left undone when the last step brought new danger, which is told.
+		// Returns false when no walk is under way, so the input is the hero's
+		// to answer.
+		//
+		// Example, two squares from a potion the player clicked:
+		//   handle_mouse_path(ctx);   // -> true, one square on
+		//   handle_mouse_path(ctx);   // -> true, there, and the potion taken
+		//   handle_mouse_path(ctx);   // -> false, the walk is over
 		bool handle_mouse_path(GameContext& ctx);
 		bool execute_arrival(GameContext& ctx);
 		// Turns a left click on the map into an action, chosen by what is under
@@ -162,6 +220,19 @@ namespace CppRL
 			Vector2D doorPos,
 			PendingDoorAction doorAction,
 			GameContext& ctx);
+		// Plans a route to walkDest and starts a walk on it; the first step
+		// comes with the next frame. actionTarget is what the errand at the end
+		// is about: a door, say, while walkDest is the square beside it. An
+		// enemy in view now is one the player knows, and does not end this
+		// walk. Where no route leads, nothing starts.
+		//
+		// Example, a potion three squares away:
+		//   begin_path_walk(
+		//       potion,
+		//       potion,
+		//       MouseMode::WALK_TO_PICKUP,
+		//       PendingDoorAction::NONE,
+		//       ctx);
 		void begin_path_walk(
 			Vector2D walkDest,
 			Vector2D actionTarget,

@@ -11,6 +11,9 @@
 //
 // Usage, from any message that says how long an effect lasts:
 //   Wording::rounds(3);                           // -> "3 rounds"
+//
+// Usage, from any message that names one creature or thing among many:
+//   Wording::article("orc");                      // -> "an"
 #pragma once
 
 #include <string>
@@ -42,6 +45,15 @@ namespace CppRL
 		//   rounds(1); // -> "1 round"
 		//   rounds(3); // -> "3 rounds"
 		[[nodiscard]] std::string rounds(int count);
+
+		// The article before a noun, by its first letter: "an" for a vowel and
+		// "a" for any other. A noun that sounds unlike its letter, as "unicorn"
+		// does, comes out wrong. An empty noun is refused by an assertion.
+		//
+		// Example:
+		//   article("goblin"); // -> "a"
+		//   article("orc");    // -> "an"
+		[[nodiscard]] std::string_view article(std::string_view noun);
 
 	} // namespace Wording
 

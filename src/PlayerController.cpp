@@ -1,4 +1,5 @@
 // file: PlayerController.cpp
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <climits>
@@ -16,6 +17,7 @@
 #include <nlohmann/json.hpp>
 
 #include "Actor.h"
+#include "Ai.h"
 #include "Alignment.h"
 #include "AttackKind.h"
 #include "AttackRate.h"
@@ -66,6 +68,7 @@
 #include "TurnSchedule.h"
 #include "TurnUndead.h"
 #include "Vector2D.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -101,6 +104,33 @@ namespace CppRL
 			return moves;
 		}
 
+		// Every living hostile creature the player can see. A mimic that still
+		// looks like an item is left out, so nothing gives it away.
+		//
+		// Example, a goblin in view and one behind a wall:
+		//   enemies_in_view(ctx).size();   // -> 1
+		std::vector<const Creature*> enemies_in_view(const GameContext& ctx)
+		{
+			assert(
+				ctx.creatures && "enemies_in_view: called without creatures");
+
+			std::vector<const Creature*> enemies{};
+			for (const auto& creature : *ctx.creatures)
+			{
+				assert(
+					creature && creature->ai &&
+					"enemies_in_view: a creature is missing or has no ai");
+				const bool isEnemy = !creature->is_dead() &&
+					creature->get_attitude() == Attitude::HOSTILE;
+				if (isEnemy && creature->is_visible(ctx) &&
+					!creature->ai->is_disguised())
+				{
+					enemies.push_back(creature.get());
+				}
+			}
+			return enemies;
+		}
+
 	} // namespace
 
 	PlayerController::PlayerController(Player& owner) :
@@ -115,6 +145,28 @@ namespace CppRL
 			"PlayerController::update: called without an inputHandler");
 		assert(ctx.map && "PlayerController::update: called without a map");
 		assert(ctx.dice && "PlayerController::update: called without dice");
+
+		const Controls key =
+			static_cast<Controls>(ctx.inputHandler->get_current_key());
+
+		// Asked before the hero steps on or struggles in a web unbidden.
+		const bool isWalking = mouseMode != MouseMode::IDLE;
+		if (isWalking && has_new_danger(ctx))
+		{
+			// An input of this frame came before the player could see it.
+			tell_of_new_enemies(ctx);
+			stop_walking(ctx);
+			return;
+		}
+		if (isWalking && ctx.inputHandler->has_key())
+		{
+			stop_walking(ctx);
+			// Any other input also does what it always does.
+			if (key == Controls::ESCAPE)
+			{
+				return;
+			}
+		}
 
 		// If stuck in a web, try to break free and skip turn if still stuck
 		if (playerOwner.is_webbed())
@@ -161,8 +213,6 @@ namespace CppRL
 			return;
 		}
 
-		const Controls key =
-			static_cast<Controls>(ctx.inputHandler->get_current_key());
 		Vector2D moveVector{ 0, 0 };
 		bool isStumbling = false;
 
@@ -736,20 +786,69 @@ namespace CppRL
 		}
 	}
 
-	bool PlayerController::is_mouse_pending_cancelled(GameContext& ctx) const
+	PlayerController::WalkDanger PlayerController::walk_danger(
+		const GameContext& ctx) const
+	{
+		WalkDanger danger{ .hitPoints = playerOwner.get_effective_hp() };
+		for (const Creature* enemy : enemies_in_view(ctx))
+		{
+			danger.enemiesInView.push_back(enemy->uniqueId);
+		}
+		return danger;
+	}
+
+	std::vector<const Creature*> PlayerController::new_enemies(
+		const GameContext& ctx) const
+	{
+		std::vector<const Creature*> enemies = enemies_in_view(ctx);
+		const auto was_in_view = [this](const Creature* enemy)
+		{
+			return std::ranges::contains(
+				dangerAtLastStep.enemiesInView,
+				enemy->uniqueId);
+		};
+		std::erase_if(enemies, was_in_view);
+		return enemies;
+	}
+
+	bool PlayerController::has_new_danger(const GameContext& ctx) const
+	{
+		const bool isHurt =
+			playerOwner.get_effective_hp() < dangerAtLastStep.hitPoints;
+		return isHurt || !new_enemies(ctx).empty();
+	}
+
+	void PlayerController::tell_of_new_enemies(GameContext& ctx) const
 	{
 		assert(
-			ctx.inputHandler &&
-			"PlayerController::is_mouse_pending_cancelled: called without an inputHandler");
+			ctx.messageSystem &&
+			"PlayerController::tell_of_new_enemies: called without a messageSystem");
 
-		const Controls key =
-			static_cast<Controls>(ctx.inputHandler->get_current_key());
-		const auto& moves = direction_map();
-		bool isMovement = moves.contains(key);
-		bool isAction =
-			(key == Controls::ESCAPE || key == Controls::WAIT ||
-				key == Controls::PICK);
-		return isMovement || isAction;
+		for (const Creature* enemy : new_enemies(ctx))
+		{
+			ctx.messageSystem->append_message_part(
+				ColorPairId::WHITE_BLACK,
+				std::format(
+					"You catch sight of {} ",
+					Wording::article(enemy->get_name())));
+			ctx.messageSystem->append_message_part(
+				enemy->actorData.color,
+				enemy->get_name());
+			ctx.messageSystem->append_message_part(
+				ColorPairId::WHITE_BLACK,
+				".");
+			ctx.messageSystem->finalize_message();
+		}
+	}
+
+	void PlayerController::stop_walking(GameContext& ctx)
+	{
+		assert(
+			ctx.mousePathOverlay &&
+			"PlayerController::stop_walking: called without a mousePathOverlay");
+
+		ctx.mousePathOverlay->clear();
+		mouseMode = MouseMode::IDLE;
 	}
 
 	Vector2D PlayerController::find_door_approach(
@@ -1020,6 +1119,7 @@ namespace CppRL
 		mouseMode = mode;
 		mouseDoorAction = doorAction;
 		mouseDoorTarget = actionTarget;
+		dangerAtLastStep = walk_danger(ctx);
 	}
 
 	bool PlayerController::execute_arrival(GameContext& ctx)
@@ -1086,13 +1186,6 @@ namespace CppRL
 			return false;
 		}
 
-		if (is_mouse_pending_cancelled(ctx))
-		{
-			ctx.mousePathOverlay->clear();
-			mouseMode = MouseMode::IDLE;
-			return false;
-		}
-
 		while (
 			!ctx.mousePathOverlay->empty() &&
 			ctx.mousePathOverlay->front() == playerOwner.position)
@@ -1103,10 +1196,11 @@ namespace CppRL
 		if (ctx.mousePathOverlay->empty())
 		{
 			bool turnConsumed = execute_arrival(ctx);
-			mouseMode = MouseMode::IDLE;
+			stop_walking(ctx);
 			return turnConsumed;
 		}
 
+		dangerAtLastStep = walk_danger(ctx);
 		Vector2D next = ctx.mousePathOverlay->front();
 		Vector2D prevPos = playerOwner.position;
 		const bool isShutDoorAhead =
@@ -1128,14 +1222,22 @@ namespace CppRL
 			isShutDoorAhead && ctx.map->is_open_door(next);
 		if (playerOwner.position == prevPos && !isDoorOpenedOnTheWay)
 		{
-			ctx.mousePathOverlay->clear();
-			mouseMode = MouseMode::IDLE;
+			stop_walking(ctx);
+			return true;
 		}
 
 		if (ctx.mousePathOverlay->empty())
 		{
-			execute_arrival(ctx);
-			mouseMode = MouseMode::IDLE;
+			// The errand waits when the last step brought danger.
+			if (has_new_danger(ctx))
+			{
+				tell_of_new_enemies(ctx);
+			}
+			else
+			{
+				execute_arrival(ctx);
+			}
+			stop_walking(ctx);
 		}
 
 		return true;

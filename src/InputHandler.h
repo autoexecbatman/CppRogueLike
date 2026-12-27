@@ -27,6 +27,13 @@ namespace CppRL
 
 		int get_current_key() const noexcept { return keyPress; }
 
+		// Whether a key or a mouse button arrived this frame.
+		//
+		// Example:
+		//   handler.reset_key();
+		//   handler.has_key();   // -> false
+		[[nodiscard]] bool has_key() const noexcept { return keyPress != -1; }
+
 		int get_last_key() const noexcept { return lastKey; }
 
 		void reset_key() noexcept
