@@ -75,9 +75,15 @@
     },
     {
       "file": "src/Trap.cpp",
-      "original": "\tcreature.actorData.name,\n\t\t\t\t\tactorData.name,\n\t\t\t\t\tdamage)",
-      "mutated": "\tcreature.actorData.name,\"pit\",\n\t\t\t\t\tdamage)",
-      "catches": "a watched monster's sprung-trap message naming the trap with its own literal"
+      "original": "Wording::creature_name(creature, NamePlace::SENTENCE_START),\n\t\t\t\t\tactorData.name,\n",
+      "mutated": "Wording::creature_name(creature, NamePlace::SENTENCE_START),\n\t\t\t\t\t\"pit\",\n",
+      "catches": "a watched monster's sprung-trap message naming the trap with its own literal",
+      "test": "MonsterFeatureEntryTest.ASprungTrapIsNamedByItsKind",
+      "right": "The goblin triggers the dart trap and takes 3 damage!",
+      "wrong": "The goblin triggers the pit and takes 3 damage!",
+      "says": [
+        "missing: The goblin triggers the dart trap and takes 3 damage!"
+      ]
     },
     {
       "file": "src/Trap.cpp",

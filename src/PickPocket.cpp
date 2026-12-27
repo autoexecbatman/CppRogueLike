@@ -29,6 +29,7 @@
 #include "ShopKeeper.h"
 #include "ThiefSkills.h"
 #include "TurnSchedule.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -226,9 +227,11 @@ namespace CppRL
 				ctx.messageSystem->message(
 					ColorPairId::CYAN_BLACK,
 					std::format(
-						"You lift the {} from the {}.",
+						"You lift the {} from {}.",
 						itemName,
-						victim.actorData.name),
+						Wording::creature_name(
+							victim,
+							NamePlace::MID_SENTENCE)),
 					MessageCompletion::FINISHED);
 				attempt = PickPocketAttempt::TOOK_ITEM;
 			}
@@ -256,7 +259,9 @@ namespace CppRL
 			victim.set_attitude(Attitude::HOSTILE);
 			ctx.messageSystem->message(
 				ColorPairId::RED_BLACK,
-				std::format("The {} catches you!", victim.actorData.name),
+				std::format(
+					"{} catches you!",
+					Wording::creature_name(victim, NamePlace::SENTENCE_START)),
 				MessageCompletion::FINISHED);
 		}
 		return attempt;

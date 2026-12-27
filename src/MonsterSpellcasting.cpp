@@ -13,6 +13,7 @@
 #include "SpellRegistry.h"
 #include "SpellSystem.h"
 #include "Spellcasting.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -26,10 +27,10 @@ namespace CppRL
 			std::string_view key,
 			GameContext& ctx)
 		{
-			ctx.messageSystem->message(
-				caster.actorData.color,
-				caster.actorData.name,
-				MessageCompletion::CONTINUED);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				caster,
+				NamePlace::SENTENCE_START);
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_RED,
 				std::format(

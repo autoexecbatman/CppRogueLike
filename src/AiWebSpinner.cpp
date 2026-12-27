@@ -21,6 +21,7 @@
 #include "TurnSchedule.h"
 #include "Vector2D.h"
 #include "Web.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -73,10 +74,10 @@ namespace CppRL
 					expiry_time(ctx.gameState->get_time(), WEB_COOLDOWN);
 
 				// Show message about web spinning
-				ctx.messageSystem->message(
-					owner.actorData.color,
-					owner.actorData.name,
-					MessageCompletion::CONTINUED);
+				Wording::append_creature(
+					*ctx.messageSystem,
+					owner,
+					NamePlace::SENTENCE_START);
 				ctx.messageSystem->message(
 					ColorPairId::WHITE_BLACK,
 					" spins a sticky web!",
@@ -224,10 +225,10 @@ namespace CppRL
 		generate_web_entities(webCenter, webSize, ctx);
 
 		// Dramatic message about web creation
-		ctx.messageSystem->message(
-			ColorPairId::RED_YELLOW,
-			owner.actorData.name,
-			MessageCompletion::CONTINUED);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			owner,
+			NamePlace::SENTENCE_START);
 		if (webSize >= WEB_MAX_SIZE - 1)
 		{
 			ctx.messageSystem->message(

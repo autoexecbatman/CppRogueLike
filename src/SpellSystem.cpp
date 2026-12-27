@@ -653,7 +653,9 @@ namespace CppRL
 						ColorPairId::WHITE_BLACK,
 						std::format(
 							"{} is struck mute for {}.",
-							target->get_name(),
+							Wording::creature_name(
+								*target,
+								NamePlace::SENTENCE_START),
 							Wording::rounds(duration)));
 					innerCtx.messageSystem->finalize_message();
 

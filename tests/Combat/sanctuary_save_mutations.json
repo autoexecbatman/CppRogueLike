@@ -72,21 +72,39 @@
     },
     {
       "file": "src/Attacker.cpp",
-      "original": "\t\tif (ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))\n\t\t{\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\towner.actorData.color,\n\t\t\t\towner.actorData.name);",
-      "mutated": "\t\tif (false)\n\t\t{\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\towner.actorData.color,\n\t\t\t\towner.actorData.name);",
-      "catches": "an attack that never asks the target's Sanctuary"
+      "original": "\t\tif (ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))\n",
+      "mutated": "\t\tif (false)\n",
+      "catches": "an attack that never asks the target's Sanctuary",
+      "test": "SanctuarySaveTest.AWardedPlayerTurnsAMonstersAttackAway",
+      "right": "the 12 is the save, and no other die is rolled",
+      "wrong": "the 12 is the attack roll and the 20 a 1d4 of damage",
+      "says": [
+        "a scripted roll is outside the range the die was asked for"
+      ]
     },
     {
       "file": "src/Attacker.cpp",
-      "original": "\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\ttarget.actorData.color,\n\t\t\t\ttarget.actorData.name);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n\t\t\treturn AttackResult::PREVENTED;",
-      "mutated": "\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\ttarget.actorData.color,\n\t\t\t\ttarget.actorData.name);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();static_cast<void>(kind);",
-      "catches": "an attack turned away by Sanctuary that lands anyway"
+      "original": "\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tWording::append_creature(\n\t\t\t\t*ctx.messageSystem,\n\t\t\t\ttarget,\n\t\t\t\tNamePlace::MID_SENTENCE);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n\t\t\treturn AttackResult::PREVENTED;",
+      "mutated": "\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tWording::append_creature(\n\t\t\t\t*ctx.messageSystem,\n\t\t\t\ttarget,\n\t\t\t\tNamePlace::MID_SENTENCE);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n",
+      "catches": "an attack turned away by Sanctuary that lands anyway",
+      "test": "SanctuarySaveTest.AWardedPlayerTurnsAMonstersAttackAway",
+      "right": "0 hit points lost",
+      "wrong": "4 hit points lost",
+      "says": [
+        "the goblin struck through a failed save"
+      ]
     },
     {
       "file": "src/Attacker.cpp",
-      "original": "\t\tif (ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))\n\t\t{\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\towner.actorData.color,\n\t\t\t\towner.actorData.name);",
-      "mutated": "\t\tif (kind == AttackKind::MELEE && ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))\n\t\t{\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\towner.actorData.color,\n\t\t\t\towner.actorData.name);",
-      "catches": "only a melee attack asking the target's Sanctuary"
+      "original": "\t\tif (ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))\n",
+      "mutated": "\t\tif (kind == AttackKind::MELEE && ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))\n",
+      "catches": "only a melee attack asking the target's Sanctuary",
+      "test": "SanctuarySaveTest.AWardedPlayerTurnsAMonstersShotAway",
+      "right": "the 12 is the save, and no other die is rolled",
+      "wrong": "the 12 is the attack roll and the 20 a 1d4 of damage",
+      "says": [
+        "a scripted roll is outside the range the die was asked for"
+      ]
     },
     {
       "file": "src/Attacker.cpp",

@@ -572,10 +572,10 @@ namespace CppRL
 			auto* target = result.creatures[0];
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
-				"A lightning bolt strikes the ");
+				"A lightning bolt strikes ");
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLUE,
-				target->actorData.name);
+				Wording::creature_name(*target, NamePlace::MID_SENTENCE));
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				" with a loud thunder!");
@@ -710,8 +710,8 @@ namespace CppRL
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_BLACK,
 				std::format(
-					"You cannot bring yourself to read the scroll at the {}.",
-					target->actorData.name),
+					"You cannot bring yourself to read the scroll at {}.",
+					Wording::creature_name(*target, NamePlace::MID_SENTENCE)),
 				MessageCompletion::FINISHED);
 			return ScrollReading::KEPT;
 		}
@@ -721,9 +721,13 @@ namespace CppRL
 			target->apply_confusion(turns, ctx.gameState->get_time());
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_BLACK,
-				std::format(
-					"The eyes of the {} look vacant, as he starts to stumble around!",
-					target->actorData.name),
+				target->is_player() ?
+					"Your eyes glaze over, and you start to stumble around!" :
+					std::format(
+						"The eyes of {} look vacant, and it starts to stumble around!",
+						Wording::creature_name(
+							*target,
+							NamePlace::MID_SENTENCE)),
 				MessageCompletion::FINISHED);
 		}
 		return ScrollReading::SPENT;

@@ -45,6 +45,7 @@
 #include "TileRef.h"
 #include "Vector2D.h"
 #include "WeaponDamageRegistry.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -138,15 +139,17 @@ namespace CppRL
 		// one victim in a round, and the second finds it gone.
 		if (target.is_dead())
 		{
-			ctx.messageSystem->append_message_part(
-				owner.actorData.color,
-				owner.actorData.name);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				owner,
+				NamePlace::SENTENCE_START);
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				" attacks ");
-			ctx.messageSystem->append_message_part(
-				target.actorData.color,
-				target.actorData.name);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				target,
+				NamePlace::MID_SENTENCE);
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				" in vain.");
@@ -162,9 +165,10 @@ namespace CppRL
 			nullptr;
 		if (missileWeapon && !can_draw(owner, *missileWeapon))
 		{
-			ctx.messageSystem->append_message_part(
-				owner.actorData.color,
-				owner.actorData.name);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				owner,
+				NamePlace::SENTENCE_START);
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				" is not strong enough to draw the ");
@@ -182,15 +186,17 @@ namespace CppRL
 		// against the target's casting makes no attack on it.
 		if (ctx.buffSystem->is_turned_away_by_sanctuary(owner, target, ctx))
 		{
-			ctx.messageSystem->append_message_part(
-				owner.actorData.color,
-				owner.actorData.name);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				owner,
+				NamePlace::SENTENCE_START);
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				" cannot bring itself to attack ");
-			ctx.messageSystem->append_message_part(
-				target.actorData.color,
-				target.actorData.name);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				target,
+				NamePlace::MID_SENTENCE);
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				".");
@@ -447,9 +453,10 @@ namespace CppRL
 		std::string_view handName,
 		GameContext& ctx) const noexcept
 	{
-		ctx.messageSystem->append_message_part(
-			attacker.actorData.color,
-			attacker.actorData.name);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			attacker,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
 			std::format(" ({}) rolls ", handName));
@@ -468,9 +475,10 @@ namespace CppRL
 		ctx.messageSystem->append_message_part(
 			ColorPairId::GREEN_BLACK,
 			". Hit! ");
-		ctx.messageSystem->append_message_part(
-			target.actorData.color,
-			target.actorData.name);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			target,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
 			" takes ");
@@ -505,9 +513,10 @@ namespace CppRL
 		std::string_view handName,
 		GameContext& ctx) const noexcept
 	{
-		ctx.messageSystem->append_message_part(
-			attacker.actorData.color,
-			attacker.actorData.name);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			attacker,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
 			std::format(" ({}) rolls ", handName));
@@ -526,9 +535,10 @@ namespace CppRL
 		ctx.messageSystem->append_message_part(
 			ColorPairId::RED_BLACK,
 			". Miss! ");
-		ctx.messageSystem->append_message_part(
-			target.actorData.color,
-			target.actorData.name);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			target,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
 			" is unharmed.");

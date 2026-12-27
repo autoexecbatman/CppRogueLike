@@ -20,6 +20,7 @@
 #include "Pathfinding.h"
 #include "TurnSchedule.h"
 #include "Vector2D.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -98,10 +99,10 @@ namespace CppRL
 			// its ordinary bite below, after the sanctuary check.
 			if (seesPlayer && distanceToPlayer <= 3)
 			{
-				ctx.messageSystem->message(
-					owner.actorData.color,
-					owner.actorData.name,
-					MessageCompletion::CONTINUED);
+				Wording::append_creature(
+					*ctx.messageSystem,
+					owner,
+					NamePlace::SENTENCE_START);
 				ctx.messageSystem->message(
 					ColorPairId::WHITE_BLACK,
 					" ambushes you from hiding!",

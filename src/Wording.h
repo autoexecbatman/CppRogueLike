@@ -1,6 +1,6 @@
 // file: Wording.h
-// How a message puts a count beside a noun, so "1 item" and "2 items" are decided in one
-// place rather than by a ternary at every message that counts something.
+// How a message words a count beside a noun, a duration, and a creature's name,
+// so each is decided in one place for every message.
 //
 // Usage, from any message that reports a number of things:
 //   Wording::counted(1, "item", "items");         // -> "1 item"
@@ -12,8 +12,15 @@
 // Usage, from any message that says how long an effect lasts:
 //   Wording::rounds(3);                           // -> "3 rounds"
 //
-// Usage, from any message that names one creature or thing among many:
-//   Wording::article("orc");                      // -> "an"
+// Usage, from any message that names a creature in the creature's colour:
+//   MessageSystem& messages = *ctx.messageSystem;
+//   Wording::append_creature(messages, goblin, NamePlace::SENTENCE_START);
+//   messages.append_message_part(ColorPairId::WHITE_BLACK, " is dead.");
+//   messages.finalize_message();       // the log reads "The goblin is dead."
+//
+// Usage, from a message in one colour:
+//   Wording::creature_name(orc, NamePlace::FIRST_SIGHT);     // -> "an orc"
+//   Wording::creature_name(hero, NamePlace::SENTENCE_START); // -> "Player"
 #pragma once
 
 #include <string>
@@ -21,6 +28,16 @@
 
 namespace CppRL
 {
+	class Creature;
+	class MessageSystem;
+
+	// Where a message names a creature, which decides the article before it.
+	enum class NamePlace
+	{
+		SENTENCE_START, // "The goblin is dead."
+		MID_SENTENCE, // "You attack the goblin!"
+		FIRST_SIGHT, // "You catch sight of a goblin."
+	};
 
 	namespace Wording
 	{
@@ -46,14 +63,35 @@ namespace CppRL
 		//   rounds(3); // -> "3 rounds"
 		[[nodiscard]] std::string rounds(int count);
 
-		// The article before a noun, by its first letter: "an" for a vowel and
-		// "a" for any other. A noun that sounds unlike its letter, as "unicorn"
-		// does, comes out wrong. An empty noun is refused by an assertion.
+		// The creature's name with the article its place in the sentence asks
+		// for. A name of its own, the hero's among them, takes none. A creature
+		// without a name is refused by an assertion.
+		//
+		// On first sight the article goes by the first letter, "an" for a
+		// vowel, so a name that sounds unlike its letter, as "unicorn" does,
+		// comes out wrong.
 		//
 		// Example:
-		//   article("goblin"); // -> "a"
-		//   article("orc");    // -> "an"
-		[[nodiscard]] std::string_view article(std::string_view noun);
+		//   creature_name(orc, NamePlace::SENTENCE_START); // -> "The orc"
+		//   creature_name(orc, NamePlace::MID_SENTENCE);   // -> "the orc"
+		//   creature_name(orc, NamePlace::FIRST_SIGHT);    // -> "an orc"
+		//   creature_name(valdus, NamePlace::MID_SENTENCE);
+		//   // -> "Valdus the Cruel"
+		[[nodiscard]] std::string creature_name(
+			const Creature& creature,
+			NamePlace place);
+
+		// Adds the same words to the message being written: the article in
+		// white and the name in the creature's own colour. The caller adds the
+		// rest and finishes the message.
+		//
+		// Example:
+		//   append_creature(messages, goblin, NamePlace::SENTENCE_START);
+		//   // adds "The " in white and "goblin" in the goblin's colour
+		void append_creature(
+			MessageSystem& messages,
+			const Creature& creature,
+			NamePlace place);
 
 	} // namespace Wording
 

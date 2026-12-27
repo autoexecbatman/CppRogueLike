@@ -452,11 +452,11 @@ namespace CppRL
 			}
 			if (wardenPos)
 			{
-				const std::string wardenName =
+				std::string wardenName =
 					DungeonNames::generate_warden_name(generationRng);
 				auto warden =
 					MonsterCreator::create(*wardenPos, "dungeon_warden", ctx);
-				warden->actorData.name = wardenName;
+				warden->give_own_name(std::move(wardenName));
 				ctx.creatureManager->add_creature(std::move(warden), ctx);
 			}
 		}

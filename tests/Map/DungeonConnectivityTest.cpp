@@ -476,6 +476,8 @@ namespace CppRL
 					mock.monsterRegistry.get_params(*key).corpseName);
 				++monsters;
 				jailers += *key == "dungeon_jailer" ? 1 : 0;
+				EXPECT_EQ(creature->has_own_name(), *key == "dungeon_warden")
+					<< *key << " goes by " << creature->get_name();
 				if (*key == "dungeon_warden")
 				{
 					++wardens;

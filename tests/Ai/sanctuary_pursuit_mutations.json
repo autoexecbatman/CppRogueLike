@@ -39,9 +39,15 @@
     },
     {
       "file": "src/Attacker.cpp",
-      "original": "\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\ttarget.actorData.color,\n\t\t\t\ttarget.actorData.name);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n\t\t\treturn AttackResult::PREVENTED;",
-      "mutated": "\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\ttarget.actorData.color,\n\t\t\t\ttarget.actorData.name);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n\t\t\treturn AttackResult::MISSED;",
-      "catches": "a ward that turns the attacker away reporting the swing as a miss, which the hit points alone cannot tell from a refusal"
+      "original": "\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tWording::append_creature(\n\t\t\t\t*ctx.messageSystem,\n\t\t\t\ttarget,\n\t\t\t\tNamePlace::MID_SENTENCE);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n\t\t\treturn AttackResult::PREVENTED;",
+      "mutated": "\t\t\t\t\" cannot bring itself to attack \");\n\t\t\tWording::append_creature(\n\t\t\t\t*ctx.messageSystem,\n\t\t\t\ttarget,\n\t\t\t\tNamePlace::MID_SENTENCE);\n\t\t\tctx.messageSystem->append_message_part(\n\t\t\t\tColorPairId::WHITE_BLACK,\n\t\t\t\t\".\");\n\t\t\tctx.messageSystem->finalize_message();\n\t\t\treturn AttackResult::MISSED;",
+      "catches": "a ward that turns the attacker away reporting the swing as a miss, which the hit points alone cannot tell from a refusal",
+      "test": "SanctuaryPursuitTest.AMonsterThatLostTrackStopsAnnouncingItEveryRound",
+      "right": "AttackResult::PREVENTED",
+      "wrong": "AttackResult::MISSED",
+      "says": [
+        "AttackResult::PREVENTED"
+      ]
     }
   ]
 }

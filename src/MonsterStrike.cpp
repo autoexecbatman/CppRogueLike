@@ -19,6 +19,7 @@
 #include "MonsterStrike.h"
 #include "RandomDice.h"
 #include "SavingThrow.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -109,10 +110,10 @@ namespace CppRL
 				ctx);
 
 			const PoisonWording wording = wording_for(poison);
-			ctx.messageSystem->message(
-				owner.actorData.color,
-				owner.actorData.name,
-				MessageCompletion::CONTINUED);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				owner,
+				NamePlace::SENTENCE_START);
 			ctx.messageSystem->message(
 				isResisted ? ColorPairId::WHITE_BLACK : ColorPairId::WHITE_RED,
 				isResisted ? wording.resisted : wording.taken,

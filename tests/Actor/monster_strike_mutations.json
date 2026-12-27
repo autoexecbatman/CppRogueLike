@@ -87,9 +87,15 @@
     },
     {
       "file": "src/MonsterStrike.cpp",
-      "original": "\t\t\t\towner.actorData.name,",
-      "mutated": "\t\t\t\ttarget.actorData.name,",
-      "catches": "the victim named as the biter"
+      "original": "\t\t\t\towner,\n\t\t\t\tNamePlace::SENTENCE_START);",
+      "mutated": "\t\t\t\ttarget,\n\t\t\t\tNamePlace::SENTENCE_START);",
+      "catches": "the victim named as the biter",
+      "test": "MonsterStrikeTest.TheLogSaysWhatThePoisonDid",
+      "right": "The goblin injects a weak poison",
+      "wrong": "the player's name before \"injects a weak poison\"",
+      "says": [
+        "The goblin injects a weak poison"
+      ]
     },
     {
       "file": "src/MonsterStrike.cpp",

@@ -13,6 +13,7 @@
 #include "TileFeature.h"
 #include "Vector2D.h"
 #include "Web.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -80,7 +81,8 @@ namespace CppRL
 		// player sees it.
 		const bool isSeen =
 			creature.is_player() || ctx.map->is_in_fov(creature.position);
-		const std::string& name = creature.actorData.name;
+		const std::string subject =
+			Wording::creature_name(creature, NamePlace::SENTENCE_START);
 
 		// No web holds the wearer of a ring of free action.
 		if (creature.wears_ring_of(MagicalEffect::FREE_ACTION))
@@ -91,7 +93,9 @@ namespace CppRL
 				ctx,
 				ColorPairId::CYAN_BLACK,
 				"Your ring of free action protects you from the web!",
-				"The web cannot hold the " + name + ".");
+				"The web cannot hold " +
+					Wording::creature_name(creature, NamePlace::MID_SENTENCE) +
+					".");
 			destroy();
 			return EntryResult::AFFECTED;
 		}
@@ -116,7 +120,7 @@ namespace CppRL
 				ctx,
 				ColorPairId::WHITE_BLACK,
 				"You're caught in a sticky web!",
-				"The " + name + " is caught in a sticky web!");
+				subject + " is caught in a sticky web!");
 
 			// Refused and not charged here: look_to_move charges the player
 			// for the step.
@@ -130,7 +134,7 @@ namespace CppRL
 				ctx,
 				ColorPairId::WHITE_BLACK,
 				"You carefully navigate through the web.",
-				"The " + name + " pushes through the web.");
+				subject + " pushes through the web.");
 
 			// 50% chance to destroy the web
 			if (ctx.dice->d2() == 1)
@@ -142,7 +146,7 @@ namespace CppRL
 					ctx,
 					ColorPairId::WHITE_BLACK,
 					"You tear through the web, clearing a path.",
-					"The " + name + " tears the web apart.");
+					subject + " tears the web apart.");
 			}
 
 			return EntryResult::AFFECTED;

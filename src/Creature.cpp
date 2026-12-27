@@ -64,6 +64,7 @@
 #include "UniqueId.h"
 #include "Vector2D.h"
 #include "WeaponDamageRegistry.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -312,6 +313,7 @@ namespace CppRL
 		attitude = parse_attitude(source.at("attitude").get<std::string>());
 		displaceable = source.at("displaceable").get<bool>();
 		newcomer = source.at("newcomer").get<bool>();
+		ownName = source.at("ownName").get<bool>();
 		morale = source.at("morale").get<int>();
 		corpseWeight = source.at("corpseWeight").get<int>();
 		corpseName = source.at("corpseName").get<std::string>();
@@ -527,6 +529,7 @@ namespace CppRL
 		output["attitude"] = encode_attitude(attitude);
 		output["displaceable"] = displaceable;
 		output["newcomer"] = newcomer;
+		output["ownName"] = ownName;
 		output["morale"] = morale;
 		output["corpseWeight"] = corpseWeight;
 		output["corpseName"] = corpseName;
@@ -987,10 +990,10 @@ namespace CppRL
 
 			// The onset is a round after the bite, so it is announced when it
 			// arrives.
-			ctx.messageSystem->message(
-				actorData.color,
-				actorData.name,
-				MessageCompletion::CONTINUED);
+			Wording::append_creature(
+				*ctx.messageSystem,
+				*this,
+				NamePlace::SENTENCE_START);
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_RED,
 				" is weakened by the venom!",
@@ -1002,10 +1005,10 @@ namespace CppRL
 			return;
 		}
 
-		ctx.messageSystem->message(
-			actorData.color,
-			actorData.name,
-			MessageCompletion::CONTINUED);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			*this,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->message(
 			ColorPairId::WHITE_RED,
 			" is racked by the venom!",
@@ -1124,10 +1127,10 @@ namespace CppRL
 			return;
 		}
 
-		ctx.messageSystem->message(
-			actorData.color,
-			actorData.name,
-			MessageCompletion::CONTINUED);
+		Wording::append_creature(
+			*ctx.messageSystem,
+			*this,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->message(
 			ColorPairId::WHITE_BLACK,
 			" starts to wake.",
@@ -1248,6 +1251,18 @@ namespace CppRL
 			"Creature::wear called with a slot that already holds an item");
 
 		equippedItems.push_back(EquippedItem(std::move(item), slot));
+	}
+
+	void Creature::give_own_name(std::string name)
+	{
+		assert(!name.empty() && "Creature::give_own_name: given no name");
+		actorData.name = std::move(name);
+		ownName = true;
+	}
+
+	bool Creature::has_own_name() const noexcept
+	{
+		return is_player() || ownName;
 	}
 
 	// What this creature strikes with. The held weapon wins, because a monster
@@ -1560,9 +1575,10 @@ namespace CppRL
 			return;
 		}
 
-		ctx.messageSystem->append_message_part(
-			actorData.color,
-			std::format("{}", actorData.name));
+		Wording::append_creature(
+			*ctx.messageSystem,
+			*this,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
 			" cannot hold out any longer and drowns!\n");
@@ -2122,9 +2138,10 @@ namespace CppRL
 			"Creature::die: called without a floorInventory");
 
 		// Monster death: message, animation, drop items, create corpse
-		ctx.messageSystem->append_message_part(
-			actorData.color,
-			std::format("{}", actorData.name));
+		Wording::append_creature(
+			*ctx.messageSystem,
+			*this,
+			NamePlace::SENTENCE_START);
 		ctx.messageSystem->append_message_part(
 			ColorPairId::WHITE_BLACK,
 			" is dead.\n");

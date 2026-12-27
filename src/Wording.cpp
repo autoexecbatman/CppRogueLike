@@ -3,7 +3,11 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <utility>
 
+#include "Colors.h"
+#include "Creature.h"
+#include "MessageSystem.h"
 #include "Wording.h"
 
 namespace CppRL
@@ -12,6 +16,40 @@ namespace CppRL
 	namespace
 	{
 		constexpr std::string_view VOWELS{ "aeiouAEIOU" };
+
+		// What stands before the creature's name there, its space included, or
+		// nothing before a name of its own.
+		//
+		// Example:
+		//   words_before(goblin, NamePlace::SENTENCE_START);   // -> "The "
+		//   words_before(player, NamePlace::SENTENCE_START);   // -> ""
+		std::string_view words_before(const Creature& creature, NamePlace place)
+		{
+			const std::string_view name = creature.get_name();
+			assert(
+				!name.empty() &&
+				"Wording: a message named a nameless creature");
+			if (creature.has_own_name())
+			{
+				return "";
+			}
+			switch (place)
+			{
+			case NamePlace::SENTENCE_START:
+			{
+				return "The ";
+			}
+			case NamePlace::MID_SENTENCE:
+			{
+				return "the ";
+			}
+			case NamePlace::FIRST_SIGHT:
+			{
+				return VOWELS.contains(name.front()) ? "an " : "a ";
+			}
+			}
+			std::unreachable();
+		}
 	} // namespace
 
 	namespace Wording
@@ -33,10 +71,27 @@ namespace CppRL
 			return counted(count, "round", "rounds");
 		}
 
-		std::string_view article(std::string_view noun)
+		std::string creature_name(const Creature& creature, NamePlace place)
 		{
-			assert(!noun.empty() && "Wording::article: nothing to name");
-			return VOWELS.contains(noun.front()) ? "an" : "a";
+			return std::format(
+				"{}{}",
+				words_before(creature, place),
+				creature.get_name());
+		}
+
+		void append_creature(
+			MessageSystem& messages,
+			const Creature& creature,
+			NamePlace place)
+		{
+			const std::string_view before = words_before(creature, place);
+			if (!before.empty())
+			{
+				messages.append_message_part(ColorPairId::WHITE_BLACK, before);
+			}
+			messages.append_message_part(
+				creature.actorData.color,
+				creature.get_name());
 		}
 
 	} // namespace Wording

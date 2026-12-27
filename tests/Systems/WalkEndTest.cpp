@@ -292,6 +292,19 @@ namespace CppRL
 			EXPECT_EQ(
 				open.lines_since(linesBefore),
 				std::vector<std::string>{ "You catch sight of a troll." });
+
+			// One with a name of its own is seen by that name.
+			open.click(GameKey::MOUSE_LEFT, open.start + FAR_EAST);
+			open.put_monster(
+					MonsterId::GOBLIN,
+					open.hero().position + Vector2D{ 2, 3 })
+				.give_own_name("Valdus the Cruel");
+			linesBefore = open.mock.messages.get_stored_message_count();
+			open.expect_the_walk_is_over();
+			EXPECT_EQ(
+				open.lines_since(linesBefore),
+				std::vector<std::string>{
+					"You catch sight of Valdus the Cruel." });
 			finish_the_child();
 		}
 

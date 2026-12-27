@@ -585,8 +585,10 @@ namespace CppRL
 			ctx.messageSystem->message(
 				ColorPairId::GREEN_BLACK,
 				std::format(
-					"The {} crumbles to dust!",
-					destroyed->actorData.name),
+					"{} crumbles to dust!",
+					Wording::creature_name(
+						*destroyed,
+						NamePlace::SENTENCE_START)),
 				MessageCompletion::FINISHED);
 		}
 
@@ -595,8 +597,8 @@ namespace CppRL
 			ctx.messageSystem->message(
 				ColorPairId::WHITE_BLACK,
 				std::format(
-					"The {} recoils and flees!",
-					turned->actorData.name),
+					"{} recoils and flees!",
+					Wording::creature_name(*turned, NamePlace::SENTENCE_START)),
 				MessageCompletion::FINISHED);
 		}
 
@@ -604,7 +606,11 @@ namespace CppRL
 		{
 			ctx.messageSystem->message(
 				ColorPairId::RED_BLACK,
-				std::format("The {} is unmoved.", resisted->actorData.name),
+				std::format(
+					"{} is unmoved.",
+					Wording::creature_name(
+						*resisted,
+						NamePlace::SENTENCE_START)),
 				MessageCompletion::FINISHED);
 		}
 
@@ -638,7 +644,9 @@ namespace CppRL
 
 			menuCtx.messageSystem->message(
 				ColorPairId::RED_BLACK,
-				std::format("You attack the {}!", victim->actorData.name),
+				std::format(
+					"You attack {}!",
+					Wording::creature_name(*victim, NamePlace::MID_SENTENCE)),
 				MessageCompletion::FINISHED);
 
 			strike(*victim, menuCtx);
@@ -655,7 +663,9 @@ namespace CppRL
 
 		ctx.menus->push_back(
 			std::make_unique<ListMenu>(
-				std::format("Really attack the {}?", target.actorData.name),
+				std::format(
+					"Really attack {}?",
+					Wording::creature_name(target, NamePlace::MID_SENTENCE)),
 				std::move(entries),
 				std::function<void(GameContext&)>{},
 				std::function<void(GameContext&)>{},
@@ -828,12 +838,11 @@ namespace CppRL
 		{
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
-				std::format(
-					"You catch sight of {} ",
-					Wording::article(enemy->get_name())));
-			ctx.messageSystem->append_message_part(
-				enemy->actorData.color,
-				enemy->get_name());
+				"You catch sight of ");
+			Wording::append_creature(
+				*ctx.messageSystem,
+				*enemy,
+				NamePlace::FIRST_SIGHT);
 			ctx.messageSystem->append_message_part(
 				ColorPairId::WHITE_BLACK,
 				".");

@@ -104,6 +104,19 @@ namespace CppRL
 		EXPECT_FALSE(saved_and_loaded(*original)->is_displaceable());
 	}
 
+	// The member starts false.
+	TEST_F(CreatureRecordSaveTest, ANameOfItsOwnSurvivesASave)
+	{
+		std::unique_ptr<Creature> original = blank();
+		EXPECT_FALSE(saved_and_loaded(*original)->has_own_name());
+
+		original->give_own_name("Valdus the Cruel");
+
+		const std::unique_ptr<Creature> loaded = saved_and_loaded(*original);
+		EXPECT_TRUE(loaded->has_own_name());
+		EXPECT_EQ(loaded->get_name(), "Valdus the Cruel");
+	}
+
 	// The member starts at 10.
 	TEST_F(CreatureRecordSaveTest, MoraleSurvivesASave)
 	{

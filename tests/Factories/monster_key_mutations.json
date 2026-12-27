@@ -81,9 +81,15 @@
     },
     {
       "file": "src/TreasureRoom.cpp",
-      "original": "\t\t\t\twarden->actorData.name = wardenName;\n",
+      "original": "\t\t\t\twarden->give_own_name(std::move(wardenName));\n",
       "mutated": "",
-      "catches": "the warden left without a name of its own"
+      "catches": "the warden left without a name of its own",
+      "test": "DungeonConnectivityTest.EveryMonsterOnALevelNamesItsRecord",
+      "right": "the warden has a name of its own",
+      "wrong": "it has none",
+      "says": [
+        "dungeon_warden"
+      ]
     }
   ]
 }

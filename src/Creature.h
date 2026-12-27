@@ -120,6 +120,8 @@ namespace CppRL
 		bool displaceable{ true }; // whether the player may swap places with it
 		// whether this creature came to the level after play began on it
 		bool newcomer{ false };
+		// whether the name is this creature's own, given by give_own_name
+		bool ownName{ false };
 		int webStuckTurns{ 0 }; // turns remaining before the web lets go
 		int webStrength{ 0 }; // strength of the web holding this creature
 		Vector2D webSquare{ 0, 0 }; // where the web that caught it stands
@@ -688,6 +690,23 @@ namespace CppRL
 			return actorData.name;
 		}
 
+		// Gives this creature a name of its own in place of its kind's, so a
+		// message names it without an article. An empty name is refused by an
+		// assertion.
+		//
+		// Example:
+		//   warden.give_own_name("Valdus the Cruel");
+		//   warden.get_name();   // -> "Valdus the Cruel"
+		void give_own_name(std::string name);
+
+		// Whether the name is this creature's own: the player's always is, and
+		// any other creature's once give_own_name was called.
+		//
+		// Example:
+		//   player.has_own_name();   // -> true
+		//   goblin.has_own_name();   // -> false
+		[[nodiscard]] bool has_own_name() const noexcept;
+
 		// Type query - allows polymorphic identification without RTTI or
 		// cross-module deps
 		virtual bool is_player() const noexcept { return false; }
@@ -697,10 +716,7 @@ namespace CppRL
 		// player is told.
 		void apply_web_effect(int duration, int strength, Vector2D square);
 
-		// Whether this creature currently knows where the player is. Separate
-		// from attitude: a hostile creature that has not seen you is still
-		// hostile. Whether this creature is undead, which is what turning acts
-		// on.
+		// Whether this creature is undead, which is what turning acts on.
 		[[nodiscard]] bool is_undead() const noexcept { return undead; }
 
 		void set_undead(bool value) noexcept { undead = value; }

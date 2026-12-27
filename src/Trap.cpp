@@ -29,6 +29,7 @@
 #include "TileFeature.h"
 #include "Trap.h"
 #include "Vector2D.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -258,8 +259,8 @@ namespace CppRL
 			ctx.messageSystem->message(
 				ColorPairId::RED_BLACK,
 				std::format(
-					"The {} triggers the {} and takes {} damage!",
-					creature.actorData.name,
+					"{} triggers the {} and takes {} damage!",
+					Wording::creature_name(creature, NamePlace::SENTENCE_START),
 					actorData.name,
 					damage),
 				MessageCompletion::FINISHED);

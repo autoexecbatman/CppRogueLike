@@ -1,0 +1,114 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=CreatureNamingTest.*:WordingTest.*:WalkEndTest.*:CreatureRecordSaveTest.*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Wording.cpp",
+      "original": "\t\t\tif (creature.has_own_name())\n",
+      "mutated": "\t\t\tif (creature.is_player())\n",
+      "catches": "an article before the name a creature was given",
+      "test": "WordingTest.ANameOfItsOwnTakesNoArticle",
+      "right": "Valdus the Cruel",
+      "wrong": "The Valdus the Cruel",
+      "says": [
+        "The Valdus the Cruel"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\treturn is_player() || ownName;\n",
+      "mutated": "\t\treturn ownName;\n",
+      "catches": "the hero told of as \"The Player\"",
+      "test": "CreatureNamingTest.TheHeroIsNamedWithoutAnArticle",
+      "right": "Miss! Player is unharmed.",
+      "wrong": "Miss! The Player is unharmed.",
+      "says": [
+        "Miss! The Player is unharmed."
+      ]
+    },
+    {
+      "file": "src/Wording.cpp",
+      "original": "\t\t\t\treturn \"the \";\n",
+      "mutated": "\t\t\t\treturn \"The \";\n",
+      "catches": "a capital article inside a sentence",
+      "test": "WordingTest.ACreatureIsNamedByItsPlaceInTheSentence",
+      "right": "the goblin",
+      "wrong": "The goblin",
+      "says": [
+        "the goblin",
+        "The goblin"
+      ]
+    },
+    {
+      "file": "src/Wording.cpp",
+      "original": "append_message_part(ColorPairId::WHITE_BLACK, before);",
+      "mutated": "append_message_part(creature.actorData.color, before);",
+      "catches": "the article painted in the creature's colour",
+      "test": "WordingTest.TheNameInAMessageKeepsTheCreaturesColour",
+      "right": "WHITE_BLACK for the article",
+      "wrong": "RED_BLACK for the article",
+      "says": [
+        "kind.at(0).color"
+      ]
+    },
+    {
+      "file": "src/Wording.cpp",
+      "original": "\t\t\tif (!before.empty())\n",
+      "mutated": "\t\t\tif (before.empty() || !before.empty())\n",
+      "catches": "an empty part put before a name of its own",
+      "test": "WordingTest.TheNameInAMessageKeepsTheCreaturesColour",
+      "right": "1 part",
+      "wrong": "2 parts",
+      "says": [
+        "own.size()"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\toutput[\"ownName\"] = ownName;\n",
+      "mutated": "\t\toutput[\"ownName\"] = false;\n",
+      "catches": "a given name that a save turns into a kind",
+      "test": "CreatureRecordSaveTest.ANameOfItsOwnSurvivesASave",
+      "right": "has_own_name() true after the load",
+      "wrong": "false after the load",
+      "says": [
+        "loaded->has_own_name()"
+      ]
+    },
+    {
+      "file": "src/PlayerController.cpp",
+      "original": "\t\t\t\tNamePlace::FIRST_SIGHT);",
+      "mutated": "\t\t\t\tNamePlace::MID_SENTENCE);",
+      "catches": "an enemy first seen told of as one already known",
+      "test": "WalkEndTest.EachNewEnemyIsNamed",
+      "right": "You catch sight of a goblin.",
+      "wrong": "You catch sight of the goblin.",
+      "says": [
+        "You catch sight of the goblin."
+      ]
+    },
+    {
+      "file": "src/Pickable.cpp",
+      "original": "\t\t\t\ttarget->is_player() ?\n",
+      "mutated": "\t\t\t\t!target->is_player() ?\n",
+      "catches": "the hero's confusion told of as another creature's",
+      "test": "CreatureNamingTest.AConfusionScrollReadAtTheHero",
+      "right": "Your eyes glaze over",
+      "wrong": "The eyes of Player look vacant",
+      "says": [
+        "The eyes of Player look vacant"
+      ]
+    }
+  ]
+}

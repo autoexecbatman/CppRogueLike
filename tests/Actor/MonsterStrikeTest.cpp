@@ -278,18 +278,18 @@ namespace CppRL
 		const Wording wordings[] = {
 			{
 				{ 0, false, 1, 0, PoisonPenalty{ 1, { 1, 4, 1 } } },
-				"goblin injects a weak poison, and it does not take hold.",
-				"goblin injects a weak poison that will take hold!",
+				"The goblin injects a weak poison, and it does not take hold.",
+				"The goblin injects a weak poison that will take hold!",
 			},
 			{
 				{ 0, false, 1, 5, std::nullopt },
-				"goblin injects venom, and it does not take hold.",
-				"goblin injects a venom that will take hold!",
+				"The goblin injects venom, and it does not take hold.",
+				"The goblin injects a venom that will take hold!",
 			},
 			{
 				{ 0, true, 0, 0, std::nullopt },
-				"goblin injects venom, and it does not take hold.",
-				"goblin injects a deadly venom!",
+				"The goblin injects venom, and it does not take hold.",
+				"The goblin injects a deadly venom!",
 			},
 		};
 		for (const Wording& wording : wordings)

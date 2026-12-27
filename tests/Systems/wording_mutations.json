@@ -81,14 +81,14 @@
     },
     {
       "file": "src/Wording.cpp",
-      "original": "? \"an\" : \"a\"",
-      "mutated": "? \"a\" : \"a\"",
+      "original": "? \"an \" : \"a \"",
+      "mutated": "? \"a \" : \"a \"",
       "catches": "every noun takes \"a\", as in \"a orc\"",
-      "test": "WordingTest.TheArticleGoesByTheFirstLetter",
-      "right": "an",
-      "wrong": "a",
+      "test": "WordingTest.TheArticleOnFirstSightGoesByTheFirstLetter",
+      "right": "an archer",
+      "wrong": "a archer",
       "says": [
-        "archer"
+        "a archer"
       ]
     },
     {
@@ -96,11 +96,11 @@
       "original": "aeiouAEIOU",
       "mutated": "aeiou",
       "catches": "a name with a capital vowel takes \"a\"",
-      "test": "WordingTest.TheArticleGoesByTheFirstLetter",
-      "right": "an",
-      "wrong": "a",
+      "test": "WordingTest.TheArticleOnFirstSightGoesByTheFirstLetter",
+      "right": "an Ogre",
+      "wrong": "a Ogre",
       "says": [
-        "Ogre"
+        "a Ogre"
       ],
       "introduces": [
         "aeiou"
