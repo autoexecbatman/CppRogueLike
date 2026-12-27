@@ -533,6 +533,8 @@ namespace CppRL
 			SetMousePosition(
 				HIDDEN_WINDOW_WIDTH / 2,
 				panel_text_row_y(0, FIRST_ROW) + 1);
+			// Placing the mouse counts as moving it until the next poll.
+			PollInputEvents();
 			open.press(GameKey::DOWN);
 			const std::vector<Color> picture = open.press(GameKey::DOWN);
 			EXPECT_EQ(

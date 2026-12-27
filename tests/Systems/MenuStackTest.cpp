@@ -183,7 +183,7 @@ namespace CppRL
 		};
 
 		// Raylib's numbers for a key let go and a key pressed, private to its
-		// rcore.c in raylib 5.5.
+		// rcore.c in raylib 6.2.
 		constexpr unsigned int AUTOMATION_KEY_UP = 1;
 		constexpr unsigned int AUTOMATION_KEY_DOWN = 2;
 
