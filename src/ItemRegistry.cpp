@@ -184,6 +184,14 @@ namespace CppRL
 			params.value = required_field(record, key, "value");
 			params.pickableType = parse_pickable_type(
 				required_field(record, key, "pickableType").get<std::string>());
+			if (!is_authorable_pickable_type(params.pickableType))
+			{
+				throw std::runtime_error(
+					std::format(
+						"ItemRegistry::load -- item '{}' has the pickableType '{}', which no item record may name",
+						key,
+						encode_pickable_type(params.pickableType)));
+			}
 			params.equipmentSlot = parse_equipment_slot(
 				required_field(record, key, "equipmentSlot")
 					.get<std::string>());

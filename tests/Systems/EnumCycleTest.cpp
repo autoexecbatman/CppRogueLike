@@ -27,6 +27,7 @@
 #include <array>
 #include <set>
 #include <string_view>
+#include <vector>
 
 #include "src/Ai.h"
 #include "src/Attitude.h"
@@ -146,6 +147,29 @@ namespace CppRL
 		expect_list_matches_enum(ALL_INTELLIGENCE_RATING, "IntelligenceRating");
 		expect_list_matches_enum(ALL_MAGICAL_EFFECT, "MagicalEffect");
 		expect_list_matches_enum(ALL_ATTITUDE, "Attitude");
+	}
+
+	// The types an item record may name, in the enum's order and round again:
+	// all of them but the corpse, which stands between food and armour. A
+	// corpse in hand steps on to armour too.
+	TEST(EnumCycleTest, TheTypesOfARecordLeaveOutTheCorpse)
+	{
+		std::vector<PickableType> expected(
+			ALL_PICKABLE_TYPE.begin(),
+			ALL_PICKABLE_TYPE.end());
+		std::erase(expected, PickableType::CORPSE_FOOD);
+
+		PickableType value = expected.front();
+		for (std::size_t step = 1; step < expected.size(); ++step)
+		{
+			value = next_authorable_pickable_type(value);
+			EXPECT_EQ(value, expected.at(step)) << "step " << step;
+		}
+		EXPECT_EQ(next_authorable_pickable_type(value), expected.front())
+			<< "the cycle did not wrap";
+		EXPECT_EQ(
+			next_authorable_pickable_type(PickableType::CORPSE_FOOD),
+			PickableType::ARMOR);
 	}
 
 	// The six values the stale counts had cut off, named so this stays a check

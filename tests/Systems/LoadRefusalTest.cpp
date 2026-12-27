@@ -20,6 +20,7 @@
 #include <ios>
 #include <string>
 #include <system_error>
+#include <typeinfo>
 
 #include "src/Game.h"
 #include "src/GameContext.h"

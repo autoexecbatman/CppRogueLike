@@ -1,7 +1,8 @@
 // file: RunEndTest.cpp
 // How a run ends. A death or a win takes the screen in the tick it happens,
 // whatever was open. Closing the window saves a run that is going on, and
-// leaves no save of one that is over or was never loaded.
+// leaves no save of one that is over or was never loaded. An error stops the
+// run with a message and leaves the last save as it was.
 //
 // Each test runs a whole Game in a child process with
 // tests/mocks/HiddenRenderer.h, because a tick opens a frame, and skips with
@@ -14,13 +15,24 @@
 
 #include <gtest/gtest.h>
 
+#include <exception>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <functional>
+#include <ios>
+#include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <string>
+#include <string_view>
+#include <typeinfo>
 #include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
+#include <raylib.h>
+#include <rlgl.h>
 
 #include "src/Actor.h"
 #include "src/Ai.h"
@@ -36,6 +48,7 @@
 #include "src/GameStateManager.h"
 #include "src/HealthPool.h"
 #include "src/InputSystem.h"
+#include "src/ItemRegistry.h"
 #include "src/Menu.h"
 #include "src/NotificationMenu.h"
 #include "src/Paths.h"
@@ -43,6 +56,7 @@
 #include "src/PlayerRaceState.h"
 #include "src/Renderer.h"
 #include "src/SafeFile.h"
+#include "src/TileConfig.h"
 #include "src/TileRef.h"
 #include "src/Vector2D.h"
 #include "tests/mocks/HiddenRenderer.h"
@@ -53,6 +67,23 @@ namespace CppRL
 
 	namespace
 	{
+		// What every error thrown here says.
+		const std::string ERROR_WORDS{ "the bridge is out" };
+
+		// The widest row a message has when there is a save, and an error's
+		// words that are wider still.
+		constexpr std::string_view SAVE_ROW{
+			"The last save was not touched. What happened since is lost.",
+		};
+		constexpr std::string_view LONG_ERROR{
+			"ItemRegistry::load -- item 'health_potion' has the pickableType "
+			"'corpse_food', which no item record may name",
+		};
+
+		// A small window, narrower than SAVE_ROW in its panel.
+		constexpr int SMALL_WINDOW_WIDTH{ 704 };
+		constexpr int SMALL_WINDOW_HEIGHT{ 576 };
+
 		// A menu that stays open and does nothing, standing for the inventory
 		// beneath a scroll.
 		class OpenMenu : public BaseMenu
@@ -84,17 +115,58 @@ namespace CppRL
 			}
 		};
 
-		// A monster whose turn kills the player outright, standing for any blow
-		// that lands.
-		class KillingAi : public Ai
+		// A menu whose one tick throws, as using an item whose record cannot
+		// be built does.
+		class ThrowingMenu : public BaseMenu
 		{
 		public:
+			void menu([[maybe_unused]] GameContext& ctx) override
+			{
+				throw std::runtime_error(ERROR_WORDS);
+			}
+		};
+
+		// A menu whose one tick kills the player and throws after it.
+		class FatalThrowingMenu : public FatalMenu
+		{
+		public:
+			void menu(GameContext& ctx) override
+			{
+				FatalMenu::menu(ctx);
+				throw std::runtime_error(ERROR_WORDS);
+			}
+		};
+
+		// A menu that throws halfway through a drawing: into a picture, cut to
+		// one pixel, and mixed with what is under it.
+		class HalfDrawnMenu : public BaseMenu
+		{
+		public:
+			void menu([[maybe_unused]] GameContext& ctx) override
+			{
+				BeginTextureMode(LoadRenderTexture(64, 64));
+				BeginScissorMode(0, 0, 1, 1);
+				BeginBlendMode(BLEND_MULTIPLIED);
+				throw std::runtime_error(ERROR_WORDS);
+			}
+		};
+
+		// A monster whose turn is the function it was given.
+		class ScriptedAi : public Ai
+		{
+			std::function<void(GameContext&)> turn{};
+
+		public:
+			explicit ScriptedAi(std::function<void(GameContext&)> itsTurn) :
+				turn{ std::move(itsTurn) }
+			{
+			}
+
 			void update(
 				[[maybe_unused]] Creature& owner,
 				GameContext& ctx) override
 			{
-				ctx.player()->set_hp(0);
-				ctx.player()->die(ctx);
+				turn(ctx);
 			}
 
 			[[nodiscard]] AiType get_ai_type() const noexcept override
@@ -155,6 +227,67 @@ namespace CppRL
 				Paths::resolve(Paths::TITLE_FONT).string(),
 				UI_FONT_SIZE);
 			load_menu_art(game.renderer);
+		}
+
+		// Puts a monster beside the player whose turn is the given function.
+		void place_a_monster(
+			Game& game,
+			const std::function<void(GameContext&)>& turn)
+		{
+			auto monster = std::make_unique<Creature>(
+				game.player->position + Vector2D{ 1, 0 },
+				ActorData{ TileRef{}, "monster", ColorPairId::WHITE_BLACK });
+			monster->healthPool = std::make_unique<HealthPool>(10);
+			monster->armorClass = std::make_unique<ArmorClass>(10);
+			monster->ai = std::make_unique<ScriptedAi>(turn);
+			game.creatures.push_back(std::move(monster));
+		}
+
+		// One tick, and whether the program goes on after it. An error that
+		// leaves the tick fails the child with the error's words.
+		[[nodiscard]] bool tick_that_holds_its_error(Game& game, int& loopNum)
+		{
+			try
+			{
+				return game.tick(loopNum);
+			}
+			catch (const std::exception& error)
+			{
+				exit_unless(
+					false,
+					std::format("the error left the tick: {}", error.what()));
+				return false;
+			}
+		}
+
+		// The save file's bytes, empty when there is no save.
+		[[nodiscard]] std::string saved_bytes()
+		{
+			std::ifstream in(
+				Paths::resolve(Paths::SAVE_FILE),
+				std::ios::binary);
+			return std::string{ std::istreambuf_iterator<char>{ in }, {} };
+		}
+
+		// Whether a notice is all that is on the stack.
+		[[nodiscard]] bool is_a_notice_alone(const Game& game)
+		{
+			return game.menus.size() == 1 &&
+				typeid(*game.menus.back()) == typeid(NotificationMenu);
+		}
+
+		// Leaves a file where the game keeps its save.
+		void leave_a_save()
+		{
+			std::ofstream out(Paths::resolve(Paths::SAVE_FILE));
+			out << "a save";
+		}
+
+		[[nodiscard]] bool is_same_picture(
+			const std::vector<Color>& one,
+			const std::vector<Color>& other)
+		{
+			return painted_box(difference_of(one, other)).right < 0;
 		}
 
 		// Closing the window writes the save once, and nothing is left for
@@ -581,13 +714,12 @@ namespace CppRL
 				!game.player->is_dead(),
 				"the player died before the monster was placed");
 
-			auto killer = std::make_unique<Creature>(
-				game.player->position + Vector2D{ 1, 0 },
-				ActorData{ TileRef{}, "killer", ColorPairId::WHITE_BLACK });
-			killer->healthPool = std::make_unique<HealthPool>(10);
-			killer->armorClass = std::make_unique<ArmorClass>(10);
-			killer->ai = std::make_unique<KillingAi>();
-			game.creatures.push_back(std::move(killer));
+			const auto kill_the_player = [](GameContext& turnCtx)
+			{
+				turnCtx.player()->set_hp(0);
+				turnCtx.player()->die(turnCtx);
+			};
+			place_a_monster(game, kill_the_player);
 
 			ctx.inputSystem->queue_key(GameKey::WAIT, 0);
 			game.tick(loopNum);
@@ -599,6 +731,275 @@ namespace CppRL
 				game.menus.size() == 1 &&
 					typeid(*game.menus.back()) == typeid(DeathMenu),
 				"the death screen is not on the stack after the fatal round");
+			finish_the_child();
+		}
+
+		// A monster's turn throws in the middle of a round. The program goes
+		// on with the message alone, a movement key leaves it open, Enter ends
+		// the program, and the last save has the bytes it had.
+		[[noreturn]] void an_error_in_play_is_shown_and_saves_nothing()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			game.stateManager.save_game(ctx);
+			const std::string saveBefore = saved_bytes();
+			exit_unless(
+				!saveBefore.empty(),
+				"there was no earlier save to keep");
+			const auto throw_an_error = [](GameContext&)
+			{
+				throw std::runtime_error(ERROR_WORDS);
+			};
+			place_a_monster(game, throw_an_error);
+
+			ctx.inputSystem->queue_key(GameKey::WAIT, 0);
+			exit_unless(
+				tick_that_holds_its_error(game, loopNum),
+				"the program ended before the message could be read");
+			exit_unless(
+				is_a_notice_alone(game),
+				"the message is not what is left on the stack");
+
+			ctx.inputSystem->queue_key(GameKey::RIGHT, 0);
+			exit_unless(
+				tick_that_holds_its_error(game, loopNum) &&
+					is_a_notice_alone(game),
+				"a movement key closed the message");
+
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			exit_unless(
+				!tick_that_holds_its_error(game, loopNum),
+				"Enter did not end the program");
+			exit_unless(
+				is_save_there_after_closing(game),
+				"the last save is gone");
+			exit_unless(
+				saved_bytes() == saveBefore,
+				"the stopped run was written over the last save");
+			finish_the_child();
+		}
+
+		// The message holds the error's own words, and tells a game with a
+		// save from one without.
+		[[noreturn]] void the_message_says_the_reason_and_the_save()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			const auto picture_of_top = [&game, &ctx]()
+			{
+				const auto draw_top = [&game, &ctx]()
+				{
+					game.menus.back()->menu(ctx);
+				};
+				return picture_of(draw_top);
+			};
+			const auto picture_for = [&](std::string_view reason)
+			{
+				game.menus.clear();
+				game.menus.push_back(make_play_error_notice(reason, ctx));
+				return picture_of_top();
+			};
+
+			const std::vector<Color> withoutASave = picture_for(ERROR_WORDS);
+			exit_unless(
+				is_same_picture(withoutASave, picture_for(ERROR_WORDS)),
+				"one message was drawn in two ways, so nothing is compared");
+			exit_unless(
+				!is_same_picture(withoutASave, picture_for("the bridge is up")),
+				"the message does not hold the error's words");
+
+			game.menus.push_back(std::make_unique<ThrowingMenu>());
+			(void)tick_that_holds_its_error(game, loopNum);
+			exit_unless(
+				is_same_picture(withoutASave, picture_of_top()),
+				"the tick's message is not about the error it caught");
+
+			leave_a_save();
+			exit_unless(
+				!is_same_picture(withoutASave, picture_for(ERROR_WORDS)),
+				"the message does not say that there is a save");
+			finish_the_child();
+		}
+
+		// The message stands whole in a window its panel just fits in, in one
+		// a pixel narrower, and in a small one.
+		[[noreturn]] void the_message_stands_whole_in_a_narrow_window()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			load_the_games_renderer(game);
+			leave_a_save();
+			const auto box_in_a_window = [&ctx](int width, int height)
+			{
+				SetWindowSize(width, height);
+				const std::unique_ptr<BaseMenu> message =
+					make_play_error_notice(LONG_ERROR, ctx);
+				const auto draw_message = [&message, &ctx]()
+				{
+					message->menu(ctx);
+				};
+				return painted_box(picture_of(draw_message));
+			};
+
+			const PaintedBox roomy =
+				box_in_a_window(HIDDEN_WINDOW_WIDTH, SMALL_WINDOW_HEIGHT);
+			const int panelWidth =
+				panel_width_for_text(game.renderer.measure_text(SAVE_ROW));
+			const PaintedBox justFits =
+				box_in_a_window(panelWidth, SMALL_WINDOW_HEIGHT);
+			exit_unless(
+				justFits.bottom - justFits.top == roomy.bottom - roomy.top,
+				"a window the message fits in gives it more rows");
+			for (
+				const int width :
+				{ panelWidth, panelWidth - 1, SMALL_WINDOW_WIDTH })
+			{
+				const PaintedBox box =
+					box_in_a_window(width, SMALL_WINDOW_HEIGHT);
+				exit_unless(
+					box.right < width && box.bottom < SMALL_WINDOW_HEIGHT,
+					std::format(
+						"the message runs out of a window {} wide: it ends at "
+						"column {}, row {}",
+						width,
+						box.right,
+						box.bottom));
+			}
+			finish_the_child();
+		}
+
+		// The item editor lists two items and the second is taken from the
+		// registry, so drawing its row throws. The first is the selected one,
+		// which the editor draws from a copy of its own. The message comes in
+		// front of the editor.
+		[[noreturn]] void an_error_in_an_editor_is_shown_in_front_of_it()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			const std::string first =
+				game.itemRegistry.add_custom("First", "potion", ItemParams{});
+			const std::string second =
+				game.itemRegistry.add_custom("Second", "potion", ItemParams{});
+			game.itemEditor.enter(ctx);
+			exit_unless(
+				game.itemEditor.current_key() == first,
+				"the item taken away is the selected one");
+			game.itemRegistry.remove_custom(second);
+
+			(void)tick_that_holds_its_error(game, loopNum);
+			exit_unless(
+				is_a_notice_alone(game),
+				"the editor's error left no message");
+			(void)tick_that_holds_its_error(game, loopNum);
+			exit_unless(
+				game.gameState.get_window_state() == WindowState::MENU,
+				"the editor hides the message");
+
+			ctx.inputSystem->queue_key(GameKey::ENTER, 0);
+			exit_unless(
+				!tick_that_holds_its_error(game, loopNum),
+				"Enter did not end the program");
+			finish_the_child();
+		}
+
+		// The error comes from a menu with another open beneath it.
+		[[noreturn]] void an_error_under_a_menu_leaves_the_message_alone()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			game.menus.push_back(std::make_unique<OpenMenu>());
+			game.menus.push_back(std::make_unique<ThrowingMenu>());
+
+			(void)tick_that_holds_its_error(game, loopNum);
+
+			exit_unless(
+				is_a_notice_alone(game),
+				"the menus open when the error came are still open");
+			finish_the_child();
+		}
+
+		// The player dies in the tick that throws. The message stands where
+		// the death screen would, and the save from before is kept.
+		[[noreturn]] void an_error_in_the_tick_of_a_death_keeps_the_save()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			GameContext ctx = game.context();
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			start_a_game(game, ctx, loopNum);
+			game.stateManager.save_game(ctx);
+			const std::string saveBefore = saved_bytes();
+			game.menus.push_back(std::make_unique<FatalThrowingMenu>());
+
+			(void)tick_that_holds_its_error(game, loopNum);
+			(void)tick_that_holds_its_error(game, loopNum);
+
+			exit_unless(
+				is_a_notice_alone(game),
+				"the death screen took the message's place");
+			exit_unless(
+				saved_bytes() == saveBefore,
+				"the save from before the error was changed");
+			finish_the_child();
+		}
+
+		// The error came while a picture was being drawn into. The screen is
+		// drawn on again, and all of it.
+		[[noreturn]] void an_error_halfway_through_a_drawing_frees_the_screen()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			game.menus.push_back(std::make_unique<HalfDrawnMenu>());
+
+			(void)tick_that_holds_its_error(game, loopNum);
+
+			exit_unless(
+				rlGetActiveFramebuffer() == 0,
+				"the next frame would be drawn into the broken picture");
+			const auto draw_a_box = []()
+			{
+				DrawRectangle(10, 20, 5, 5, Color{ 90, 80, 70, 255 });
+			};
+			exit_unless(
+				pixel_at(picture_of(draw_a_box), 12, 22).r == 90,
+				"the next frame is cut or mixed as the broken picture was");
+			finish_the_child();
+		}
+
+		// With no tiles named, the message's own frame cannot be drawn. The
+		// program ends, where showing the message again would throw for ever.
+		[[noreturn]] void an_error_in_the_message_ends_the_program()
+		{
+			HiddenRenderer hidden{};
+			Game game{ TEST_DICE_SEED };
+			int loopNum{ 0 };
+			load_the_games_renderer(game);
+			game.menus.push_back(std::make_unique<ThrowingMenu>());
+			exit_unless(
+				tick_that_holds_its_error(game, loopNum),
+				"the program ended before the message could be read");
+
+			game.tileConfig = TileConfig{};
+
+			exit_unless(
+				!tick_that_holds_its_error(game, loopNum),
+				"the program goes on with a message it cannot show");
 			finish_the_child();
 		}
 
@@ -710,6 +1111,47 @@ namespace CppRL
 	{
 		expect_child_passes(
 			&the_death_screen_is_not_taken_down_by_its_own_outcome);
+	}
+
+	TEST(RunEndTest, AnErrorInPlayIsShownAndSavesNothing)
+	{
+		expect_child_passes(&an_error_in_play_is_shown_and_saves_nothing);
+	}
+
+	TEST(RunEndTest, TheMessageSaysTheReasonAndTheSave)
+	{
+		expect_child_passes(&the_message_says_the_reason_and_the_save);
+	}
+
+	TEST(RunEndTest, TheMessageStandsWholeInANarrowWindow)
+	{
+		expect_child_passes(&the_message_stands_whole_in_a_narrow_window);
+	}
+
+	TEST(RunEndTest, AnErrorInAnEditorIsShownInFrontOfIt)
+	{
+		expect_child_passes(&an_error_in_an_editor_is_shown_in_front_of_it);
+	}
+
+	TEST(RunEndTest, AnErrorUnderAMenuLeavesTheMessageAlone)
+	{
+		expect_child_passes(&an_error_under_a_menu_leaves_the_message_alone);
+	}
+
+	TEST(RunEndTest, AnErrorInTheTickOfADeathKeepsTheSave)
+	{
+		expect_child_passes(&an_error_in_the_tick_of_a_death_keeps_the_save);
+	}
+
+	TEST(RunEndTest, AnErrorHalfwayThroughADrawingFreesTheScreen)
+	{
+		expect_child_passes(
+			&an_error_halfway_through_a_drawing_frees_the_screen);
+	}
+
+	TEST(RunEndTest, AnErrorInTheMessageEndsTheProgram)
+	{
+		expect_child_passes(&an_error_in_the_message_ends_the_program);
 	}
 
 	// end of file: RunEndTest.cpp

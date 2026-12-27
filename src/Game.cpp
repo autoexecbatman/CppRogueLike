@@ -7,9 +7,13 @@
 #include "Stairs.h"
 
 #include <exception>
+#include <format>
+#include <iostream>
 #include <optional>
+#include <ostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace CppRL
 {
@@ -97,14 +101,14 @@ namespace CppRL
 			return false;
 		}
 
-		if (!is_unsaved_notice_up())
+		if (!is_front_notice_up())
 		{
-			unsavedNotice = nullptr;
+			frontNotice = nullptr;
 		}
 
 #ifndef __EMSCRIPTEN__
 		// The notice comes before the editor it interrupted.
-		if (unsavedNotice)
+		if (frontNotice)
 		{
 			gameState.set_window_state(WindowState::MENU);
 		}
@@ -131,12 +135,28 @@ namespace CppRL
 				menus.empty() ? WindowState::GAME : WindowState::MENU);
 		}
 
-		auto ctx = context();
-		const RunOutcome outcomeBefore = gameState.get_run_outcome();
 		// The tick owns its one frame, so what runs inside only draws, and a
 		// key read here is spent when the frame ends even if the menu that read
 		// it closes without drawing.
 		renderer.begin_frame();
+		try
+		{
+			run_frame(loopNum);
+		}
+		catch (const std::exception& error)
+		{
+			stop_play(error.what());
+		}
+		renderer.end_frame();
+
+		++loopNum;
+		return gameState.get_run();
+	}
+
+	void Game::run_frame(int& loopNum)
+	{
+		auto ctx = context();
+		const RunOutcome outcomeBefore = gameState.get_run_outcome();
 		switch (gameState.get_window_state())
 		{
 
@@ -183,7 +203,6 @@ namespace CppRL
 			throw std::logic_error("windowState is unknown.");
 		}
 		}
-		renderer.end_frame();
 
 		// A run that ended during this tick, in a menu or in play, takes the
 		// screen now: whatever was open goes, and the end screen draws from the
@@ -194,9 +213,24 @@ namespace CppRL
 			menus.clear();
 			gameLoopCoordinator.open_end_of_run_screen(ctx);
 		}
+	}
 
-		++loopNum;
-		return gameState.get_run();
+	void Game::stop_play(std::string_view reason)
+	{
+		std::clog << std::format("Play stopped by an error: {}\n", reason);
+		std::clog.flush();
+		gameState.set_should_save(false);
+		renderer.reset_drawing_modes();
+		if (is_front_notice_up())
+		{
+			gameState.set_run(false);
+			return;
+		}
+
+		GameContext ctx = context();
+		menus.clear();
+		menus.push_back(make_play_error_notice(reason, ctx));
+		frontNotice = menus.back().get();
 	}
 
 	void Game::load_item_tiles()
@@ -234,12 +268,12 @@ namespace CppRL
 		if (refusal)
 		{
 			// A second refusal replaces the first one's notice.
-			if (is_unsaved_notice_up())
+			if (is_front_notice_up())
 			{
 				menus.pop_back();
 			}
 			menus.push_back(make_unsaved_game_notice(*refusal, ctx));
-			unsavedNotice = menus.back().get();
+			frontNotice = menus.back().get();
 			return CloseAnswer::STAY_OPEN;
 		}
 		// Saved, so shutdown has nothing left to save.
@@ -247,10 +281,10 @@ namespace CppRL
 		return CloseAnswer::CLOSE;
 	}
 
-	bool Game::is_unsaved_notice_up() const noexcept
+	bool Game::is_front_notice_up() const noexcept
 	{
-		return unsavedNotice && !menus.empty() &&
-			menus.back().get() == unsavedNotice;
+		return frontNotice && !menus.empty() &&
+			menus.back().get() == frontNotice;
 	}
 
 	// Save on exit if needed

@@ -350,6 +350,17 @@ namespace CppRL
 		//   renderer.end_frame(); // aborts: "end_frame: no frame is open"
 		void end_frame();
 
+		// Points drawing at the whole screen again after an error left it in
+		// the middle: drawing into a picture, cutting to a part of the screen,
+		// or mixing colours. The frame stays open. Refuses, by assertion, a
+		// call with no frame open.
+		//
+		// Example:
+		//   renderer.begin_light_mask(); // everything lands on the mask
+		//   renderer.reset_drawing_modes();
+		//   // everything lands on the screen
+		void reset_drawing_modes();
+
 		// World-space tile drawing (camera offset applied)
 		void draw_tile(Vector2D gridPos, TileRef tile, Color tint) const;
 		// Draws the player in its current pose with what it wears, and

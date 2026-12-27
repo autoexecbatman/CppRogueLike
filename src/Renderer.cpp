@@ -646,6 +646,14 @@ namespace CppRL
 #endif
 	}
 
+	void Renderer::reset_drawing_modes()
+	{
+		assert(frameOpen && "reset_drawing_modes: no frame is open");
+		EndTextureMode();
+		EndScissorMode();
+		EndBlendMode();
+	}
+
 	void Renderer::begin_light_mask()
 	{
 		if (!lightMaskLoaded)

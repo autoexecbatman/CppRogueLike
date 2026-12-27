@@ -48,6 +48,18 @@
       "original": "    \"health_potion\": {\n        \"acBonus\": 0,\n",
       "mutated": "    \"health_potion\": {\n        \"stray\": 0,\n        \"acBonus\": 0,\n",
       "catches": "a key in the data the parser never reads, which is how goldAmount lived on unread"
+    },
+    {
+      "file": "src/ItemRegistry.cpp",
+      "original": "\t\t\tif (!is_authorable_pickable_type(params.pickableType))\n",
+      "mutated": "\t\t\tif (false)\n",
+      "catches": "an item the game cannot make loaded, to end the game when it is found",
+      "test": "ItemRoundTripTest.ARecordNamingACorpseIsRefusedByName",
+      "right": "ItemRegistry::load -- item 'health_potion' has the pickableType 'corpse_food'",
+      "wrong": "loaded without a refusal",
+      "says": [
+        "loaded without a refusal"
+      ]
     }
   ]
 }

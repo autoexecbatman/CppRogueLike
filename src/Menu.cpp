@@ -12,6 +12,8 @@
 #include "GameContext.h"
 #include "GameStateManager.h"
 #include "Gui.h"
+#include "InputSystem.h"
+#include "KeyHints.h"
 #include "ListMenu.h"
 #include "Menu.h"
 #include "MenuGender.h"
@@ -34,6 +36,19 @@ namespace CppRL
 
 	namespace
 	{
+		constexpr NoticeKey ENTER_QUITS{
+			GameKey::ENTER,
+			KeyHint{ KeyName::ENTER, "quit" },
+		};
+
+		// What an error's notice says about the save.
+		constexpr std::string_view SAVE_IS_KEPT{
+			"The last save was not touched. What happened since is lost.",
+		};
+		constexpr std::string_view NO_SAVE{
+			"There was no save to go back to.",
+		};
+
 		// Splits text into rows no wider than maxWidth pixels, each cut at a
 		// space where one fits. A word wider than maxWidth is kept whole on its
 		// own row rather than lost.
@@ -138,6 +153,7 @@ namespace CppRL
 			auto notice = std::make_unique<NotificationMenu>(
 				refused ? "SAVE CANNOT BE READ" : "NO SAVE FOUND",
 				std::move(lines),
+				ANY_KEY_CONTINUES,
 				ctx);
 			// The stack is replaced, as the death screen does, so no menu of
 			// the abandoned load survives.
@@ -177,7 +193,42 @@ namespace CppRL
 		return std::make_unique<NotificationMenu>(
 			"GAME NOT SAVED",
 			std::move(lines),
+			ANY_KEY_CONTINUES,
 			ctx);
+	}
+
+	std::unique_ptr<BaseMenu> make_play_error_notice(
+		std::string_view reason,
+		GameContext& ctx)
+	{
+		assert(
+			ctx.renderer &&
+			"make_play_error_notice: called without a renderer");
+
+		// As wide as its own sentence, or as the window has room for.
+		const int textWidth = std::min(
+			ctx.renderer->measure_text(SAVE_IS_KEPT),
+			ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);
+		std::vector<std::string> lines =
+			wrap_to_width(reason, textWidth, *ctx.renderer);
+		lines.push_back("");
+		std::ranges::move(
+			wrap_to_width(
+				GameStateManager::save_file_exists() ? SAVE_IS_KEPT : NO_SAVE,
+				textWidth,
+				*ctx.renderer),
+			std::back_inserter(lines));
+		auto notice = std::make_unique<NotificationMenu>(
+			"THE GAME HAS STOPPED",
+			std::move(lines),
+			ENTER_QUITS,
+			ctx);
+		const auto end_the_program = [](GameContext& closeCtx)
+		{
+			closeCtx.gameState->set_run(false);
+		};
+		notice->set_on_close(end_the_program);
+		return notice;
 	}
 
 	std::unique_ptr<BaseMenu> make_main_menu(bool startup, GameContext& ctx)

@@ -312,6 +312,18 @@
             "original": "\tbool MonsterEditorModel::is_read_only([[maybe_unused]] FieldId field) const\n\t{\n\t\treturn false;",
             "mutated": "\tbool MonsterEditorModel::is_read_only([[maybe_unused]] FieldId field) const\n\t{\n\t\treturn true;",
             "catches": "every monster field made read-only"
+        },
+        {
+            "file": "src/ItemEditor.cpp",
+            "original": "\t\t\t\tnext_authorable_pickable_type(params.pickableType);\n",
+            "mutated": "\t\t\t\tnext_pickable_type(params.pickableType);\n",
+            "catches": "the item editor offering a type the game cannot make",
+            "test": "RecordEditorItemTest.TheTypeNeverStopsAtACorpse",
+            "right": false,
+            "wrong": true,
+            "says": [
+                "shown.contains(\"corpse_food\")"
+            ]
         }
     ]
 }

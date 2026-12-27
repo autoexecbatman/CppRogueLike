@@ -26,4 +26,17 @@ namespace CppRL
 		std::string_view reason,
 		GameContext& ctx);
 
+	// The notice shown when an error stopped the game during play: the error's
+	// words, and whether there is a save to go back to. Only Enter closes it,
+	// because a key held down when the error came would close it unread.
+	// Requires a renderer.
+	//
+	// Example:
+	//   ctx.menus->push_back(make_play_error_notice(error.what(), ctx));
+	//   // "THE GAME HAS STOPPED", the error's words, and
+	//   // "The last save was not touched. What happened since is lost."
+	std::unique_ptr<BaseMenu> make_play_error_notice(
+		std::string_view reason,
+		GameContext& ctx);
+
 } // namespace CppRL

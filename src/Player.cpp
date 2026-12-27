@@ -753,6 +753,7 @@ namespace CppRL
 			std::make_unique<NotificationMenu>(
 				std::format("Racial Traits: {}", race_display_name(get_race())),
 				std::move(bonusLines),
+				ANY_KEY_CONTINUES,
 				ctx));
 	}
 

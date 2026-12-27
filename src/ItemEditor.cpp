@@ -456,7 +456,8 @@ namespace CppRL
 		}
 		case FieldId::PICKABLE_TYPE:
 		{
-			params.pickableType = next_pickable_type(params.pickableType);
+			params.pickableType =
+				next_authorable_pickable_type(params.pickableType);
 			break;
 		}
 		case FieldId::CONSUMABLE_EFFECT:

@@ -240,6 +240,7 @@ namespace CppRL
 						return std::make_unique<NotificationMenu>(
 							"Notice",
 							std::vector<std::string>{ "One line of it" },
+							ANY_KEY_CONTINUES,
 							ctx);
 					},
 				},
@@ -476,6 +477,10 @@ namespace CppRL
 		{
 			const PaintedBox all =
 				box_of_colour(picture, KEY_CAP_FACE, firstRow, lastRow);
+			if (all.right < 0)
+			{
+				return all;
+			}
 			int top = all.bottom;
 			for (
 				int row = all.bottom;

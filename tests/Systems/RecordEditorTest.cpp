@@ -803,6 +803,32 @@ namespace CppRL
 				EditorLayout::LIST_PAD + EditorLayout::LIST_PAD);
 	}
 
+	// The item editor's Pickable Type goes through every type but the corpse,
+	// which no item record may name. There are 17 types, so 17 steps go past
+	// all of them.
+	TEST(RecordEditorItemTest, TheTypeNeverStopsAtACorpse)
+	{
+		using Field = ItemEditorModel::FieldId;
+		MockGameContext mock{};
+		GameContext ctx = mock.to_game_context();
+		ItemEditor editor{};
+		editor.enter(ctx);
+		editor.handle_input(
+			click_at(field_row(row_of<ItemEditorModel>(Field::PICKABLE_TYPE))),
+			ctx);
+
+		std::set<std::string> shown{};
+		for (int step = 0; step < 17; ++step)
+		{
+			editor.handle_input(frame({ EditorKey::ENTER }, {}), ctx);
+			shown.insert(
+				editor.record_model().field_value(Field::PICKABLE_TYPE));
+		}
+
+		EXPECT_FALSE(shown.contains("corpse_food"));
+		EXPECT_EQ(shown.size(), 16u);
+	}
+
 	// An item list keeps a tile column: with a custom item named wider than any
 	// other, the list is a pad, the tile column, that name with its " *", and a
 	// pad, as items carry no tag.

@@ -283,6 +283,7 @@ namespace CppRL
 				const Measured<NotificationMenu> notice{
 					title,
 					{ "short" },
+					ANY_KEY_CONTINUES,
 					ctx,
 				};
 				EXPECT_GE(notice.inner_width(), titleWidth) << title;

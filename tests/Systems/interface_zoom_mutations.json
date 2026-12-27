@@ -147,9 +147,15 @@
     },
     {
       "file": "src/NotificationMenu.cpp",
-      "original": "\t\tmenu_draw_key_hints(HINTS);\n",
+      "original": "\t\tmenu_draw_key_hints(std::array{ closingKey.hint });\n",
       "mutated": "",
-      "catches": "a notice that names no key"
+      "catches": "a notice that names no key",
+      "test": "InterfaceZoomTest.WritingKeepsOffTheBeams",
+      "right": "a painted key",
+      "wrong": "nothing painted",
+      "says": [
+        "notice shows no key"
+      ]
     },
     {
       "file": "src/MenuName.cpp",

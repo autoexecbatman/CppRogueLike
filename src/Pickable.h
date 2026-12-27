@@ -582,7 +582,8 @@ namespace CppRL
 	};
 
 	// Every PickableType, one row each, in enum order. The editor cycles in
-	// this order; encode, parse and pickable_type_of read it.
+	// this order, past the types no record may name; encode, parse and
+	// pickable_type_of read it.
 	inline constexpr std::array PICKABLE_TYPE_TABLE{
 		PickableTypeRecord{
 			PickableType::TARGETED_SCROLL,
@@ -749,6 +750,34 @@ namespace CppRL
 			return ALL_PICKABLE_TYPE.front();
 		}
 		return *(found + 1);
+	}
+
+	// Whether an item record may name this type. A corpse is made from the
+	// creature that died, so no record describes one.
+	//
+	// Example:
+	//   is_authorable_pickable_type(PickableType::FOOD);          // -> true
+	//   is_authorable_pickable_type(PickableType::CORPSE_FOOD);   // -> false
+	[[nodiscard]] inline bool is_authorable_pickable_type(PickableType type)
+	{
+		return type != PickableType::CORPSE_FOOD;
+	}
+
+	// The next type an item record may name, in the table's order, wrapping at
+	// the end; the item editor's cycle.
+	//
+	// Example:
+	//   next_authorable_pickable_type(PickableType::FOOD);
+	//   // -> PickableType::ARMOR, past the corpse
+	[[nodiscard]] inline PickableType next_authorable_pickable_type(
+		PickableType value)
+	{
+		PickableType next = next_pickable_type(value);
+		while (!is_authorable_pickable_type(next))
+		{
+			next = next_pickable_type(next);
+		}
+		return next;
 	}
 
 	// The name a type is written as in items.json and in saves.

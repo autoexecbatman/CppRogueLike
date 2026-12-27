@@ -135,21 +135,39 @@
     },
     {
       "file": "src/Game.cpp",
-      "original": "\t\tif (unsavedNotice)\n",
+      "original": "\t\tif (frontNotice)\n",
       "mutated": "\t\tif (false)\n",
-      "catches": "an editor hiding the notice of a refused save"
+      "catches": "an editor hiding the notice of a refused save",
+      "test": "RunEndTest.ARefusedSaveShowsInFrontOfAnEditor",
+      "right": "MENU",
+      "wrong": "ITEM_EDITOR",
+      "says": [
+        "the editor hides the notice"
+      ]
     },
     {
       "file": "src/Game.cpp",
-      "original": "\t\t\tif (is_unsaved_notice_up())\n",
+      "original": "\t\t\tif (is_front_notice_up())\n",
       "mutated": "\t\t\tif (false)\n",
-      "catches": "a notice piling up at every refused close"
+      "catches": "a notice piling up at every refused close",
+      "test": "RunEndTest.ARefusedSaveShowsInFrontOfAnEditor",
+      "right": 1,
+      "wrong": 2,
+      "says": [
+        "two refusals did not leave exactly one notice"
+      ]
     },
     {
       "file": "src/Game.cpp",
-      "original": "\t\tif (!is_unsaved_notice_up())\n\t\t{\n\t\t\tunsavedNotice = nullptr;\n\t\t}\n",
+      "original": "\t\tif (!is_front_notice_up())\n\t\t{\n\t\t\tfrontNotice = nullptr;\n\t\t}\n",
       "mutated": "",
-      "catches": "an editor never coming back after the notice"
+      "catches": "an editor never coming back after the notice",
+      "test": "RunEndTest.ARefusedSaveShowsInFrontOfAnEditor",
+      "right": "ITEM_EDITOR",
+      "wrong": "MENU",
+      "says": [
+        "the editor did not come back after the notice"
+      ]
     }
   ]
 }

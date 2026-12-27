@@ -17,17 +17,14 @@
 namespace CppRL
 {
 
-	namespace
-	{
-		constexpr std::array HINTS{ KeyHint{ "Any key", "continue" } };
-	} // namespace
-
 	NotificationMenu::NotificationMenu(
 		std::string title,
 		std::vector<std::string> lines,
+		NoticeKey noticeKey,
 		GameContext& ctx) :
 		title{ std::move(title) },
-		lines{ std::move(lines) }
+		lines{ std::move(lines) },
+		closingKey{ noticeKey }
 	{
 		assert(
 			ctx.renderer &&
@@ -39,15 +36,16 @@ namespace CppRL
 		{
 			widestText = std::max(widestText, ctx.renderer->measure_text(line));
 		}
+		const std::array hints{ closingKey.hint };
 		widestText =
-			std::max(widestText, key_hints_width(*ctx.renderer, HINTS));
+			std::max(widestText, key_hints_width(*ctx.renderer, hints));
 
 		const int width = panel_width_for_text(widestText);
 		menu_new_centred(
 			width,
 			panel_height_with_hints(
 				*ctx.renderer,
-				HINTS,
+				hints,
 				width,
 				static_cast<int>(this->lines.size())),
 			ctx);
@@ -65,7 +63,7 @@ namespace CppRL
 			++row;
 		}
 
-		menu_draw_key_hints(HINTS);
+		menu_draw_key_hints(std::array{ closingKey.hint });
 	}
 
 	void NotificationMenu::set_on_close(
@@ -78,7 +76,10 @@ namespace CppRL
 	{
 		menu_key_listen();
 		draw();
-		if (lastKey != GameKey::NONE || lastChar != 0)
+		const bool isAnyKey = lastKey != GameKey::NONE || lastChar != 0;
+		const bool isClosed =
+			closingKey.key ? lastKey == *closingKey.key : isAnyKey;
+		if (isClosed)
 		{
 			menu_set_run_false();
 			if (onClose)

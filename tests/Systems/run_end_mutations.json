@@ -27,9 +27,15 @@
     },
     {
       "file": "src/Game.cpp",
-      "original": "\t\tmenus.clear();\n",
-      "mutated": "",
-      "catches": "the menus open when the run ended staying open beneath the end screen"
+      "original": "\t\t\tmenus.clear();\n\t\t\tgameLoopCoordinator",
+      "mutated": "\t\t\tgameLoopCoordinator",
+      "catches": "the menus open when the run ended staying open beneath the end screen",
+      "test": "RunEndTest.ADeathUnderAMenuTakesTheScreen",
+      "right": 1,
+      "wrong": 3,
+      "says": [
+        "the menus open when the player died are still open"
+      ]
     },
     {
       "file": "src/Game.cpp",
@@ -167,6 +173,198 @@
       "wrong": false,
       "says": [
         "the run after a death was not saved"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\t\tstop_play(error.what());\n",
+      "mutated": "\t\t\tthrow;\n",
+      "catches": "an error in play ending the program without a word",
+      "test": "RunEndTest.AnErrorInPlayIsShownAndSavesNothing",
+      "right": "the program goes on",
+      "wrong": "the error leaves the tick",
+      "says": [
+        "the error left the tick: the bridge is out"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\t\tstop_play(error.what());\n",
+      "mutated": "\t\t\tstop_play(error.what());\n\t\t\tif (gameState.get_run_outcome() != RunOutcome::UNDECIDED)\n\t\t\t{\n\t\t\t\tauto ctx = context();\n\t\t\t\tmenus.clear();\n\t\t\t\tgameLoopCoordinator.open_end_of_run_screen(ctx);\n\t\t\t}\n",
+      "catches": "a death in the tick of an error hiding the message and deleting the save",
+      "test": "RunEndTest.AnErrorInTheTickOfADeathKeepsTheSave",
+      "right": "a notice alone",
+      "wrong": "the death screen",
+      "says": [
+        "the death screen took the message's place"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tgameState.set_should_save(false);\n\t\trenderer.reset_drawing_modes();\n",
+      "mutated": "\t\trenderer.reset_drawing_modes();\n",
+      "catches": "a run stopped halfway through a round written over the last save",
+      "test": "RunEndTest.AnErrorInPlayIsShownAndSavesNothing",
+      "right": "the save's bytes from before",
+      "wrong": "the stopped run's bytes",
+      "says": [
+        "the stopped run was written over the last save"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tif (is_front_notice_up())\n\t\t{\n\t\t\tgameState.set_run(false);\n",
+      "mutated": "\t\tif (false)\n\t\t{\n\t\t\tgameState.set_run(false);\n",
+      "catches": "a message that cannot be drawn tried again for ever",
+      "test": "RunEndTest.AnErrorInTheMessageEndsTheProgram",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "the program goes on with a message it cannot show"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tmenus.clear();\n\t\tmenus.push_back(make_play_error_notice(reason, ctx));\n",
+      "mutated": "\t\tmenus.push_back(make_play_error_notice(reason, ctx));\n",
+      "catches": "the menus open when the error came staying open beneath the message",
+      "test": "RunEndTest.AnErrorUnderAMenuLeavesTheMessageAlone",
+      "right": 1,
+      "wrong": 3,
+      "says": [
+        "the menus open when the error came are still open"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tmenus.push_back(make_play_error_notice(reason, ctx));\n",
+      "mutated": "\t\tmenus.push_back(make_play_error_notice(\"\", ctx));\n",
+      "catches": "a message without the words of the error",
+      "test": "RunEndTest.TheMessageSaysTheReasonAndTheSave",
+      "right": "the picture of these words",
+      "wrong": "the picture of no words",
+      "says": [
+        "the tick's message is not about the error it caught"
+      ]
+    },
+    {
+      "file": "src/Game.cpp",
+      "original": "\t\tmenus.push_back(make_play_error_notice(reason, ctx));\n\t\tfrontNotice = menus.back().get();\n",
+      "mutated": "\t\tmenus.push_back(make_play_error_notice(reason, ctx));\n",
+      "catches": "an editor hiding the message about its own error",
+      "test": "RunEndTest.AnErrorInAnEditorIsShownInFrontOfIt",
+      "right": "MENU",
+      "wrong": "ITEM_EDITOR",
+      "says": [
+        "the editor hides the message"
+      ]
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "\t\tEndTextureMode();\n\t\tEndScissorMode();\n",
+      "mutated": "\t\tEndScissorMode();\n",
+      "catches": "every frame after an error drawn into a picture nobody sees",
+      "test": "RunEndTest.AnErrorHalfwayThroughADrawingFreesTheScreen",
+      "right": 0,
+      "wrong": "the broken picture's number",
+      "says": [
+        "the next frame would be drawn into the broken picture"
+      ]
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "\t\tEndScissorMode();\n\t\tEndBlendMode();\n",
+      "mutated": "\t\tEndBlendMode();\n",
+      "catches": "every frame after an error cut to the part being drawn when it came",
+      "test": "RunEndTest.AnErrorHalfwayThroughADrawingFreesTheScreen",
+      "right": 90,
+      "wrong": 0,
+      "says": [
+        "the next frame is cut or mixed as the broken picture was"
+      ]
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "original": "\t\tEndScissorMode();\n\t\tEndBlendMode();\n",
+      "mutated": "\t\tEndScissorMode();\n",
+      "catches": "every frame after an error mixed as the light is",
+      "test": "RunEndTest.AnErrorHalfwayThroughADrawingFreesTheScreen",
+      "right": 90,
+      "wrong": 0,
+      "says": [
+        "the next frame is cut or mixed as the broken picture was"
+      ]
+    },
+    {
+      "file": "src/NotificationMenu.cpp",
+      "original": "\t\t\tclosingKey.key ? lastKey == *closingKey.key : isAnyKey;\n",
+      "mutated": "\t\t\tisAnyKey;\n",
+      "catches": "a key held down when the error came closing the message unread",
+      "test": "RunEndTest.AnErrorInPlayIsShownAndSavesNothing",
+      "right": true,
+      "wrong": false,
+      "says": [
+        "a movement key closed the message"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\tnotice->set_on_close(end_the_program);\n",
+      "mutated": "",
+      "catches": "play going on with a round that broke halfway",
+      "test": "RunEndTest.AnErrorInPlayIsShownAndSavesNothing",
+      "right": false,
+      "wrong": true,
+      "says": [
+        "Enter did not end the program"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\twrap_to_width(reason, textWidth, *ctx.renderer);\n",
+      "mutated": "\t\t\twrap_to_width(\"\", textWidth, *ctx.renderer);\n",
+      "catches": "a message that says nothing about the error",
+      "test": "RunEndTest.TheMessageSaysTheReasonAndTheSave",
+      "right": "two pictures for two errors",
+      "wrong": "one picture for two errors",
+      "says": [
+        "the message does not hold the error's words"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\t\tGameStateManager::save_file_exists() ? SAVE_IS_KEPT : NO_SAVE,\n",
+      "mutated": "\t\t\t\tNO_SAVE,\n",
+      "catches": "a player with a save told there is none",
+      "test": "RunEndTest.TheMessageSaysTheReasonAndTheSave",
+      "right": "two pictures, with a save and without",
+      "wrong": "one picture for both",
+      "says": [
+        "the message does not say that there is a save"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\tctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);\n",
+      "mutated": "\t\t\tctx.renderer->get_screen_width() - UI_PANEL_BORDER);\n",
+      "catches": "a message whose panel leaves one of its borders outside the window",
+      "test": "RunEndTest.TheMessageStandsWholeInANarrowWindow",
+      "right": "a last column of at most 871 in a window 872 wide",
+      "wrong": 872,
+      "says": [
+        "the message runs out of a window 872 wide: it ends at column 872"
+      ]
+    },
+    {
+      "file": "src/Menu.cpp",
+      "original": "\t\t\t\ttextWidth,\n\t\t\t\t*ctx.renderer),\n\t\t\tstd::back_inserter(lines));\n\t\tauto notice",
+      "mutated": "\t\t\t\tctx.renderer->measure_text(SAVE_IS_KEPT),\n\t\t\t\t*ctx.renderer),\n\t\t\tstd::back_inserter(lines));\n\t\tauto notice",
+      "catches": "what the message says about the save running out of a narrow window",
+      "test": "RunEndTest.TheMessageStandsWholeInANarrowWindow",
+      "right": "a last column of at most 871 in a window 872 wide",
+      "wrong": 872,
+      "says": [
+        "the message runs out of a window 872 wide: it ends at column 872"
       ]
     }
   ]

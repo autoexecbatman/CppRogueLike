@@ -5,6 +5,7 @@
 
 #include <deque>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 #include "AnimationSystem.h"
@@ -155,15 +156,39 @@ namespace CppRL
 
 		// Menu system
 		std::deque<std::unique_ptr<BaseMenu>> menus{};
-		// The unsaved-game notice while it is open, owned by menus. Only
-		// compared, never followed; each tick forgets it once it is gone.
-		const BaseMenu* unsavedNotice{ nullptr };
+		// The notice shown ahead of an open editor, owned by menus: a refused
+		// save's or an error's. Only compared, never followed; each tick
+		// forgets it once it is gone.
+		const BaseMenu* frontNotice{ nullptr };
 
 		// Mouse path overlay - persistent across frames, owned here
 		std::vector<Vector2D> mousePathOverlay{};
 
 		[[nodiscard]] GameContext context() noexcept;
+		// Runs one frame and says whether the program goes on. An error thrown
+		// inside the frame ends play: a notice shows its words, nothing is
+		// saved over the last save, and closing the notice ends the program.
+		//
+		// Example:
+		//   game.tick(loopNum);   // -> true
+		//   game.tick(loopNum);
+		//   // an item cannot be built -> true, and the notice is open
+		//   game.tick(loopNum);   // Enter on the notice -> false
 		bool tick(int& loopNum);
+		// What happens inside one frame: the open menu, play or editor has its
+		// turn, and a run that ended in it gets its end screen. Lets out
+		// whatever they throw. Called by tick, with the frame open.
+		void run_frame(int& loopNum);
+		// Ends play after an error: turns saving off and puts the error's
+		// words on screen in place of every menu. When the error came from the
+		// notice in front, the program ends at once, because another notice
+		// would fail the same way. Called by tick, with the frame open.
+		//
+		// Example:
+		//   game.stop_play("ItemRegistry::get_params -- unknown key 'sword'");
+		//   game.is_front_notice_up();   // -> true
+		//   game.has_run_to_save();      // -> false
+		void stop_play(std::string_view reason);
 		void init_world();
 		// Loads the shipped item tiles into contentRegistry. Startup calls it
 		// with the other registries, before the main menu, so an editor opened
@@ -196,8 +221,8 @@ namespace CppRL
 		//   game.answer_close_request();
 		//   // disk full -> CloseAnswer::STAY_OPEN, the old save is untouched
 		[[nodiscard]] CloseAnswer answer_close_request();
-		// Whether the unsaved-game notice is the menu on top.
-		[[nodiscard]] bool is_unsaved_notice_up() const noexcept;
+		// Whether the notice shown ahead of an editor is the menu on top.
+		[[nodiscard]] bool is_front_notice_up() const noexcept;
 	};
 
 } // namespace CppRL

@@ -52,6 +52,22 @@ namespace CppRL
 		}
 
 		void TearDown() override { std::filesystem::remove(roundTrip); }
+
+		// What a registry says when it refuses to load these records.
+		std::string refusal_of(const nlohmann::json& damaged) const
+		{
+			std::ofstream(roundTrip) << damaged.dump(4);
+			ItemRegistry loaded{};
+			try
+			{
+				loaded.load(roundTrip.string());
+			}
+			catch (const std::runtime_error& refusal)
+			{
+				return refusal.what();
+			}
+			return "loaded without a refusal";
+		}
 	};
 
 	// Every field ItemParams declares, named one at a time, so a lost key fails
@@ -357,20 +373,6 @@ namespace CppRL
 		std::ifstream source(Paths::resolve(Paths::ITEMS));
 		ASSERT_TRUE(source.is_open()) << "cannot read the real items file";
 		const nlohmann::json real = nlohmann::json::parse(source);
-		const auto refusal_of = [this](const nlohmann::json& damaged)
-		{
-			std::ofstream(roundTrip) << damaged.dump(4);
-			ItemRegistry loaded{};
-			try
-			{
-				loaded.load(roundTrip.string());
-			}
-			catch (const std::runtime_error& refusal)
-			{
-				return std::string{ refusal.what() };
-			}
-			return std::string{ "loaded without a refusal" };
-		};
 
 		nlohmann::json missing = real;
 		missing.at("leather_armor").erase("armorMaterial");
@@ -382,6 +384,21 @@ namespace CppRL
 		nlohmann::json unknown = real;
 		unknown.at("leather_armor")["armorMaterial"] = "bone";
 		EXPECT_EQ(refusal_of(unknown), "unknown armor_material 'bone'");
+	}
+
+	// A corpse is made from the creature that died, so an item record naming
+	// one is refused with the item's key, before the game starts.
+	TEST_F(ItemRoundTripTest, ARecordNamingACorpseIsRefusedByName)
+	{
+		std::ifstream source(Paths::resolve(Paths::ITEMS));
+		ASSERT_TRUE(source.is_open()) << "cannot read the real items file";
+		nlohmann::json items = nlohmann::json::parse(source);
+		items.at("health_potion")["pickableType"] = "corpse_food";
+
+		EXPECT_EQ(
+			refusal_of(items),
+			"ItemRegistry::load -- item 'health_potion' has the pickableType "
+			"'corpse_food', which no item record may name");
 	}
 
 } // namespace CppRL
