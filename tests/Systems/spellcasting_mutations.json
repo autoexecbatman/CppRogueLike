@@ -51,9 +51,16 @@
     },
     {
       "file": "src/SpellSystem.cpp",
-      "original": "\t\t\tresolve_magic_missile(caster, { &aimed->target }, ctx);",
-      "mutated": "\t\t\tcast_magic_missile(caster, ctx);",
-      "catches": "a monster's missiles chosen by the player's view instead of at its target"
+      "original": "\t\t\t\t\t\tresolve_magic_missile(\n\t\t\t\t\t\t\tcaster,\n\t\t\t\t\t\t\t{ &aimed->target },\n\t\t\t\t\t\t\tdamageSource,\n\t\t\t\t\t\t\tctx);\n",
+      "mutated": "\t\t\t\t\t\tcast_magic_missile(caster, damageSource, ctx);\n",
+      "catches": "a monster's missiles chosen by the player's view instead of at its target",
+      "test": "MonsterSpellcastingTest.ASpellThatCannotBeAimedIsPassedOver",
+      "right": "the hero loses 10 hit points",
+      "wrong": "the hero loses none, the lich strikes itself",
+      "says": [
+        "player_hp_lost()",
+        "Which is: 0"
+      ]
     },
     {
       "file": "src/SpellSystem.cpp",

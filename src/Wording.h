@@ -1,6 +1,6 @@
 // file: Wording.h
-// How a message words a count beside a noun, a duration, and a creature's name,
-// so each is decided in one place for every message.
+// How a message words a count beside a noun, a duration, a creature's name and
+// a cause of death, so each is decided in one place for every message.
 //
 // Usage, from any message that reports a number of things:
 //   Wording::counted(1, "item", "items");         // -> "1 item"
@@ -21,10 +21,16 @@
 // Usage, from a message in one colour:
 //   Wording::creature_name(orc, NamePlace::FIRST_SIGHT);     // -> "an orc"
 //   Wording::creature_name(hero, NamePlace::SENTENCE_START); // -> "Player"
+//
+// Usage, from the screen a lost run ends on:
+//   Wording::cause_of_death(DealtByNobody::HUNGER);
+//   // -> "Starved to death"
 #pragma once
 
 #include <string>
 #include <string_view>
+
+#include "DamageSource.h"
 
 namespace CppRL
 {
@@ -92,6 +98,22 @@ namespace CppRL
 			MessageSystem& messages,
 			const Creature& creature,
 			NamePlace place);
+
+		// What a death is put down to, in the words that open the death screen.
+		// A monster or a trap without a name, and a blow of the player's own,
+		// are refused by an assertion.
+		//
+		// Example:
+		//   cause_of_death(goblin.as_damage_source());
+		//   // -> "Killed by a goblin"
+		//   cause_of_death(giantSpider.as_damage_source(VENOM));
+		//   // -> "Killed by a giant spider's venom"
+		//   cause_of_death(player.as_damage_source("Fireball"));
+		//   // -> "Killed by your own Fireball"
+		//   cause_of_death(DealtByTrap{ "arrow trap" });
+		//   // -> "Killed by an arrow trap"
+		//   cause_of_death(DealtByNobody::HUNGER); // -> "Starved to death"
+		[[nodiscard]] std::string cause_of_death(const DamageSource& source);
 
 	} // namespace Wording
 

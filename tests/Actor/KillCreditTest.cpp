@@ -185,7 +185,7 @@ namespace CppRL
 			goblin.position,
 			3,
 			1,
-			DamageSource::MONSTER,
+			DealtByMonster{ "a lich", "Fireball" },
 			ctx);
 
 		ASSERT_TRUE(goblin.is_dead()) << "the burst did not kill the goblin";
@@ -213,21 +213,20 @@ namespace CppRL
 	// The player's own spell is the player's victory too.
 	TEST_F(KillCreditTest, AGoblinThePlayersMissileKillsPaysItsWorthAndOneKill)
 	{
-		Creature& goblin = add_goblin(Vector2D{ 4, 5 });
+		add_goblin(Vector2D{ 4, 5 });
 		player->spellcasting.training =
 			SpellcasterTraining{ CasterClass::WIZARD, 1 };
 		player->spellcasting.memorizedSpells = { "magic_missile" };
 		script({ 1 });
 
-		SpellSystem::cast_spell_at(
+		SpellSystem::cast_spell_by_key(
 			"magic_missile",
 			*player,
 			SpellSource::MEMORIZED,
-			goblin,
 			&ignore_completion,
 			ctx);
 
-		ASSERT_TRUE(goblin.is_dead()) << "the missile did not kill the goblin";
+		ASSERT_TRUE(creatures.empty()) << "the missile did not kill the goblin";
 		EXPECT_EQ(player->get_xp(), GOBLIN_XP);
 		EXPECT_EQ(player->get_kill_count(), 1);
 	}
@@ -347,7 +346,7 @@ namespace CppRL
 			player->position,
 			3,
 			1,
-			DamageSource::PLAYER,
+			player->as_damage_source("Fireball"),
 			ctx);
 
 		ASSERT_TRUE(player->is_dead()) << "the burst did not kill the player";

@@ -388,7 +388,8 @@ namespace CppRL
 				parse_buff_type(poisonJson.at("effect").get<std::string>());
 			dose.effectValue = poisonJson.at("effectValue").get<int>();
 			dose.effectRounds = poisonJson.at("effectRounds").get<int>();
-			pendingPoisons.push_back(dose);
+			dose.biter = poisonJson.at("biter").get<std::string>();
+			pendingPoisons.push_back(std::move(dose));
 		}
 		if (source.contains("attacker"))
 		{
@@ -578,6 +579,7 @@ namespace CppRL
 			poisonJson["effect"] = encode_buff_type(dose.effect);
 			poisonJson["effectValue"] = dose.effectValue;
 			poisonJson["effectRounds"] = dose.effectRounds;
+			poisonJson["biter"] = dose.biter;
 			poisonsJson.push_back(poisonJson);
 		}
 		output["pendingPoisons"] = poisonsJson;
@@ -906,7 +908,7 @@ namespace CppRL
 				ctx.messageSystem->log(
 					std::format("{} dies from stat drain.", get_name()));
 			}
-			die(ctx);
+			die(DealtByNobody::LOST_CONSTITUTION, ctx);
 		}
 	}
 
@@ -936,7 +938,7 @@ namespace CppRL
 
 	void Creature::take_poison(PendingPoison dose)
 	{
-		pendingPoisons.push_back(dose);
+		pendingPoisons.push_back(std::move(dose));
 	}
 
 	void Creature::tick_poison(int roundEndTime, GameContext& ctx)
@@ -1013,12 +1015,12 @@ namespace CppRL
 			ColorPairId::WHITE_RED,
 			" is racked by the venom!",
 			MessageCompletion::FINISHED);
-		// The dose records no dealer, since only monsters poison.
+		// Only monsters poison.
 		take_damage_and_check_death(
 			dose.damage,
 			ctx,
 			DamageType::POISON,
-			DamageSource::NO_ATTACKER);
+			DealtByMonster{ dose.biter, std::string{ VENOM } });
 	}
 
 	void Creature::regenerate_from_ring(int roundsElapsed)
@@ -1064,12 +1066,12 @@ namespace CppRL
 	void Creature::take_damage_and_check_death(
 		const DamageResolver::ResistedDamage& damage,
 		GameContext& ctx,
-		DamageSource source)
+		const DamageSource& source)
 	{
 		take_damage(damage, ctx);
 		if (is_dead())
 		{
-			die_dealt_by(source, ctx);
+			die(source, ctx);
 		}
 	}
 
@@ -1141,24 +1143,30 @@ namespace CppRL
 		int damage,
 		GameContext& ctx,
 		DamageType damageType,
-		DamageSource source)
+		const DamageSource& source)
 	{
 		take_damage(damage, ctx, damageType);
 		if (is_dead())
 		{
-			die_dealt_by(source, ctx);
+			die(source, ctx);
 		}
 	}
 
-	void Creature::die_dealt_by(DamageSource source, GameContext& ctx)
+	DamageSource Creature::as_damage_source() const
 	{
-		die(ctx);
-		// A death the player dealt anyone else is the player's victory over a
-		// foe.
-		if (source == DamageSource::PLAYER && !is_player())
+		return as_damage_source("");
+	}
+
+	DamageSource Creature::as_damage_source(std::string_view means) const
+	{
+		if (is_player())
 		{
-			award_kill_to_player(ctx);
+			return DealtByPlayer{ std::string{ means } };
 		}
+		return DealtByMonster{
+			Wording::creature_name(*this, NamePlace::FIRST_SIGHT),
+			std::string{ means },
+		};
 	}
 
 	void Creature::award_kill_to_player(GameContext& ctx)
@@ -1587,7 +1595,7 @@ namespace CppRL
 		// die() reads the health pool rather than emptying it, so drowning
 		// empties it first.
 		set_hp(0);
-		die(ctx);
+		die(DealtByNobody::DROWNING, ctx);
 	}
 
 	bool Creature::has_bypass(ActorState state) const noexcept
@@ -2130,7 +2138,7 @@ namespace CppRL
 		return Actor::get_display_color();
 	}
 
-	void Creature::die(GameContext& ctx)
+	void Creature::die(const DamageSource& source, GameContext& ctx)
 	{
 		assert(ctx.tileConfig && "Creature::die: called without a tileConfig");
 		assert(
@@ -2190,6 +2198,11 @@ namespace CppRL
 		corpse->behavior =
 			CorpseFood{ corpseNutrition, corpseTaste, corpseEdibility };
 		InventoryOperations::add_item(*ctx.floorInventory, std::move(corpse));
+
+		if (std::holds_alternative<DealtByPlayer>(source))
+		{
+			award_kill_to_player(ctx);
+		}
 	}
 
 	int Creature::get_exceptional_strength() const noexcept
@@ -2359,7 +2372,9 @@ namespace CppRL
 				ColorPairId::RED_BLACK,
 				"You die of old age.",
 				MessageCompletion::FINISHED);
-			die(ctx);
+			// die() reads the health pool rather than emptying it.
+			set_hp(0);
+			die(DealtByNobody::OLD_AGE, ctx);
 		}
 	}
 

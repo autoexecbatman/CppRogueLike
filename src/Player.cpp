@@ -18,7 +18,8 @@
 //   player->save(record);                                       // the whole character
 //   player->load(record);                                       // and back, components included
 //
-//   player->die(ctx);                                           // the run is lost; the loop does the rest
+//   // the run is lost; the loop does the rest
+//   player->die(goblin.as_damage_source(), ctx);
 //
 // The one thing to know before editing load(): Creature::load builds the health
 // pool, the armour class and the experience reward only when the record carries
@@ -48,6 +49,7 @@
 #include "Colors.h"
 #include "CombatProgressionTables.h"
 #include "CreatureClass.h"
+#include "DamageSource.h"
 #include "DisplayManager.h"
 #include "EquipmentSlot.h"
 #include "ExperienceReward.h"
@@ -377,8 +379,13 @@ namespace CppRL
 		return lifespan->race;
 	}
 
-	void Player::die(GameContext& ctx)
+	void Player::die(const DamageSource& source, GameContext& ctx)
 	{
+		if (!causeOfDeath.has_value())
+		{
+			causeOfDeath = source;
+		}
+
 		// Only declares the run lost; the loop removes the save, so a death
 		// never reaches the filesystem.
 		ctx.gameState->set_run_outcome(RunOutcome::DEFEAT);

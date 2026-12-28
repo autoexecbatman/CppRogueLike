@@ -30,6 +30,7 @@
 #include "src/Creature.h"
 #include "src/CreatureClass.h"
 #include "src/CreatureSize.h"
+#include "src/DamageSource.h"
 #include "src/ExperienceReward.h"
 #include "src/HealthPool.h"
 #include "src/HungerSystem.h"
@@ -255,7 +256,7 @@ namespace CppRL
 			FIXTURE_NUTRITION,
 			std::string{ FIXTURE_REFUSAL },
 			CorpseEdibility::INEDIBLE);
-		creature->die(ctx);
+		creature->die(DealtByNobody::DROWNING, ctx);
 
 		const Item* corpse = fixture_corpse();
 		ASSERT_NE(corpse, nullptr);
@@ -309,7 +310,7 @@ namespace CppRL
 	// creature's name.
 	TEST_F(CorpseRecordTest, ADeadCreatureLeavesItsRecordsCorpse)
 	{
-		fixture_creature()->die(ctx);
+		fixture_creature()->die(DealtByNobody::DROWNING, ctx);
 
 		const Item* corpse = fixture_corpse();
 		ASSERT_NE(corpse, nullptr)
@@ -325,7 +326,7 @@ namespace CppRL
 	// taste. A scripted 0 takes the variation out.
 	TEST_F(CorpseRecordTest, EatingACorpseFeedsItsNutritionAndSaysItsTaste)
 	{
-		fixture_creature()->die(ctx);
+		fixture_creature()->die(DealtByNobody::DROWNING, ctx);
 		Item* corpse = fixture_corpse();
 		ASSERT_NE(corpse, nullptr);
 		ASSERT_TRUE(corpse->behavior.has_value());

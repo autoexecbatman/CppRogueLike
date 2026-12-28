@@ -21,8 +21,8 @@
 //   SpellSystem::cast_spell_at("fireball", lich, SpellSource::MEMORIZED, player, on_spent, ctx);
 //   // bursts on the player's tile at once
 //
-//   SpellSystem::burst_fireball(center, 3, 2, ctx);             // -> { 3, 18, 1 }
-//                                                               // public so a test skips the cursor
+//   SpellSystem::burst_fireball(center, 3, 2, source, ctx);
+//   // -> { 3, 18, 1 }; public so a test skips the cursor
 //
 // Every loop over ctx.creatures here asserts the entry is non-null before touching
 // it. The list owns what it holds, so a null is a fault rather than a case to skip,
@@ -207,9 +207,10 @@ namespace CppRL
 			}
 
 			// Reached only through cast_spell_by_key and cast_spell_at, so
-			// nothing outside this file can call them.
+			// nothing outside this file can call them. A death the spell deals
+			// is put down to the caster and the spell's own name.
 			void dispatch_effect(
-				SpellEffectType effect,
+				const SpellDefinition& spell,
 				Creature& caster,
 				SpellSource source,
 				const SpellTargets& targets,
@@ -237,22 +238,30 @@ namespace CppRL
 			// message and returns false when nothing is in sight.
 			//
 			// Example, caster level 3, one goblin in view:
-			//   cast_magic_missile(caster, ctx);
+			//   cast_magic_missile(caster, damageSource, ctx);
 			//   // -> true, 2 missiles, both to the goblin
-			//   cast_magic_missile(caster, ctx);
+			//   cast_magic_missile(caster, damageSource, ctx);
 			//   // -> false when no target is in view
-			bool cast_magic_missile(Creature& caster, GameContext& ctx);
+			bool cast_magic_missile(
+				Creature& caster,
+				const DamageSource& source,
+				GameContext& ctx);
 			// Fires one missile per two caster levels, five at most, at the
 			// targets nearest the caster first. A target whose Sanctuary turns
 			// the caster away is skipped and the missile goes to the next.
 			// Leaves the dead to the caller.
 			//
 			// Example, caster level 18, the player the one target:
-			//   resolve_magic_missile(lich, { &player }, ctx);
+			//   resolve_magic_missile(
+			//       lich,
+			//       { &player },
+			//       lich.as_damage_source("Magic Missile"),
+			//       ctx);
 			//   // 5 missiles, all to the player
 			void resolve_magic_missile(
 				Creature& caster,
 				std::vector<Creature*> targets,
+				const DamageSource& source,
 				GameContext& ctx);
 			bool cast_shield(Creature& caster, GameContext& ctx);
 			bool cast_sleep(Creature& caster, GameContext& ctx);
@@ -305,8 +314,17 @@ namespace CppRL
 				Creature& caster,
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx);
+			// Opens a targeting cursor, and on confirmation bursts a fireball
+			// of the caster's level on the chosen tile. Returns immediately, as
+			// cast_silence does.
+			//
+			// Example, caster level 5:
+			//   cast_fireball(caster, damageSource, on_spell_spent, ctx);
+			//   // cursor opens, range 15, radius 2
+			//   // on confirm: 5d6 fire, on cancel: nothing
 			void cast_fireball(
 				Creature& caster,
+				const DamageSource& source,
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx);
 			// Bursts a fireball of the caster level on center: the animation,
@@ -316,23 +334,27 @@ namespace CppRL
 			//   resolve_fireball(
 			//       player.position,
 			//       13,
-			//       DamageSource::PLAYER,
+			//       player.as_damage_source("Fireball"),
 			//       ctx);
 			//   // 10d6, the dice cap, "Fireball! 10d6 = ..."
 			void resolve_fireball(
 				Vector2D center,
 				int casterLevel,
-				DamageSource source,
+				const DamageSource& source,
 				GameContext& ctx);
 
 			void dispatch_effect(
-				SpellEffectType effect,
+				const SpellDefinition& spell,
 				Creature& caster,
 				SpellSource source,
 				const SpellTargets& targets,
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx)
 			{
+				const SpellEffectType effect = spell.effect_type;
+				const DamageSource damageSource =
+					caster.as_damage_source(spell.name);
+
 				// A named target skips the player's choice and lands at once.
 				if (const AimedAt* aimed = std::get_if<AimedAt>(&targets))
 				{
@@ -342,7 +364,11 @@ namespace CppRL
 						"dispatch_effect: a spell that cannot be aimed was aimed");
 					if (effect == SpellEffectType::MAGIC_MISSILE)
 					{
-						resolve_magic_missile(caster, { &aimed->target }, ctx);
+						resolve_magic_missile(
+							caster,
+							{ &aimed->target },
+							damageSource,
+							ctx);
 					}
 					else
 					{
@@ -353,7 +379,7 @@ namespace CppRL
 						resolve_fireball(
 							aimed->target.position,
 							caster_level(caster),
-							caster.as_damage_source(),
+							damageSource,
 							ctx);
 					}
 					onSuccess(ctx);
@@ -381,7 +407,11 @@ namespace CppRL
 
 				case SpellEffectType::FIREBALL:
 				{
-					cast_fireball(caster, std::move(onSuccess), ctx);
+					cast_fireball(
+						caster,
+						damageSource,
+						std::move(onSuccess),
+						ctx);
 					return;
 				}
 
@@ -417,7 +447,7 @@ namespace CppRL
 
 				case SpellEffectType::MAGIC_MISSILE:
 				{
-					result = cast_magic_missile(caster, ctx);
+					result = cast_magic_missile(caster, damageSource, ctx);
 					break;
 				}
 
@@ -773,13 +803,14 @@ namespace CppRL
 
 			void cast_fireball(
 				Creature& caster,
+				const DamageSource& source,
 				std::function<void(GameContext&)> onSuccess,
 				GameContext& ctx)
 			{
 				const int casterLevel = caster_level(caster);
-				// Copied: the caster may die before the cursor confirms.
-				const DamageSource source = caster.as_damage_source();
 
+				// The source is copied: the cursor confirms after the casting
+				// has returned.
 				auto onTarget =
 					[casterLevel, source, onSuccess = std::move(onSuccess)](
 						bool confirmed,
@@ -816,7 +847,7 @@ namespace CppRL
 			void resolve_fireball(
 				Vector2D center,
 				int casterLevel,
-				DamageSource source,
+				const DamageSource& source,
 				GameContext& ctx)
 			{
 				SpellAnimations::animate_explosion(
@@ -849,7 +880,10 @@ namespace CppRL
 				ctx.messageSystem->finalize_message();
 			}
 
-			bool cast_magic_missile(Creature& caster, GameContext& ctx)
+			bool cast_magic_missile(
+				Creature& caster,
+				const DamageSource& source,
+				GameContext& ctx)
 			{
 				assert(
 					ctx.creatureManager &&
@@ -890,7 +924,7 @@ namespace CppRL
 					return false;
 				}
 
-				resolve_magic_missile(caster, std::move(targets), ctx);
+				resolve_magic_missile(caster, std::move(targets), source, ctx);
 				ctx.creatureManager->cleanup_dead_creatures(*ctx.creatures);
 				return true;
 			}
@@ -898,6 +932,7 @@ namespace CppRL
 			void resolve_magic_missile(
 				Creature& caster,
 				std::vector<Creature*> targets,
+				const DamageSource& source,
 				GameContext& ctx)
 			{
 				assert(
@@ -971,7 +1006,7 @@ namespace CppRL
 						damage,
 						ctx,
 						DamageType::MAGIC,
-						caster.as_damage_source());
+						source);
 				}
 
 				// Message
@@ -1580,7 +1615,7 @@ namespace CppRL
 				const SpellDefinition& definition =
 					ctx.spellRegistry->get_by_key(key);
 				dispatch_effect(
-					definition.effect_type,
+					definition,
 					caster,
 					source,
 					targets,
@@ -1610,7 +1645,7 @@ namespace CppRL
 		Vector2D center,
 		int casterLevel,
 		int radius,
-		DamageSource source,
+		const DamageSource& source,
 		GameContext& ctx)
 	{
 		assert(
@@ -1665,7 +1700,7 @@ namespace CppRL
 	void SpellSystem::burn_with_fireball(
 		Creature& target,
 		const FireballBurst& burst,
-		DamageSource source,
+		const DamageSource& source,
 		GameContext& ctx)
 	{
 		const int strength =

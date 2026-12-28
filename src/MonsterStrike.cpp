@@ -10,6 +10,7 @@
 #include "ConstitutionAttributes.h"
 #include "Creature.h"
 #include "DamageInfo.h"
+#include "DamageSource.h"
 #include "DataManager.h"
 #include "DiceExpr.h"
 #include "GameContext.h"
@@ -66,13 +67,17 @@ namespace CppRL
 		// rounds of a penalty are rolled here.
 		//
 		// Example, the hairy spider's with a die forced to 2:
-		//   dose_of(hairySpiders, &dice);
+		//   dose_of(hairySpider, hairySpiders, &dice);
 		//   // -> one round on, no damage, -1 for 3 rounds
-		PendingPoison dose_of(const MonsterPoison& poison, RandomDice* dice)
+		PendingPoison dose_of(
+			const Creature& biter,
+			const MonsterPoison& poison,
+			RandomDice* dice)
 		{
 			PendingPoison dose{
 				.roundsUntilOnset = poison.onsetRounds,
 				.damage = poison.hitPointsLost,
+				.biter = Wording::creature_name(biter, NamePlace::FIRST_SIGHT),
 			};
 			if (poison.penalty.has_value())
 			{
@@ -129,10 +134,10 @@ namespace CppRL
 					target.get_hp(),
 					ctx,
 					DamageType::POISON,
-					owner.as_damage_source());
+					owner.as_damage_source(VENOM));
 				return;
 			}
-			target.take_poison(dose_of(poison, ctx.dice));
+			target.take_poison(dose_of(owner, poison, ctx.dice));
 		}
 
 	} // namespace

@@ -38,6 +38,7 @@
 #include "src/Colors.h"
 #include "src/ControlsMenu.h"
 #include "src/CreatureClass.h"
+#include "src/DamageSource.h"
 #include "src/DeathMenu.h"
 #include "src/ExperienceReward.h"
 #include "src/GameContext.h"
@@ -225,6 +226,13 @@ namespace CppRL
 			std::function<std::unique_ptr<BaseMenu>(GameContext&)> open{};
 		};
 
+		// The screen of a player who drowned.
+		std::unique_ptr<BaseMenu> death_screen(GameContext& ctx)
+		{
+			ctx.player()->die(DealtByNobody::DROWNING, ctx);
+			return std::make_unique<DeathMenu>(ctx);
+		}
+
 		std::vector<NamedScreen> screens()
 		{
 			return {
@@ -266,8 +274,7 @@ namespace CppRL
 				},
 				{
 					"death",
-					[](GameContext& ctx) -> std::unique_ptr<BaseMenu>
-					{ return std::make_unique<DeathMenu>(ctx); },
+					&death_screen,
 				},
 				{
 					"character sheet",
@@ -587,13 +594,9 @@ namespace CppRL
 			}
 
 			SetWindowSize(HIDDEN_WINDOW_WIDTH, LOW_WINDOW_HEIGHT);
-			const auto open_death = [](GameContext& ctx)
-			{
-				return std::make_unique<DeathMenu>(ctx);
-			};
 			expect_clear_writing(
 				drawn,
-				NamedScreen{ "death in a low window", open_death });
+				NamedScreen{ "death in a low window", &death_screen });
 			const auto open_worn = [](GameContext& ctx)
 			{
 				return std::make_unique<InventoryUI>(

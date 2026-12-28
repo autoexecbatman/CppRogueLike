@@ -117,7 +117,7 @@ namespace CppRL
 	// The one thing dying is for: the run is over and the shell has to be told.
 	TEST_F(PlayerDeathTest, DyingDeclaresDefeat)
 	{
-		player->die(ctx);
+		player->die(DealtByNobody::DROWNING, ctx);
 
 		EXPECT_EQ(ctx.gameState->get_run_outcome(), RunOutcome::DEFEAT)
 			<< "the player died and the game was not told the run was lost";
@@ -128,7 +128,7 @@ namespace CppRL
 	// read at the reader's own tile left the player standing at 0 hit points.
 	TEST_F(PlayerDeathTest, SpendingTheActionThatKilledThePlayerKeepsTheDefeat)
 	{
-		player->die(ctx);
+		player->die(DealtByNobody::DROWNING, ctx);
 		spend_player_action(ctx, TIME_UNITS_PER_ROUND);
 
 		EXPECT_EQ(ctx.gameState->get_run_outcome(), RunOutcome::DEFEAT)
@@ -149,7 +149,7 @@ namespace CppRL
 		SpellSystem::burn_with_fireball(
 			*player,
 			burst,
-			DamageSource::PLAYER,
+			player->as_damage_source("Fireball"),
 			ctx);
 		ASSERT_TRUE(player->is_dead())
 			<< "the burn did not kill, so nothing here is being measured";
@@ -172,7 +172,7 @@ namespace CppRL
 		ASSERT_TRUE(wroteSentinel)
 			<< "could not write the stand-in save, so nothing here is being measured";
 
-		player->die(ctx);
+		player->die(DealtByNobody::DROWNING, ctx);
 
 		ASSERT_TRUE(std::filesystem::exists(Paths::resolve(Paths::SAVE_FILE)))
 			<< "Player::die deleted the save file; permadeath housekeeping belongs in the game loop";

@@ -271,7 +271,7 @@ namespace CppRL
 			damage,
 			ctx,
 			DamageType::PHYSICAL,
-			DamageSource::NO_ATTACKER);
+			DealtByTrap{ actorData.name });
 
 		// 50% chance trap is destroyed after triggering
 		if (ctx.dice->d2() == 1)

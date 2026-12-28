@@ -32,6 +32,7 @@
 #include "src/ArmorClass.h"
 #include "src/Creature.h"
 #include "src/CreatureClass.h"
+#include "src/DamageSource.h"
 #include "src/ExperienceReward.h"
 #include "src/HealthPool.h"
 #include "src/InputHandler.h"
@@ -136,7 +137,7 @@ namespace CppRL
 				// corpse.
 				auto monster =
 					MonsterCreator::create(UNDER_THE_MOUSE, monsterKey, ctx);
-				monster->die(ctx);
+				monster->die(DealtByNobody::DROWNING, ctx);
 				PickupOutcome outcome{
 					.maxCarried = InventoryOperations::get_max_weight(
 						player,

@@ -89,7 +89,7 @@ namespace CppRL
 				center,
 				CASTER_LEVEL,
 				RADIUS,
-				DamageSource::PLAYER,
+				DealtByPlayer{ "Fireball" },
 				ctx);
 		}
 
@@ -171,7 +171,7 @@ namespace CppRL
 			Vector2D{ 3, 5 },
 			20,
 			RADIUS,
-			DamageSource::PLAYER,
+			DealtByPlayer{ "Fireball" },
 			ctx);
 
 		EXPECT_EQ(burst.diceCount, 10);
@@ -280,7 +280,7 @@ namespace CppRL
 			Vector2D{ 3, 5 },
 			SpellSystem::SCROLL_FIREBALL_CASTER_LEVEL,
 			RADIUS,
-			DamageSource::PLAYER,
+			DealtByPlayer{ "Fireball" },
 			ctx);
 
 		EXPECT_EQ(burst.diceCount, 6);

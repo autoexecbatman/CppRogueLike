@@ -75,9 +75,15 @@
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\t\tctx.messageSystem->message(\n\t\t\t\tColorPairId::RED_BLACK,\n\t\t\t\t\"You die of old age.\",\n\t\t\t\tMessageCompletion::FINISHED);\n\t\t\tdie(ctx);\n",
-      "mutated": "\t\t\tctx.messageSystem->message(\n\t\t\t\tColorPairId::RED_BLACK,\n\t\t\t\t\"You die of old age.\",\n\t\t\t\tMessageCompletion::FINISHED);\n",
-      "catches": "reaching the maximum age and living on"
+      "original": "\t\t\tset_hp(0);\n\t\t\tdie(DealtByNobody::OLD_AGE, ctx);\n",
+      "mutated": "\t\t\tset_hp(0);\n",
+      "catches": "reaching the maximum age and living on",
+      "test": "CharacterAgeingTest.TheYearThatReachesTheMaximumKills",
+      "right": "the run is lost",
+      "wrong": "the run goes on",
+      "says": [
+        "get_run_outcome()"
+      ]
     },
     {
       "file": "src/Creature.cpp",

@@ -89,6 +89,9 @@ namespace CppRL
 		BuffType effect{ BuffType::NONE };
 		int effectValue{ 0 };
 		int effectRounds{ 0 };
+		// Who injected it, as DealtByMonster names a monster. The biter may be
+		// dead or on another level when the dose lands.
+		std::string biter{};
 	};
 
 	// What a struggle against a web achieved this turn.
@@ -194,15 +197,6 @@ namespace CppRL
 			BuffType type) const noexcept;
 
 		void release_from_web(GameContext& ctx);
-
-		// The death the damage caused, and the player paid for it when the
-		// player dealt it to a creature other than the player.
-		//
-		// Example, a goblin whose last hit point a blow took:
-		//   die_dealt_by(DamageSource::PLAYER, ctx);
-		//   // dies; the player is paid
-		//   die_dealt_by(DamageSource::MONSTER, ctx); // dies; nobody is paid
-		void die_dealt_by(DamageSource source, GameContext& ctx);
 
 		// "You get N experience points.", then the experience and one kill to
 		// the player. Requires a player in ctx.
@@ -476,7 +470,7 @@ namespace CppRL
 		//
 		// Example, a human of 92 who lives to 93:
 		//   creature.pass_a_year(ctx);
-		//   // yearsLived +1, "You die of old age.", then die(ctx)
+		//   // yearsLived +1, "You die of old age.", then the death
 		void pass_a_year(GameContext& ctx);
 
 		// The point on the shared clock at which this creature acts next.
@@ -978,13 +972,12 @@ namespace CppRL
 		// Refuses fire and cold: those arrive as ResistedDamage from
 		// DamageResolver::reduce_dice, so a producer cannot skip the reduction.
 		int take_damage(int damage, GameContext& ctx, DamageType damageType);
-		// The hit, then the death if it killed: the creature dies, and when the
-		// player dealt it to anyone else the player is paid for the kill.
+		// The hit, then the death if it killed.
 		void take_damage_and_check_death(
 			int damage,
 			GameContext& ctx,
 			DamageType damageType,
-			DamageSource source);
+			const DamageSource& source);
 		// A hit whose dice have been reduced by this creature's resistance.
 		int take_damage(
 			const DamageResolver::ResistedDamage& damage,
@@ -992,18 +985,20 @@ namespace CppRL
 		void take_damage_and_check_death(
 			const DamageResolver::ResistedDamage& damage,
 			GameContext& ctx,
-			DamageSource source);
+			const DamageSource& source);
 
-		// Who this creature is as a dealer of damage: PLAYER for the player,
-		// MONSTER for every other creature.
+		// This creature as the source of a blow, or of a harm dealt with a
+		// spell, a scroll or a venom, by its name.
 		//
 		// Example:
-		//   player->as_damage_source(); // -> DamageSource::PLAYER
-		//   goblin.as_damage_source(); // -> DamageSource::MONSTER
-		[[nodiscard]] DamageSource as_damage_source() const noexcept
-		{
-			return is_player() ? DamageSource::PLAYER : DamageSource::MONSTER;
-		}
+		//   goblin.as_damage_source();      // -> DealtByMonster{ "a goblin" }
+		//   mage.as_damage_source("Fireball");
+		//   // -> DealtByMonster{ "a mage", "Fireball" }
+		//   player->as_damage_source("scroll of fireball");
+		//   // -> DealtByPlayer{ "scroll of fireball" }
+		[[nodiscard]] DamageSource as_damage_source() const;
+		[[nodiscard]] DamageSource as_damage_source(
+			std::string_view means) const;
 
 		// Constitution tracking accessors
 		[[nodiscard]] std::optional<int> get_last_constitution() const noexcept
@@ -1063,12 +1058,14 @@ namespace CppRL
 		// at which the round it landed in ends.
 		void tick_poison(int roundEndTime, GameContext& ctx);
 
-		// Lifecycle hooks - Player overrides; monsters no-op Called when a
-		// creature dies - Player saves/defeats; a monster drops its pack and
-		// what it wore where it fell, and leaves a corpse. Pays nobody: the
-		// kill's credit is take_damage_and_check_death's, which knows who dealt
-		// it.
-		virtual void die(GameContext& ctx);
+		// What a death does. A monster drops its pack and what it wore where it
+		// fell and leaves a corpse, and the player is paid for one the player
+		// dealt. The player's own death loses the run and is paid to nobody.
+		//
+		// Example, a goblin whose last hit point is gone:
+		//   goblin.die(DealtByPlayer{}, ctx);           // the player is paid
+		//   goblin.die(DealtByNobody::DROWNING, ctx);   // nobody is
+		virtual void die(const DamageSource& source, GameContext& ctx);
 
 		// False, since a creature may have walked off. True for a mimic in
 		// disguise, which stands still as the item it looks like.

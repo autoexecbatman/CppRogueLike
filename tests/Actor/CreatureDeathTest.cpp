@@ -31,6 +31,7 @@
 #include "src/CorpseEdibility.h"
 #include "src/Creature.h"
 #include "src/CreatureClass.h"
+#include "src/DamageSource.h"
 #include "src/EquipmentSlot.h"
 #include "src/ExperienceReward.h"
 #include "src/HealthPool.h"
@@ -99,7 +100,7 @@ namespace CppRL
 		// The path combat takes: take_damage_and_check_death calls die() the
 		// moment the pool empties, so this is the same entry point a killing
 		// blow uses.
-		void kill_it() { monster->die(ctx); }
+		void kill_it() { monster->die(DealtByNobody::DROWNING, ctx); }
 
 		bool floor_holds(const Item& item) const
 		{

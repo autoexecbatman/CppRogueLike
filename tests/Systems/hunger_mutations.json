@@ -63,9 +63,15 @@
     },
     {
       "file": "src/HungerSystem.cpp",
-      "original": "\t\t\tctx.player()->take_damage_and_check_death(\n\t\t\t\t1,\n\t\t\t\tctx,\n\t\t\t\tDamageType::PHYSICAL,\n\t\t\t\tDamageSource::NO_ATTACKER);\n",
-      "mutated": "\t\t\tctx.player()->take_damage_and_check_death(\n\t\t\t\t0,\n\t\t\t\tctx,\n\t\t\t\tDamageType::PHYSICAL,\n\t\t\t\tDamageSource::NO_ATTACKER);\n",
-      "catches": "starving costing nothing on the turn its roll calls for a point"
+      "original": "\t\t\t\tctx.player()->take_damage_and_check_death(\n\t\t\t\t\t1,\n\t\t\t\t\tctx,\n\t\t\t\t\tDamageType::PHYSICAL,\n\t\t\t\t\tDealtByNobody::HUNGER);\n",
+      "mutated": "\t\t\t\tctx.player()->take_damage_and_check_death(\n\t\t\t\t\t0,\n\t\t\t\t\tctx,\n\t\t\t\t\tDamageType::PHYSICAL,\n\t\t\t\t\tDealtByNobody::HUNGER);\n",
+      "catches": "starving costing nothing on the turn its roll calls for a point",
+      "test": "HungerDamageTest.StarvingTakesAPointOnTheTurnTheRollCallsForIt",
+      "right": "1 hit point lost",
+      "wrong": "none lost",
+      "says": [
+        "starving did not cost the point it rolls for"
+      ]
     },
     {
       "file": "src/HungerSystem.cpp",
@@ -75,9 +81,15 @@
     },
     {
       "file": "src/HungerSystem.cpp",
-      "original": "\t\t\tctx.player()->take_damage_and_check_death(\n\t\t\t\t1,\n\t\t\t\tctx,\n\t\t\t\tDamageType::PHYSICAL,\n\t\t\t\tDamageSource::NO_ATTACKER);\n\t\t\tbreak;\n",
+      "original": "\t\t\tctx.player()->take_damage_and_check_death(\n\t\t\t\t1,\n\t\t\t\tctx,\n\t\t\t\tDamageType::PHYSICAL,\n\t\t\t\tDealtByNobody::HUNGER);\n\t\t\tbreak;\n",
       "mutated": "\t\t\tbreak;\n",
-      "catches": "dying stopping short of killing, so starvation never finishes"
+      "catches": "dying stopping short of killing, so starvation never finishes",
+      "test": "HungerDamageTest.DyingTakesAPointEveryTurn",
+      "right": "2 hit points lost",
+      "wrong": "none lost",
+      "says": [
+        "dying skipped a turn"
+      ]
     }
   ]
 }

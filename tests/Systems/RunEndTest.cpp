@@ -41,6 +41,7 @@
 #include "src/Colors.h"
 #include "src/Creature.h"
 #include "src/CreatureClass.h"
+#include "src/DamageSource.h"
 #include "src/DeathMenu.h"
 #include "src/ExperienceReward.h"
 #include "src/Game.h"
@@ -104,7 +105,7 @@ namespace CppRL
 			void menu(GameContext& ctx) override
 			{
 				ctx.player()->set_hp(0);
-				ctx.player()->die(ctx);
+				ctx.player()->die(DealtByNobody::DROWNING, ctx);
 			}
 		};
 
@@ -712,7 +713,7 @@ namespace CppRL
 			const auto kill_the_player = [](GameContext& turnCtx)
 			{
 				turnCtx.player()->set_hp(0);
-				turnCtx.player()->die(turnCtx);
+				turnCtx.player()->die(DealtByNobody::DROWNING, turnCtx);
 			};
 			place_a_monster(game, kill_the_player);
 

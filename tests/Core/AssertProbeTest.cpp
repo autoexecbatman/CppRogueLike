@@ -263,7 +263,7 @@ namespace CppRL
 		creature->inventoryData.items.push_back(nullptr);
 
 		EXPECT_DEATH(
-			creature->die(ctx),
+			creature->die(DealtByNobody::DROWNING, ctx),
 			"a pack holds nothing where an item should be");
 	}
 
@@ -281,7 +281,7 @@ namespace CppRL
 				5,
 				ctx,
 				DamageType::FIRE,
-				DamageSource::NO_ATTACKER),
+				DealtByNobody::DROWNING),
 			"arrive as ResistedDamage");
 	}
 
@@ -299,7 +299,7 @@ namespace CppRL
 				2,
 				ctx,
 				DamageType::PHYSICAL,
-				DamageSource::NO_ATTACKER),
+				DealtByNobody::DROWNING),
 			"with no floating text");
 	}
 
@@ -354,7 +354,7 @@ namespace CppRL
 				1,
 				ctx,
 				DamageType::PHYSICAL,
-				DamageSource::PLAYER),
+				DealtByPlayer{}),
 			"award_kill_to_player requires a live player in context");
 	}
 
@@ -500,7 +500,7 @@ namespace CppRL
 				Vector2D{ 5, 5 },
 				3,
 				2,
-				DamageSource::MONSTER,
+				DealtByNobody::DROWNING,
 				ctx),
 			"burst_fireball: creatures list holds a null entry");
 	}
@@ -517,7 +517,7 @@ namespace CppRL
 				Vector2D{ 5, 5 },
 				3,
 				2,
-				DamageSource::MONSTER,
+				DealtByNobody::DROWNING,
 				ctx),
 			"burst_fireball: called without a player");
 	}

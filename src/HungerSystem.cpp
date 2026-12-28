@@ -249,7 +249,7 @@ namespace CppRL
 					1,
 					ctx,
 					DamageType::PHYSICAL,
-					DamageSource::NO_ATTACKER);
+					DealtByNobody::HUNGER);
 				ctx.messageSystem->append_message_part(
 					get_hunger_color(),
 					"You're starving!");
@@ -269,7 +269,7 @@ namespace CppRL
 				1,
 				ctx,
 				DamageType::PHYSICAL,
-				DamageSource::NO_ATTACKER);
+				DealtByNobody::HUNGER);
 			break;
 		}
 		}

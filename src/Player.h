@@ -11,6 +11,7 @@
 #include "AbilityAllocation.h"
 #include "Creature.h"
 #include "CreatureClass.h"
+#include "DamageSource.h"
 #include "PlayerController.h"
 #include "PlayerRaceState.h"
 #include "ThiefSkills.h"
@@ -56,6 +57,10 @@ namespace CppRL
 		// The square the thief last tried to hide on, whether the secret roll
 		// made it or not. Empty out of hiding.
 		std::optional<Vector2D> hidingSpot{};
+
+		// What killed this player, or nothing for a living one. Never saved: a
+		// run that is lost has no save.
+		std::optional<DamageSource> causeOfDeath{};
 
 	public:
 		// The character's race, held in the lifespan, which a player always
@@ -227,7 +232,23 @@ namespace CppRL
 		// keeps 0.
 		void roll_exceptional_strength(GameContext& ctx);
 		void recalculate_combat_stats();
-		void die(GameContext& ctx) override;
+		// Loses the run. A round goes on after the harm that killed, and breath
+		// or hunger may reach the dead player in it; the first source stands.
+		//
+		// Example:
+		//   player.die(goblin.as_damage_source(), ctx);
+		//   player.die(DealtByNobody::HUNGER, ctx);
+		//   Wording::cause_of_death(*player.get_cause_of_death());
+		//   // -> "Killed by a goblin"
+		void die(const DamageSource& source, GameContext& ctx) override;
+
+		// What killed this player, or nothing for a living one.
+		[[nodiscard]] const std::optional<DamageSource>& get_cause_of_death()
+			const noexcept
+		{
+			return causeOfDeath;
+		}
+
 		void on_kill_reward(int xp, GameContext& ctx);
 
 		void update(GameContext& ctx) override;

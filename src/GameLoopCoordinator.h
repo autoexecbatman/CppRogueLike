@@ -37,7 +37,7 @@ namespace CppRL
 		// that has not ended, and a lost run whose player still has hit points.
 		//
 		// Example:
-		//   ctx.player()->die(ctx);                // the run is lost
+		//   ctx.player()->die(source, ctx);        // the run is lost
 		//   coordinator.open_end_of_run_screen(ctx);
 		//   // -> a DeathMenu on ctx.menus, and no save file
 		//   // with RunOutcome::UNDECIDED: aborts, "the run has not ended"

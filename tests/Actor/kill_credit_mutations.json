@@ -10,104 +10,200 @@
         "-Configuration",
         "Debug",
         "-Filter",
-        "--gtest_filter=KillCreditTest.*:KillCreditCursorTest.*:MonsterSpellcastingTest.*:CreatureDeathTest.*:SpiderVenomTest.*:WebSpinnerSanctuaryTest.*"
+        "--gtest_filter=KillCreditTest.*:KillCreditCursorTest.*:MonsterSpellcastingTest.*:CreatureDeathTest.*:SpiderVenomTest.*:WebSpinnerSanctuaryTest.*:CauseOfDeathTest.*"
     ],
     "mutations": [
         {
             "file": "src/Creature.cpp",
-            "original": "\tif (source == DamageSource::PLAYER && !is_player())",
-            "mutated": "\tif (source != DamageSource::NO_ATTACKER && !is_player())",
-            "catches": "a monster's kill paid to the player because it had an attacker"
+            "original": "\t\tif (std::holds_alternative<DealtByPlayer>(source))\n",
+            "mutated": "\t\tif (!std::holds_alternative<DealtByNobody>(source))\n",
+            "catches": "a monster's kill paid to the player because it had an attacker",
+            "test": "KillCreditTest.AGoblinAMonstersMissileKillsPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a monster's kill paid the player"
+            ]
         },
         {
             "file": "src/Creature.cpp",
-            "original": "\tif (source == DamageSource::PLAYER && !is_player())",
-            "mutated": "\tif (source == DamageSource::PLAYER)",
-            "catches": "the player paid for their own death"
-        },
-        {
-            "file": "src/Creature.h",
-            "original": "\t\treturn is_player() ? DamageSource::PLAYER : DamageSource::MONSTER;",
-            "mutated": "\t\treturn DamageSource::PLAYER;",
-            "catches": "every creature dealing damage as though it were the player"
+            "original": "\t\tif (is_player())\n\t\t{\n\t\t\treturn DealtByPlayer{",
+            "mutated": "\t\tif (!is_dead())\n\t\t{\n\t\t\treturn DealtByPlayer{",
+            "catches": "every creature dealing damage as though it were the player",
+            "test": "KillCreditTest.AGoblinAMonstersMissileKillsPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a monster's kill paid the player"
+            ]
         },
         {
             "file": "src/Attacker.cpp",
-            "original": "\t\t\towner.as_damage_source());",
-            "mutated": "\t\t\tDamageSource::MONSTER);",
-            "catches": "the player's blow dealt as a monster's, so it pays nothing"
+            "original": "\t\t\t\towner.as_damage_source());\n",
+            "mutated": "\t\t\t\tDealtByNobody::HUNGER);\n",
+            "catches": "the player's blow dealt as nobody's, so it pays nothing",
+            "test": "KillCreditTest.AGoblinThePlayersBlowKillsPaysItsWorthAndOneKill",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "Which is: 0"
+            ]
         },
         {
             "file": "src/Creature.cpp",
-            "original": "\t\t\tDamageType::POISON,\n\t\t\tDamageSource::NO_ATTACKER);",
-            "mutated": "\t\t\tDamageType::POISON,\n\t\t\tDamageSource::PLAYER);",
-            "catches": "a poisoned death paid to the player"
+            "original": "\t\t\tDealtByMonster{ dose.biter, std::string{ VENOM } });\n",
+            "mutated": "\t\t\tDealtByPlayer{});\n",
+            "catches": "a poisoned death paid to the player",
+            "test": "KillCreditTest.AGoblinKilledByPoisonPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a poisoning paid the player"
+            ]
         },
         {
             "file": "src/Pickable.cpp",
-            "original": "\t\t\twearer.as_damage_source());",
-            "mutated": "\t\t\tDamageSource::MONSTER);",
-            "catches": "the player's lightning scroll dealt as a monster's"
+            "original": "\t\t\t\twearer.as_damage_source());\n",
+            "mutated": "\t\t\t\tDealtByNobody::HUNGER);\n",
+            "catches": "the player's lightning scroll dealt as nobody's",
+            "test": "KillCreditTest.AGoblinThePlayersLightningScrollKillsPaysItsWorthAndOneKill",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "Which is: 0"
+            ]
         },
         {
             "file": "src/Pickable.cpp",
-            "original": "\tconst DamageSource source = wearer.as_damage_source();",
-            "mutated": "\tconst DamageSource source = DamageSource::MONSTER;",
-            "catches": "the player's fireball scroll dealt as a monster's"
+            "original": "\t\tconst DamageSource source =\n\t\t\twearer.as_damage_source(owner.actorData.name);\n",
+            "mutated": "\t\tconst DamageSource source = DealtByNobody::HUNGER;\n",
+            "catches": "the player's fireball scroll dealt as nobody's",
+            "test": "KillCreditCursorTest.AGoblinThePlayersFireballScrollKillsPaysItsWorth",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "the player was not paid the goblin's experience"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "\t\t\t\tcaster.as_damage_source(),\n",
-            "mutated": "\t\t\t\tDamageSource::PLAYER,\n",
-            "catches": "a monster's aimed fireball paid to the player"
+            "original": "\t\t\t\t\t\t\tcaster_level(caster),\n\t\t\t\t\t\t\tdamageSource,\n",
+            "mutated": "\t\t\t\t\t\t\tcaster_level(caster),\n\t\t\t\t\t\t\tDealtByPlayer{ spell.name },\n",
+            "catches": "a monster's aimed fireball paid to the player",
+            "test": "CauseOfDeathTest.AMonstersSpell",
+            "right": "Killed by a lich's Fireball",
+            "wrong": "Killed by your own Fireball",
+            "says": [
+                "Killed by your own Fireball"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "\tconst DamageSource source = caster.as_damage_source();",
-            "mutated": "\tconst DamageSource source = DamageSource::MONSTER;",
-            "catches": "the player's fireball through the cursor dealt as a monster's"
+            "original": "\t\t\t\t\t\tdamageSource,\n\t\t\t\t\t\tstd::move(onSuccess),\n",
+            "mutated": "\t\t\t\t\t\tDealtByNobody::HUNGER,\n\t\t\t\t\t\tstd::move(onSuccess),\n",
+            "catches": "the player's fireball through the cursor dealt as nobody's",
+            "test": "KillCreditCursorTest.AGoblinThePlayersFireballSpellKillsPaysItsWorth",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "the player was not paid the goblin's experience"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "\t\tresolve_fireball(center, casterLevel, source, innerCtx);",
-            "mutated": "\t\tresolve_fireball(center, casterLevel, DamageSource::MONSTER, innerCtx);",
-            "catches": "the cursor's captured source dropped on the way to the burst"
+            "original": "\t\t\t\t\tresolve_fireball(center, casterLevel, source, innerCtx);\n",
+            "mutated": "\t\t\t\t\tresolve_fireball(\n\t\t\t\t\t\tcenter,\n\t\t\t\t\t\tcasterLevel,\n\t\t\t\t\t\tDealtByNobody::HUNGER,\n\t\t\t\t\t\tinnerCtx);\n",
+            "catches": "the cursor's captured source dropped on the way to the burst",
+            "test": "KillCreditCursorTest.AGoblinThePlayersFireballSpellKillsPaysItsWorth",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "the player was not paid the goblin's experience"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "burst_fireball(\n\t\t\t\t\tcenter,\n\t\t\t\t\tcasterLevel,\n\t\t\t\t\tFIREBALL_RADIUS,\n\t\t\t\t\tsource,\n\t\t\t\t\tctx);",
-            "mutated": "\t\t\tburst_fireball(center, casterLevel, FIREBALL_RADIUS, DamageSource::PLAYER, ctx);",
-            "catches": "the resolved fireball's source dropped on the way to the burst"
+            "original": "\t\t\t\t\tFIREBALL_RADIUS,\n\t\t\t\t\tsource,\n\t\t\t\t\tctx);\n",
+            "mutated": "\t\t\t\t\tFIREBALL_RADIUS,\n\t\t\t\t\tDealtByNobody::HUNGER,\n\t\t\t\t\tctx);\n",
+            "catches": "the resolved fireball's source dropped on the way to the burst",
+            "test": "KillCreditCursorTest.AGoblinThePlayersFireballSpellKillsPaysItsWorth",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "the player was not paid the goblin's experience"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "\t\t\tcaster.as_damage_source());",
-            "mutated": "\t\t\tDamageSource::PLAYER);",
-            "catches": "a monster's magic missile paid to the player"
+            "original": "\t\t\t\t\t\tDamageType::MAGIC,\n\t\t\t\t\t\tsource);\n",
+            "mutated": "\t\t\t\t\t\tDamageType::MAGIC,\n\t\t\t\t\t\tDealtByPlayer{});\n",
+            "catches": "a monster's magic missile paid to the player",
+            "test": "KillCreditTest.AGoblinAMonstersMissileKillsPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a monster's kill paid the player"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "\t\tburn_with_fireball(*creature, burst, source, ctx);",
-            "mutated": "\t\tburn_with_fireball(*creature, burst, DamageSource::PLAYER, ctx);",
-            "catches": "a burst's creatures burned as the player's whoever cast it"
+            "original": "burn_with_fireball(*creature, burst, source, ctx);\n",
+            "mutated": "burn_with_fireball(*creature, burst, DealtByPlayer{}, ctx);\n",
+            "catches": "a burst's creatures burned as the player's whoever cast it",
+            "test": "KillCreditTest.AGoblinAMonstersFireballKillsPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a monster's fireball paid the player"
+            ]
         },
         {
             "file": "src/SpellSystem.cpp",
-            "original": "\ttarget.take_damage_and_check_death(dealt, ctx, source);",
-            "mutated": "\ttarget.take_damage_and_check_death(dealt, ctx, DamageSource::PLAYER);",
-            "catches": "a fireball's burn dealt as the player's whoever cast it"
+            "original": "target.take_damage_and_check_death(dealt, ctx, source);\n",
+            "mutated": "target.take_damage_and_check_death(dealt, ctx, DealtByPlayer{});\n",
+            "catches": "a fireball's burn dealt as the player's whoever cast it",
+            "test": "KillCreditTest.AGoblinAMonstersFireballKillsPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a monster's fireball paid the player"
+            ]
         },
         {
             "file": "src/Trap.cpp",
-            "original": "\t\t\tDamageType::PHYSICAL,\n\t\t\tDamageSource::NO_ATTACKER);",
-            "mutated": "\t\t\tDamageType::PHYSICAL,\n\t\t\tDamageSource::PLAYER);",
-            "catches": "a dungeon trap's kill paid to the player"
+            "original": "\t\t\tDealtByTrap{ actorData.name });\n",
+            "mutated": "\t\t\tDealtByPlayer{});\n",
+            "catches": "a dungeon trap's kill paid to the player",
+            "test": "KillCreditTest.AGoblinKilledByATrapPaysThePlayerNothing",
+            "right": "0 experience",
+            "wrong": "15 experience",
+            "says": [
+                "a trap's kill paid the player"
+            ]
         },
         {
             "file": "src/TurnUndead.cpp",
-            "original": "\t\t\t\tpriest.as_damage_source());",
-            "mutated": "\t\t\t\tDamageSource::MONSTER);",
-            "catches": "the player's turning dealt as a monster's, so it pays nothing"
+            "original": "\t\t\t\t\t\tpriest.as_damage_source());\n",
+            "mutated": "\t\t\t\t\t\tDealtByNobody::HUNGER);\n",
+            "catches": "the player's turning dealt as nobody's, so it pays nothing",
+            "test": "KillCreditTest.AnUndeadThePlayerTurnsToDustIsAVictoryOverAFoe",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "Which is: 0"
+            ]
+        },
+        {
+            "file": "src/SpellSystem.cpp",
+            "original": "result = cast_magic_missile(caster, damageSource, ctx);\n",
+            "mutated": "result = cast_magic_missile(caster, DealtByNobody::HUNGER, ctx);\n",
+            "catches": "the player's own missiles dealt as nobody's",
+            "test": "KillCreditTest.AGoblinThePlayersMissileKillsPaysItsWorthAndOneKill",
+            "right": "15 experience",
+            "wrong": "0 experience",
+            "says": [
+                "Which is: 0"
+            ]
         }
     ]
 }

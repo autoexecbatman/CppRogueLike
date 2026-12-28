@@ -16,7 +16,8 @@ namespace CppRL
 		void render(GameContext& ctx) const;
 		void handle_input(GameContext& ctx);
 
-		int dungeonLevel{};
+		// What killed the player and where: "Killed by a goblin on level 1".
+		std::string epitaph{};
 		int playerLevel{};
 		int playerXp{};
 		int killCount{};

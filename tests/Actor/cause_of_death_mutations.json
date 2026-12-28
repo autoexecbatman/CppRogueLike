@@ -1,0 +1,233 @@
+{
+  "cwd": "E:/repo/C++RogueLike",
+  "test_command": [
+    "powershell",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "tests/run_suite.ps1",
+    "-Configuration",
+    "Debug",
+    "-Filter",
+    "--gtest_filter=CauseOfDeath*"
+  ],
+  "mutations": [
+    {
+      "file": "src/Player.cpp",
+      "original": "\t\tif (!causeOfDeath.has_value())\n",
+      "mutated": "\t\tif (source.index() < 4)\n",
+      "catches": "a body blamed on the last harm that reached it",
+      "test": "CauseOfDeathTest.TheFirstOfTwoInARoundStands",
+      "right": "Killed by a giant spider's venom",
+      "wrong": "Starved to death",
+      "says": [
+        "Starved to death"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tset_hp(0);\n\t\t\tdie(DealtByNobody::OLD_AGE, ctx);\n",
+      "mutated": "\t\t\tdie(DealtByNobody::OLD_AGE, ctx);\n",
+      "catches": "a death of old age that leaves its hit points",
+      "test": "CauseOfDeathTest.OldAge",
+      "right": "dead",
+      "wrong": "alive with 1 hit point",
+      "says": [
+        "the hero still lives"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tdie(DealtByNobody::OLD_AGE, ctx);\n",
+      "mutated": "\t\t\tdie(DealtByNobody::HUNGER, ctx);\n",
+      "catches": "old age put down to hunger",
+      "test": "CauseOfDeathTest.OldAge",
+      "right": "Died of old age",
+      "wrong": "Starved to death",
+      "says": [
+        "Starved to death"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\tdie(DealtByNobody::DROWNING, ctx);\n",
+      "mutated": "\t\tdie(DealtByNobody::HUNGER, ctx);\n",
+      "catches": "a drowning put down to hunger",
+      "test": "CauseOfDeathTest.Drowning",
+      "right": "Drowned",
+      "wrong": "Starved to death",
+      "says": [
+        "Starved to death"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tdie(DealtByNobody::LOST_CONSTITUTION, ctx);\n",
+      "mutated": "\t\t\tdie(DealtByNobody::HUNGER, ctx);\n",
+      "catches": "a lost Constitution put down to hunger",
+      "test": "CauseOfDeathTest.ALostConstitution",
+      "right": "Drained of life",
+      "wrong": "Starved to death",
+      "says": [
+        "Starved to death"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tpoisonJson[\"biter\"] = dose.biter;\n",
+      "mutated": "\t\t\tpoisonJson[\"biter\"] = \"a goblin\";\n",
+      "catches": "a save that forgets who injected the venom",
+      "test": "CauseOfDeathTest.AVenomThatOutlivedItsSpiderAndASave",
+      "right": "Killed by a giant spider's venom",
+      "wrong": "Killed by a goblin's venom",
+      "says": [
+        "Killed by a goblin's venom"
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "\t\t\tDealtByMonster{ dose.biter, std::string{ VENOM } });\n",
+      "mutated": "\t\t\tDealtByMonster{ dose.biter, \"\" });\n",
+      "catches": "a venom that landed told as a blow",
+      "test": "CauseOfDeathTest.AVenomThatOutlivedItsSpiderAndASave",
+      "right": "Killed by a giant spider's venom",
+      "wrong": "Killed by a giant spider",
+      "says": [
+        "Which is: \"Killed by a giant spider\""
+      ]
+    },
+    {
+      "file": "src/MonsterStrike.cpp",
+      "original": "\t\t\t\t\towner.as_damage_source(VENOM));\n",
+      "mutated": "\t\t\t\t\towner.as_damage_source());\n",
+      "catches": "a deadly venom told as a blow",
+      "test": "CauseOfDeathTest.ADeadlyVenom",
+      "right": "Killed by a web weaver's venom",
+      "wrong": "Killed by a web weaver",
+      "says": [
+        "Which is: \"Killed by a web weaver\""
+      ]
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "\t\t\t\t\tcaster.as_damage_source(spell.name);\n",
+      "mutated": "\t\t\t\t\tcaster.as_damage_source();\n",
+      "catches": "a spell told as a blow",
+      "test": "CauseOfDeathTest.AMonstersSpell",
+      "right": "Killed by a lich's Magic Missile",
+      "wrong": "Killed by a lich",
+      "says": [
+        "Which is: \"Killed by a lich\""
+      ]
+    },
+    {
+      "file": "src/Creature.cpp",
+      "original": "Wording::creature_name(*this, NamePlace::FIRST_SIGHT),\n",
+      "mutated": "Wording::creature_name(*this, NamePlace::MID_SENTENCE),\n",
+      "catches": "a killer named as one already met",
+      "test": "CauseOfDeathTest.AMonstersBlow",
+      "right": "Killed by a goblin",
+      "wrong": "Killed by the goblin",
+      "says": [
+        "Killed by the goblin"
+      ]
+    },
+    {
+      "file": "src/Wording.cpp",
+      "original": "\t\t\t\t\tarticle_for(trap.name),\n",
+      "mutated": "\t\t\t\t\t\"a \",\n",
+      "catches": "a trap whose article ignores its first letter",
+      "test": "CauseOfDeathTest.ATrap",
+      "right": "Killed by an arrow trap",
+      "wrong": "Killed by a arrow trap",
+      "says": [
+        "Killed by a arrow trap"
+      ]
+    },
+    {
+      "file": "src/HungerSystem.cpp",
+      "original": "\t\t\t\t\tDealtByNobody::HUNGER);\n",
+      "mutated": "\t\t\t\t\tDealtByNobody::DROWNING);\n",
+      "catches": "a starving hero said to have drowned",
+      "test": "CauseOfDeathTest.Hunger",
+      "right": "Starved to death",
+      "wrong": "Drowned",
+      "says": [
+        "Drowned"
+      ]
+    },
+    {
+      "file": "src/HungerSystem.cpp",
+      "original": "\t\t\t\tDealtByNobody::HUNGER);\n\t\t\tbreak;\n",
+      "mutated": "\t\t\t\tDealtByNobody::DROWNING);\n\t\t\tbreak;\n",
+      "catches": "a hero dying of hunger said to have drowned",
+      "test": "CauseOfDeathTest.Hunger",
+      "right": "Starved to death",
+      "wrong": "Drowned",
+      "says": [
+        "Drowned"
+      ]
+    },
+    {
+      "file": "src/Pickable.cpp",
+      "original": "wearer.as_damage_source(owner.actorData.name);\n",
+      "mutated": "wearer.as_damage_source(owner.get_name());\n",
+      "catches": "a scroll told by the label it had before it was read",
+      "test": "CauseOfDeathScreenTest.AScrollReadAtOneself",
+      "right": "Killed by your own scroll of fireball",
+      "wrong": "Killed by your own scroll labelled DAL ENNOR",
+      "says": [
+        "Killed by your own scroll labelled DAL ENNOR"
+      ]
+    },
+    {
+      "file": "src/DeathMenu.cpp",
+      "original": "\t\t\tctx.levelManager->get_dungeon_level());\n",
+      "mutated": "\t\t\tctx.player()->get_creature_level());\n",
+      "catches": "the hero's level told as the dungeon's",
+      "test": "CauseOfDeathScreenTest.TheFirstLineSaysWhatKilledAndWhere",
+      "right": "on level 1",
+      "wrong": "on level 3",
+      "says": [
+        "the first line does not read"
+      ]
+    },
+    {
+      "file": "src/DeathMenu.cpp",
+      "original": "\t\t\trenderer.fit_text_to_width(epitaph, textWidth),\n",
+      "mutated": "\t\t\trenderer.fit_text_to_width(playerRace, textWidth),\n",
+      "catches": "a death screen that does not open with the cause",
+      "test": "CauseOfDeathScreenTest.TheFirstLineSaysWhatKilledAndWhere",
+      "right": "the cause",
+      "wrong": "the hero's race",
+      "says": [
+        "the first line does not read"
+      ]
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "\t\t\t\t\tcaster.as_damage_source(spell.name);\n",
+      "mutated": "\t\t\t\t\tcaster.as_damage_source(\n\t\t\t\t\t\tspell_effect_record(spell.effect_type).name);\n",
+      "catches": "a spell told by the name of its effect",
+      "test": "CauseOfDeathTest.ASpellGoesByTheNameInItsRecord",
+      "right": "Killed by a lich's Force Darts",
+      "wrong": "Killed by a lich's Magic Missile",
+      "says": [
+        "Which is: \"Killed by a lich's Magic Missile\""
+      ]
+    },
+    {
+      "file": "src/SpellSystem.cpp",
+      "original": "\t\t\t\t\t\t\t{ &aimed->target },\n\t\t\t\t\t\t\tdamageSource,\n",
+      "mutated": "\t\t\t\t\t\t\t{ &aimed->target },\n\t\t\t\t\t\t\tDealtByNobody::HUNGER,\n",
+      "catches": "a monster's missiles that lose their source on the way",
+      "test": "CauseOfDeathTest.AMonstersSpell",
+      "right": "Killed by a lich's Magic Missile",
+      "wrong": "Starved to death",
+      "says": [
+        "Starved to death"
+      ]
+    }
+  ]
+}

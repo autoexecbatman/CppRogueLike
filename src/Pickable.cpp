@@ -608,8 +608,9 @@ namespace CppRL
 		int confuseTurns = targetScroll.confuseTurns;
 		TargetMode mode = targetScroll.targetMode;
 		// Copied for the burst's credit, which is decided when the cursor
-		// confirms.
-		const DamageSource source = wearer.as_damage_source();
+		// confirms. A death tells what the scroll was, identified or not.
+		const DamageSource source =
+			wearer.as_damage_source(owner.actorData.name);
 
 		auto onTarget = [mode,
 							aoeRadius,

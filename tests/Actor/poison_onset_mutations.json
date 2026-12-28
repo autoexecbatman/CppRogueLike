@@ -15,15 +15,27 @@
   "mutations": [
     {
       "file": "src/Creature.cpp",
-      "original": "\t\tpendingPoisons.push_back(dose);\n\t}\n",
+      "original": "\t\tpendingPoisons.push_back(std::move(dose));\n\t}\n",
       "mutated": "\t}\n",
-      "catches": "a dose that goes nowhere, so poison never takes hold"
+      "catches": "a dose that goes nowhere, so poison never takes hold",
+      "test": "PoisonOnsetTest.ADoseLandsWhenItsRoundsRunOut",
+      "right": "15 hit points lost",
+      "wrong": "none lost",
+      "says": [
+        "Which is: 0"
+      ]
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\tpendingPoisons.push_back(dose);\n\t}\n",
+      "original": "\t\tpendingPoisons.push_back(std::move(dose));\n\t}\n",
       "mutated": "\t\tpendingPoisons.assign(1, dose);\n\t}\n",
-      "catches": "a second dose curing the first"
+      "catches": "a second dose curing the first",
+      "test": "PoisonOnsetTest.EachDoseLandsOnItsOwnRound",
+      "right": "both doses land",
+      "wrong": "the first is gone",
+      "says": [
+        "Which is: 0"
+      ]
     },
     {
       "file": "src/Creature.cpp",
@@ -75,9 +87,15 @@
     },
     {
       "file": "src/Creature.cpp",
-      "original": "\t\t\tpendingPoisons.push_back(dose);\n",
+      "original": "\t\t\tpendingPoisons.push_back(std::move(dose));\n",
       "mutated": "",
-      "catches": "a dose written to the save and dropped on the way back"
+      "catches": "a dose written to the save and dropped on the way back",
+      "test": "PoisonOnsetTest.ADoseSurvivesASaveAndALoad",
+      "right": "1 dose",
+      "wrong": "0 doses",
+      "says": [
+        "Which is: 0"
+      ]
     },
     {
       "file": "src/Creature.cpp",

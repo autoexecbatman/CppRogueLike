@@ -3,12 +3,14 @@
 #include <array>
 #include <cassert>
 #include <format>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "Colors.h"
 #include "Creature.h"
+#include "DamageSource.h"
 #include "DeathMenu.h"
 #include "GameContext.h"
 #include "InputSystem.h"
@@ -18,6 +20,7 @@
 #include "MessageSystem.h"
 #include "Player.h"
 #include "Renderer.h"
+#include "Wording.h"
 
 namespace CppRL
 {
@@ -42,10 +45,18 @@ namespace CppRL
 		assert(
 			ctx.levelManager &&
 			"DeathMenu::DeathMenu: called without a levelManager");
-		dungeonLevel = ctx.levelManager->get_dungeon_level();
 		assert(
 			ctx.player() &&
 			"DeathMenu::DeathMenu: called without a player to report on");
+		const std::optional<DamageSource>& cause =
+			ctx.player_concrete().get_cause_of_death();
+		assert(
+			cause.has_value() &&
+			"DeathMenu::DeathMenu: nothing killed the player");
+		epitaph = std::format(
+			"{} on level {}",
+			Wording::cause_of_death(*cause),
+			ctx.levelManager->get_dungeon_level());
 		playerLevel = ctx.player()->get_creature_level();
 		playerXp = ctx.player()->get_xp();
 		killCount = ctx.player_concrete().get_kill_count();
@@ -111,18 +122,18 @@ namespace CppRL
 
 		renderer.draw_text(
 			Vector2D{ textX, textY },
+			renderer.fit_text_to_width(epitaph, textWidth),
+			ColorPairId::RED_BLACK);
+		textY += TEXT_ROW_PITCH;
+
+		renderer.draw_text(
+			Vector2D{ textX, textY },
 			std::format(
 				"{} {} - Level {}",
 				playerRace,
 				playerClass,
 				playerLevel),
 			ColorPairId::WHITE_BLACK);
-		textY += TEXT_ROW_PITCH;
-
-		renderer.draw_text(
-			Vector2D{ textX, textY },
-			std::format("Dungeon Level : {}", dungeonLevel),
-			ColorPairId::YELLOW_BLACK);
 		textY += TEXT_ROW_PITCH;
 
 		renderer.draw_text(

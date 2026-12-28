@@ -232,7 +232,7 @@ namespace CppRL
 				1,
 				ctx,
 				DamageType::PHYSICAL,
-				DamageSource::NO_ATTACKER);
+				DealtByNobody::DROWNING);
 		}
 
 		// The hero raises the holy symbol at an undead of these hit dice.
@@ -255,7 +255,7 @@ namespace CppRL
 	{
 		const auto die = [](Scene& scene, Creature& creature)
 		{
-			creature.die(scene.ctx);
+			creature.die(DealtByNobody::DROWNING, scene.ctx);
 		};
 		expect_told(
 			die,
