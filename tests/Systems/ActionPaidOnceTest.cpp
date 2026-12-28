@@ -361,7 +361,7 @@ namespace CppRL
 
 			open.point_at(EAST);
 			EXPECT_EQ(open.world.cost_of(GameKey::MOUSE_RIGHT, 0), 0);
-			SetMousePosition(GetMouseX(), tileTop + UI_PANEL_BORDER);
+			SetMousePosition(GetMouseX(), tileTop + UI_PANEL_ROW_BORDER);
 			EXPECT_EQ(
 				open.cost_in_menu(GameKey::MOUSE_LEFT, 0),
 				ONE_BLOW_OF_TWO);

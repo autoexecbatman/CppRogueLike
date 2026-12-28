@@ -119,15 +119,27 @@
     },
     {
       "file": "src/KeyHints.cpp",
-      "original": "panelWidth - 2 * UI_PANEL_BORDER);",
-      "mutated": "panelWidth - UI_PANEL_BORDER);",
-      "catches": "a hint that reaches into the right border"
+      "original": "column.width);",
+      "mutated": "column.width + UI_PANEL_SIDE_BORDER);",
+      "catches": "a hint that reaches into the right border",
+      "test": "KeyHintsTest.APanelHasRoomForItsRowsAndItsHints",
+      "right": "a hint that ends before the border",
+      "wrong": "a hint that ends in it",
+      "says": [
+        "HINTS_PLACE.x + panelWidth - UI_PANEL_SIDE_BORDER"
+      ]
     },
     {
       "file": "src/KeyHints.cpp",
-      "original": "Vector2D{ UI_PANEL_BORDER, 0 },",
+      "original": "Vector2D{ column.left, 0 },",
       "mutated": "Vector2D{ 0, 0 },",
-      "catches": "hints that begin on the left beam"
+      "catches": "hints that begin on the left beam",
+      "test": "KeyHintsTest.APanelHasRoomForItsRowsAndItsHints",
+      "right": "a hint that begins after the border",
+      "wrong": "a hint that begins at the panel's edge",
+      "says": [
+        "HINTS_PLACE.x + UI_PANEL_SIDE_BORDER"
+      ]
     },
     {
       "file": "src/KeyHints.cpp",
@@ -143,9 +155,15 @@
     },
     {
       "file": "src/KeyHints.cpp",
-      "original": "return UI_PANEL_BORDER + rows * UI_TEXT_ROW_PITCH +",
-      "mutated": "return UI_PANEL_BORDER + (rows + 1) * UI_TEXT_ROW_PITCH +",
-      "catches": "a panel one row taller than its text"
+      "original": "return panel_text_row_y(0, rows) +",
+      "mutated": "return panel_text_row_y(0, rows + 1) +",
+      "catches": "a panel one row taller than its text",
+      "test": "KeyHintsTest.APanelHasRoomForItsRowsAndItsHints",
+      "right": "room for 1 row",
+      "wrong": "room for 2 rows",
+      "says": [
+        "panel_rows_above_hints"
+      ]
     },
     {
       "file": "src/KeyHints.cpp",

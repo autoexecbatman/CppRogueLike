@@ -122,7 +122,7 @@ namespace CppRL
 		{
 			const int textWidth = std::min(
 				renderer.measure_text(widest),
-				renderer.get_screen_width() - 2 * UI_PANEL_BORDER);
+				window_text_column(renderer).width);
 			std::vector<std::string> rows;
 			for (const std::string_view paragraph : paragraphs)
 			{

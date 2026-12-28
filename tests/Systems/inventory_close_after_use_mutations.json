@@ -100,7 +100,7 @@
     {
       "file": "src/InventoryUI.cpp",
       "original": "row_top_y(line_of(row, scrollOffset)),",
-      "mutated": "line_of(row, scrollOffset) * UI_PANEL_BORDER,",
+      "mutated": "line_of(row, scrollOffset) * UI_PANEL_ROW_BORDER,",
       "catches": "the row menu placed as if a text row were as tall as the border, so it opens below the row it is about",
       "test": "InventoryCloseAfterUseTest.ClickingUseInTheRowMenuClosesTheInventory",
       "right": 224,

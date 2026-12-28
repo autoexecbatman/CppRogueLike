@@ -34,8 +34,14 @@
     {
       "file": "src/Renderer.h",
       "original": "fontSize +\n\t\t\tGUI_FRAME_BOTTOM_RULE_DEPTH;",
-      "mutated": "fontSize +\n\t\t\tUI_PANEL_BORDER;",
-      "catches": "a whole cell reserved for the bottom beam, which wastes a tile row the panel does not need"
+      "mutated": "fontSize +\n\t\t\tGUI_FRAME_CELL_SIZE;",
+      "catches": "a whole cell reserved for the bottom beam, which wastes a tile row the panel does not need",
+      "test": "HudReserveGeometryTest.OneTileRowFewerWouldNotFit",
+      "right": "no row to spare",
+      "wrong": "a row it does not need",
+      "says": [
+        "the HUD reserved a tile row it does not need"
+      ]
     },
     {
       "file": "src/Renderer.h",

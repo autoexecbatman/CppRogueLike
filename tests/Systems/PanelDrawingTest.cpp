@@ -469,7 +469,7 @@ namespace CppRL
 			EXPECT_EQ(painted.bottom, lastRow);
 			const int fade = HIGHLIGHT_PLACE.x - painted.left;
 			EXPECT_GE(fade, SHORTEST_FADE);
-			EXPECT_LE(fade, UI_PANEL_BORDER - GUI_FRAME_RULE_WIDTH)
+			EXPECT_LE(fade, UI_PANEL_SIDE_BORDER - GUI_FRAME_RULE_WIDTH)
 				<< "the fade reaches the panel's beam";
 			EXPECT_NEAR(
 				fade,

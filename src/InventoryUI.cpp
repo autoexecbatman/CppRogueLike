@@ -126,10 +126,11 @@ namespace CppRL
 			{ EquipmentSlot::TOOL, "Tool" },
 		} };
 
-		// Where a row's icon or letter begins, in pixels from the left of the
-		// screen, and how big the icon is. The icon is under the 32 pixel row
+		// Between two tabs, and at least that much before the weight.
+		constexpr int TAB_GAP = 64;
+
+		// How big a row's icon is, in pixels. It is under the 32 pixel row
 		// pitch so two rows never touch.
-		constexpr int ROW_TEXT_X = UI_PANEL_BORDER;
 		constexpr int ROW_ICON_SIZE = 28;
 		constexpr int ROW_ICON_GAP = 6;
 		constexpr int ROW_ICON_INSET = 2;
@@ -198,14 +199,14 @@ namespace CppRL
 				{ InventoryScreen::USABLES, "Usables", 0, 0 },
 			} };
 
-			// The first begins where the rows do. A border's width lies between
-			// two tabs, and each is as wide as its word measures.
-			int pixelX = ROW_TEXT_X;
+			// The first begins where the rows do, and each is as wide as its
+			// word measures.
+			int pixelX = window_text_column(renderer).left;
 			for (TabBox& box : boxes)
 			{
 				box.width = renderer.measure_title(box.text);
 				box.pixelX = pixelX;
-				pixelX += box.width + UI_PANEL_BORDER;
+				pixelX += box.width + TAB_GAP;
 			}
 			return boxes;
 		}
@@ -417,11 +418,12 @@ namespace CppRL
 			const int lastLine =
 				static_cast<int>(rows_that_fit(renderer, screen)) - 1;
 			const int line = direction == ScrollDirection::UP ? 0 : lastLine;
+			const int textEnd = window_text_column(renderer).right();
+			const int beam = renderer.get_screen_width() - GUI_FRAME_RULE_WIDTH;
 			return Rectangle{
-				static_cast<float>(
-					renderer.get_screen_width() - UI_PANEL_BORDER),
+				static_cast<float>(textEnd),
 				static_cast<float>(row_top_y(FIRST_CONTENT_ROW + line)),
-				static_cast<float>(UI_PANEL_BORDER - GUI_FRAME_RULE_WIDTH),
+				static_cast<float>(beam - textEnd),
 				static_cast<float>(UI_TEXT_ROW_PITCH),
 			};
 		}
@@ -511,10 +513,10 @@ namespace CppRL
 		// Both lines end where the panel's text does. A window too narrow for
 		// the weight beside the tabs loses the band's name first.
 		const int fontSize = ctx.renderer->get_font_size();
-		const int textEnd = ctx.renderer->get_screen_width() - UI_PANEL_BORDER;
+		const int textEnd = window_text_column(*ctx.renderer).right();
 		const InventoryActions::TabBox lastTab =
 			InventoryActions::tab_boxes(*ctx.renderer).back();
-		const int tabsEnd = lastTab.pixelX + lastTab.width + UI_PANEL_BORDER;
+		const int tabsEnd = lastTab.pixelX + lastTab.width + TAB_GAP;
 		const std::string shownWeight =
 			ctx.renderer->fit_text_to_width(weightInfo, textEnd - tabsEnd);
 		ctx.renderer->draw_text(
@@ -546,9 +548,8 @@ namespace CppRL
 			ctx.renderer &&
 			"InventoryUI::draw_highlight_row called without a renderer");
 
-		draw_highlight(
-			Vector2D{ UI_PANEL_BORDER, row_top_y(row) },
-			ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);
+		const TextColumn column = window_text_column(*ctx.renderer);
+		draw_highlight(Vector2D{ column.left, row_top_y(row) }, column.width);
 	}
 
 	InventoryUI::InventoryUI(
@@ -771,8 +772,9 @@ namespace CppRL
 	{
 		const ::Vector2 pointer = GetMousePosition();
 		const int pixelX = static_cast<int>(pointer.x);
-		const bool isInABorder = pixelX < UI_PANEL_BORDER ||
-			pixelX >= gameRenderer.get_screen_width() - UI_PANEL_BORDER;
+		const TextColumn column = window_text_column(gameRenderer);
+		const bool isInABorder =
+			pixelX < column.left || pixelX >= column.right();
 		const int line = panel_text_row_at_y(0, static_cast<int>(pointer.y)) -
 			FIRST_CONTENT_ROW;
 		if (isInABorder || line < 0)
@@ -973,12 +975,13 @@ namespace CppRL
 				widestLabel,
 				gameRenderer.measure_text(slotInfo.label));
 		}
-		const int labelLeft = ROW_TEXT_X + ROW_ICON_SIZE + ROW_ICON_GAP;
+		const TextColumn textColumn = window_text_column(gameRenderer);
+		const int labelLeft = textColumn.left + ROW_ICON_SIZE + ROW_ICON_GAP;
 		const ItemColumns columns = item_columns(
 			gameRenderer,
 			rows,
 			text_left_after(labelLeft, widestLabel),
-			gameRenderer.get_screen_width() - UI_PANEL_BORDER);
+			textColumn.right());
 
 		const size_t end = std::min(
 			row_count(),
@@ -1002,7 +1005,7 @@ namespace CppRL
 				icon = equipped->get_display_tile();
 			}
 			gameRenderer.draw_tile_screen_color_sized(
-				Vector2D{ ROW_TEXT_X, row_top_y(line) + ROW_ICON_INSET },
+				Vector2D{ textColumn.left, row_top_y(line) + ROW_ICON_INSET },
 				ROW_ICON_SIZE,
 				icon,
 				equipped ? WHITE : EMPTY_SLOT_TINT);
@@ -1035,6 +1038,7 @@ namespace CppRL
 
 		const Renderer& gameRenderer = *ctx.renderer;
 		const int fontSize = gameRenderer.get_font_size();
+		const TextColumn textColumn = window_text_column(gameRenderer);
 
 		if (listEntries.empty())
 		{
@@ -1049,7 +1053,7 @@ namespace CppRL
 			}
 			gameRenderer.draw_text(
 				Vector2D{
-					ROW_TEXT_X,
+					textColumn.left,
 					row_text_y(fontSize, FIRST_CONTENT_ROW + 1),
 				},
 				msg,
@@ -1082,8 +1086,8 @@ namespace CppRL
 		const ItemColumns columns = item_columns(
 			gameRenderer,
 			rows,
-			text_left_after(ROW_TEXT_X, widestLetter),
-			gameRenderer.get_screen_width() - UI_PANEL_BORDER);
+			text_left_after(textColumn.left, widestLetter),
+			textColumn.right());
 
 		char nextLetter = 'a';
 		const size_t end = std::min(
@@ -1093,7 +1097,10 @@ namespace CppRL
 		{
 			const BackpackEntry& entry = listEntries[entryIndex];
 			const int line = line_of(entryIndex, scrollOffset);
-			const Vector2D textPlace{ ROW_TEXT_X, row_text_y(fontSize, line) };
+			const Vector2D textPlace{
+				textColumn.left,
+				row_text_y(fontSize, line),
+			};
 			const bool isCursorRow = entryIndex == listCursor;
 			if (isCursorRow)
 			{
@@ -1171,14 +1178,15 @@ namespace CppRL
 			return;
 		}
 
+		const TextColumn column = window_text_column(gameRenderer);
 		gameRenderer.draw_text(
 			Vector2D{
-				UI_PANEL_BORDER,
+				column.left,
 				item_line_text_y(gameRenderer, activeScreen),
 			},
 			gameRenderer.fit_text_to_width(
 				item_summary(*chosenItem),
-				gameRenderer.get_screen_width() - 2 * UI_PANEL_BORDER),
+				column.width),
 			chosenItem->actorData.color);
 	}
 

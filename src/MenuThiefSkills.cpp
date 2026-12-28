@@ -23,10 +23,9 @@ namespace CppRL
 
 	namespace
 	{
-		// The box is at most MENU_MAX_WIDTH wide and always leaves this margin
-		// on each side, so all of it is on the screen.
-		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
-		constexpr int MENU_MAX_WIDTH = 22 * UI_PANEL_BORDER;
+		// The box is as wide as this, and narrower in a window without room for
+		// it and UI_WINDOW_MARGIN on each side.
+		constexpr int MENU_MAX_WIDTH = 1408;
 		constexpr std::array HINTS{
 			KeyHint{ KeyName::UP_OR_DOWN, "skill" },
 			KeyHint{ KeyName::LEFT_OR_RIGHT, "one point" },
@@ -169,7 +168,7 @@ namespace CppRL
 
 		const int width = std::min(
 			MENU_MAX_WIDTH,
-			ctx.renderer->get_screen_width() - 2 * MENU_MARGIN);
+			ctx.renderer->get_screen_width() - 2 * UI_WINDOW_MARGIN);
 		assert(
 			width > 0 &&
 			"MenuThiefSkills: viewport is too narrow to hold the box");
@@ -178,11 +177,6 @@ namespace CppRL
 			width,
 			panel_height_with_hints(*ctx.renderer, HINTS, width, ROW_COUNT),
 			ctx);
-	}
-
-	int MenuThiefSkills::interior_width() const
-	{
-		return menuWidth - 2 * UI_PANEL_BORDER;
 	}
 
 	std::string MenuThiefSkills::row_for(ThiefSkill skill) const
@@ -232,12 +226,12 @@ namespace CppRL
 		assert(
 			renderer &&
 			"MenuThiefSkills::draw_text_row called before menu_new");
-		const int textX = menuStartX + UI_PANEL_BORDER;
+		const TextColumn column = menu_text_column();
 		// Row 0 sits under the title.
-		const int firstRowY = menuStartY + UI_PANEL_BORDER + TEXT_TOP_INSET;
+		const int firstRowY = panel_text_row_y(menuStartY, 0) + TEXT_TOP_INSET;
 		renderer->draw_text(
-			Vector2D{ textX, firstRowY + row * TEXT_ROW_PITCH },
-			renderer->fit_text_to_width(text, interior_width()),
+			Vector2D{ column.left, firstRowY + row * TEXT_ROW_PITCH },
+			renderer->fit_text_to_width(text, column.width),
 			colorPair);
 	}
 

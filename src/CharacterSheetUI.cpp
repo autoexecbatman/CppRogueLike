@@ -90,8 +90,6 @@ namespace CppRL
 			GameContext& ctx,
 			int& row)
 		{
-			int pixelX = UI_PANEL_BORDER;
-
 			std::string line = std::format(
 				"Name: {}   Class: {}   Race: {}   Level: {}",
 				player.get_name(),
@@ -99,7 +97,7 @@ namespace CppRL
 				player.get_race_display_name(),
 				player.get_creature_level());
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				line,
 				ColorPairId::WHITE_BLACK);
 			row++;
@@ -110,14 +108,12 @@ namespace CppRL
 			GameContext& ctx,
 			int& row)
 		{
-			int pixelX = UI_PANEL_BORDER;
-
 			int currentXP = player.get_xp();
 			int nextLevelXP = player.get_next_level_xp();
 			int xpNeeded = nextLevelXP - currentXP;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"XP: {} / {}   (Need: {})",
 					currentXP,
@@ -136,27 +132,25 @@ namespace CppRL
 				ctx.dataManager &&
 				"display_attributes: called without a dataManager");
 
-			int pixelX = UI_PANEL_BORDER;
-
 			const DexterityAttributes dexterityRow =
 				ctx.dataManager->dexterity_for(player.get_dexterity());
 			const int missileAdj = dexterityRow.MissileAttackAdj;
 			const int defensiveAdj = dexterityRow.DefensiveAdj;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- ATTRIBUTES ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				CharacterSheetText::strength_line(player, *ctx.dataManager),
 				ColorPairId::WHITE_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"DEX: {:2d}  ({:+d} missile, {:+d} defensive)",
 					player.get_dexterity(),
@@ -166,13 +160,13 @@ namespace CppRL
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				CharacterSheetText::constitution_line(player, *ctx.dataManager),
 				ColorPairId::WHITE_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"INT: {:2d}   WIS: {:2d}   CHA: {:2d}",
 					player.get_intelligence(),
@@ -187,15 +181,13 @@ namespace CppRL
 			GameContext& ctx,
 			int& row)
 		{
-			int pixelX = UI_PANEL_BORDER;
-
 			int hp = player.get_hp();
 			int maxHp = player.get_max_hp();
 			int baseHP = player.get_hp_base();
 			int conBonusTotal = maxHp - baseHP;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- COMBAT ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
@@ -207,7 +199,7 @@ namespace CppRL
 				hp > maxHp / 2 ? ColorPairId::GREEN_BLACK : woundedColor;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"HP: {} / {}  (Base: {}, Con Bonus: {:+d})",
 					hp,
@@ -218,7 +210,7 @@ namespace CppRL
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"THAC0: {}   AC: {}   DR: {}",
 					player.get_thaco(),
@@ -236,8 +228,6 @@ namespace CppRL
 			assert(
 				ctx.dataManager &&
 				"display_equipment_info: called without a dataManager");
-
-			int pixelX = UI_PANEL_BORDER;
 
 			auto* equippedWeapon =
 				player.get_equipped_item(EquipmentSlot::RIGHT_HAND);
@@ -267,7 +257,7 @@ namespace CppRL
 			const int strDmgMod = swing.damage;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- EQUIPMENT ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
@@ -277,7 +267,7 @@ namespace CppRL
 				"(unarmed)";
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"Weapon: {}   Damage: {}  (STR bonus: {:+d})",
 					weaponName,
@@ -299,18 +289,16 @@ namespace CppRL
 				player.lifespan &&
 				"display_right_panel_info: a player with no lifespan");
 
-			int pixelX = UI_PANEL_BORDER;
-
 			std::string hungerStr = ctx.hungerSystem->get_hunger_state_string();
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- OTHER ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ pixelX, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"Gender: {}   Age: {}   Gold: {} gp   Hunger: {}",
 					player.get_gender(),
@@ -384,6 +372,9 @@ namespace CppRL
 		assert(
 			ctx.tileConfig &&
 			"CharacterSheetUI::menu: called without a tileConfig");
+		assert(
+			ctx.renderer &&
+			"CharacterSheetUI::menu: called without a renderer");
 
 		ctx.inputSystem->poll();
 		GameKey key = ctx.inputSystem->get_key();

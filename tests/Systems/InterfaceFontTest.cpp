@@ -208,7 +208,7 @@ namespace CppRL
 
 			[[nodiscard]] int inner_width() const
 			{
-				return this->menuWidth - 2 * UI_PANEL_BORDER;
+				return this->menuWidth - 2 * UI_PANEL_SIDE_BORDER;
 			}
 		};
 

@@ -57,9 +57,19 @@ namespace CppRL
 	inline constexpr Color GUI_BAR_AMBER{ 158, 104, 38, 255 };
 	inline constexpr Color GUI_BAR_RED{ 176, 58, 44, 255 };
 
-	// The border a panel keeps on every side, and the side of one cell of the
-	// frame's art, in pixels at every zoom of the map.
-	inline constexpr int UI_PANEL_BORDER = 64;
+	// What a panel keeps free of text on its left and on its right, in pixels
+	// at every zoom of the map.
+	inline constexpr int UI_PANEL_SIDE_BORDER = 64;
+	// The same above its first row of text and below its last.
+	inline constexpr int UI_PANEL_ROW_BORDER = 64;
+
+	// What the widest menus keep clear at each edge of the window: the death
+	// screen, the name, the ability scores and the thief skills.
+	inline constexpr int UI_WINDOW_MARGIN = 128;
+
+	// The side of one cell of the frame's art, drawn at its own size at every
+	// zoom of the map.
+	inline constexpr int GUI_FRAME_CELL_SIZE = 64;
 
 	// A frame edge paints a rule across part of its cell and leaves the rest
 	// transparent, so a panel's interior begins where the rule ends and not
@@ -81,7 +91,7 @@ namespace CppRL
 	//   panel_text_row_y(0, 10);   // -> 384
 	[[nodiscard]] inline constexpr int panel_text_row_y(int panelTopY, int row)
 	{
-		return panelTopY + UI_PANEL_BORDER + row * UI_TEXT_ROW_PITCH;
+		return panelTopY + UI_PANEL_ROW_BORDER + row * UI_TEXT_ROW_PITCH;
 	}
 
 	// The row a screen y falls in: the inverse of panel_text_row_y, and what
@@ -102,7 +112,8 @@ namespace CppRL
 		int panelTopY,
 		int screenY)
 	{
-		const int offsetFromFirstRow = screenY - panelTopY - UI_PANEL_BORDER;
+		const int offsetFromFirstRow =
+			screenY - panelTopY - UI_PANEL_ROW_BORDER;
 		if (offsetFromFirstRow < 0)
 		{
 			return (offsetFromFirstRow - (UI_TEXT_ROW_PITCH - 1)) /
@@ -122,7 +133,8 @@ namespace CppRL
 		int panelHeight,
 		int fontSize)
 	{
-		const int usablePixels = panelHeight - 2 * UI_PANEL_BORDER - fontSize;
+		const int usablePixels =
+			panelHeight - 2 * UI_PANEL_ROW_BORDER - fontSize;
 		return usablePixels < 0 ? 0 : usablePixels / UI_TEXT_ROW_PITCH + 1;
 	}
 
@@ -135,7 +147,8 @@ namespace CppRL
 		int rows,
 		int fontSize)
 	{
-		return 2 * UI_PANEL_BORDER + (rows - 1) * UI_TEXT_ROW_PITCH + fontSize;
+		return 2 * UI_PANEL_ROW_BORDER + (rows - 1) * UI_TEXT_ROW_PITCH +
+			fontSize;
 	}
 
 	// How wide a panel holding text of this measured width is, borders
@@ -146,8 +159,31 @@ namespace CppRL
 	//   panel_width_for_text(487);     // -> 615
 	[[nodiscard]] inline constexpr int panel_width_for_text(int textWidth)
 	{
-		return 2 * UI_PANEL_BORDER + textWidth;
+		return 2 * UI_PANEL_SIDE_BORDER + textWidth;
 	}
+
+	// The part of a panel its text stands in, across, in pixels of the
+	// screen.
+	struct TextColumn
+	{
+		// Its first pixel, counted from the left of the window.
+		int left{ 0 };
+		// How many pixels a line of text may take.
+		int width{ 0 };
+
+		// The first pixel past it.
+		[[nodiscard]] int right() const;
+	};
+
+	// Where a panel's text begins and how wide it may be.
+	//
+	// Example, a panel 1024 pixels wide that begins at 128:
+	//
+	//   const TextColumn column = panel_text_column(128, 1024);
+	//   column.left;      // -> 192
+	//   column.width;     // -> 896
+	//   column.right();   // -> 1088
+	[[nodiscard]] TextColumn panel_text_column(int panelLeft, int panelWidth);
 
 	// Map-tile rows reserved at the bottom for the HUD.
 	//
@@ -576,5 +612,23 @@ namespace CppRL
 		[[nodiscard]] std::string_view get_sheet_name(TileSheet sheet) const;
 		[[nodiscard]] int get_loaded_sheet_count() const;
 	};
+
+	// The text column of a panel that fills the window.
+	//
+	// Example, in a window 1280 pixels wide:
+	//
+	//   window_text_column(renderer).width;   // -> 1152
+	[[nodiscard]] TextColumn window_text_column(const Renderer& renderer);
+
+	// Where a line of text begins on a panel that fills the window. The rows
+	// count from 0 at the top.
+	//
+	// Example:
+	//
+	//   renderer.draw_text(
+	//       window_text_place(renderer, 3), // -> 64, 160
+	//       "Name: Player",
+	//       ColorPairId::WHITE_BLACK);
+	[[nodiscard]] Vector2D window_text_place(const Renderer& renderer, int row);
 
 } // namespace CppRL

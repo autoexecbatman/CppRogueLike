@@ -243,8 +243,8 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "pixelX < UI_PANEL_BORDER ||",
-      "mutated": "pixelX <= UI_PANEL_BORDER ||",
+      "original": "pixelX < column.left ||",
+      "mutated": "pixelX <= column.left ||",
       "catches": "a row whose first pixel belongs to the border",
       "test": "InventoryScrollTest.ARowEndsAtTheBorders",
       "right": "taken off",
@@ -255,8 +255,8 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "pixelX >= gameRenderer.get_screen_width() - UI_PANEL_BORDER;",
-      "mutated": "pixelX >= gameRenderer.get_screen_width() - UI_PANEL_BORDER - 1;",
+      "original": "pixelX >= column.right();",
+      "mutated": "pixelX >= column.right() - 1;",
       "catches": "a row whose last pixel belongs to the border",
       "test": "InventoryScrollTest.ARowEndsAtTheBorders",
       "right": "taken off",

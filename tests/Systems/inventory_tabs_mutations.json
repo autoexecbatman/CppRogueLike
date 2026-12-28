@@ -21,9 +21,15 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "\t\tpixelX += box.width + UI_PANEL_BORDER;",
+      "original": "\t\tpixelX += box.width + TAB_GAP;",
       "mutated": "\t\tpixelX += box.width;",
-      "catches": "the gap between tabs gone, so they stack at one x and the bar stops being three separate targets"
+      "catches": "the gap between tabs gone, so they stack at one x and the bar stops being three separate targets",
+      "test": "InventoryTabsTest.TheThreeTabsRunLeftToRightWithoutOverlapping",
+      "right": "a second tab right of the first",
+      "wrong": "both at one place",
+      "says": [
+        "boxes[0].pixelX"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",

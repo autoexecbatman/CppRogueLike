@@ -70,11 +70,12 @@ namespace CppRL
 			std::span<const KeyHint> hints,
 			int panelWidth)
 		{
+			const TextColumn column = panel_text_column(0, panelWidth);
 			return key_caps(
 				renderer,
 				hints,
-				Vector2D{ UI_PANEL_BORDER, 0 },
-				panelWidth - 2 * UI_PANEL_BORDER);
+				Vector2D{ column.left, 0 },
+				column.width);
 		}
 
 		// What a panel needs below its last row of text.
@@ -203,7 +204,7 @@ namespace CppRL
 		int panelWidth,
 		int rows)
 	{
-		return UI_PANEL_BORDER + rows * UI_TEXT_ROW_PITCH +
+		return panel_text_row_y(0, rows) +
 			space_below_the_text(renderer, hints, panelWidth);
 	}
 
@@ -213,7 +214,7 @@ namespace CppRL
 		int panelWidth,
 		int panelHeight)
 	{
-		const int textHeight = panelHeight - UI_PANEL_BORDER -
+		const int textHeight = panelHeight - panel_text_row_y(0, 0) -
 			space_below_the_text(renderer, hints, panelWidth);
 		return std::max(0, textHeight / UI_TEXT_ROW_PITCH);
 	}

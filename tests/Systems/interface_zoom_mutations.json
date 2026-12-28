@@ -27,15 +27,27 @@
     },
     {
       "file": "src/Renderer.cpp",
-      "original": "tileConfig.get(tileName),\n\t\t\t\tUI_PANEL_BORDER);",
+      "original": "tileConfig.get(tileName),\n\t\t\t\tGUI_FRAME_CELL_SIZE);",
       "mutated": "tileConfig.get(tileName),\n\t\t\t\ttileSize);",
-      "catches": "the frame's cells drawn at the size of a map tile, so its beams thicken with the zoom"
+      "catches": "the frame's cells drawn at the size of a map tile, so its beams thicken with the zoom",
+      "test": "InterfaceZoomTest.EveryScreenLooksTheSameAtEveryZoom",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "at a tile of"
+      ]
     },
     {
       "file": "src/BalanceViewer.cpp",
-      "original": "screenWidth / 2 + UI_PANEL_BORDER,",
-      "mutated": "screenWidth / 2 + ctx.renderer->get_tile_size(),",
-      "catches": "the second column starting a map tile past the middle"
+      "original": "screenWidth / 2 + textLeft, ctx);",
+      "mutated": "screenWidth / 2 + ctx.renderer->get_tile_size(), ctx);",
+      "catches": "the second column starting a map tile past the middle",
+      "test": "InterfaceZoomTest.EveryScreenLooksTheSameAtEveryZoom",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "balance viewer at a tile of"
+      ]
     },
     {
       "file": "src/Gui.cpp",
@@ -45,7 +57,7 @@
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "int pixelX = ROW_TEXT_X;",
+      "original": "int pixelX = window_text_column(renderer).left;",
       "mutated": "int pixelX = 2 * renderer.get_tile_size();",
       "catches": "the pack's tabs starting two map tiles in",
       "test": "InterfaceZoomTest.EveryScreenLooksTheSameAtEveryZoom",
@@ -87,27 +99,51 @@
     },
     {
       "file": "src/BaseMenu.cpp",
-      "original": "Vector2D{ menuStartX + UI_PANEL_BORDER, rowTop },",
-      "mutated": "Vector2D{ menuStartX, rowTop },",
-      "catches": "a menu's highlight that begins on the beam"
+      "original": "Vector2D{ column.left, rowTop }",
+      "mutated": "Vector2D{ menuStartX, rowTop }",
+      "catches": "a menu's highlight that begins on the beam",
+      "test": "InterfaceZoomTest.EveryHighlightIsTheSame",
+      "right": "a bar that begins at the text",
+      "wrong": "a bar that begins 64 pixels before it",
+      "says": [
+        "list menu: the bar begins too far left"
+      ]
     },
     {
       "file": "src/BaseMenu.cpp",
-      "original": "\t\t\t\tmenuWidth - 2 * UI_PANEL_BORDER);",
-      "mutated": "\t\t\t\tmenuWidth - UI_PANEL_BORDER);",
-      "catches": "a menu's highlight that ends on the beam"
+      "original": "rowTop }, column.width);",
+      "mutated": "rowTop }, column.width + UI_PANEL_SIDE_BORDER);",
+      "catches": "a menu's highlight that ends on the beam",
+      "test": "InterfaceZoomTest.EveryHighlightIsTheSame",
+      "right": "a bar that ends with the text",
+      "wrong": "a bar that ends 64 pixels after it",
+      "says": [
+        "list menu: the bar ends too far right"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "Vector2D{ UI_PANEL_BORDER, row_top_y(row) },",
-      "mutated": "Vector2D{ UI_PANEL_BORDER, row_top_y(row + 1) },",
-      "catches": "the pack's highlight one row too low"
+      "original": "Vector2D{ column.left, row_top_y(row) }",
+      "mutated": "Vector2D{ column.left, row_top_y(row + 1) }",
+      "catches": "the pack's highlight one row too low",
+      "test": "InterfaceZoomTest.EveryHighlightIsTheSame",
+      "right": "a gold line over the first row",
+      "wrong": "a gold line over the second",
+      "says": [
+        "the pack's first row has no gold line"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
-      "original": "\t\t\tctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER);",
-      "mutated": "\t\t\tctx.renderer->get_screen_width() - UI_PANEL_BORDER);",
-      "catches": "the pack's highlight that ends on the beam"
+      "original": "row_top_y(row) }, column.width);",
+      "mutated": "row_top_y(row) }, column.width + UI_PANEL_SIDE_BORDER);",
+      "catches": "the pack's highlight that ends on the beam",
+      "test": "InterfaceZoomTest.EveryHighlightIsTheSame",
+      "right": "a bar that ends with the text",
+      "wrong": "a bar that ends 64 pixels after it",
+      "says": [
+        "the pack's first row: the bar ends too far right"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
@@ -190,14 +226,26 @@
     {
       "file": "src/CharacterSheetUI.cpp",
       "original": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenW,\n\t\t\t\tscreenH));",
-      "mutated": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenW,\n\t\t\t\tscreenH + UI_PANEL_BORDER));",
-      "catches": "a character sheet's keys on its bottom beam"
+      "mutated": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenW,\n\t\t\t\tscreenH + UI_PANEL_ROW_BORDER));",
+      "catches": "a character sheet's keys on its bottom beam",
+      "test": "InterfaceZoomTest.WritingKeepsOffTheBeams",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "character sheet writes on its beams"
+      ]
     },
     {
       "file": "src/BalanceViewer.cpp",
       "original": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenWidth,\n\t\t\t\tscreenHeight));",
-      "mutated": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenWidth,\n\t\t\t\tscreenHeight + UI_PANEL_BORDER));",
-      "catches": "a balance viewer's keys on its bottom beam"
+      "mutated": "\t\t\t\tHINTS,\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\tscreenWidth,\n\t\t\t\tscreenHeight + UI_PANEL_ROW_BORDER));",
+      "catches": "a balance viewer's keys on its bottom beam",
+      "test": "InterfaceZoomTest.WritingKeepsOffTheBeams",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "balance viewer writes on its beams"
+      ]
     },
     {
       "file": "src/MenuAbilityScores.cpp",
@@ -243,15 +291,27 @@
     },
     {
       "file": "src/LevelUpUI.cpp",
-      "original": "Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },\n\t\t\t\tctx.renderer",
-      "mutated": "Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, 99) },\n\t\t\t\tctx.renderer",
-      "catches": "a level gained whose key is below the window"
+      "original": "window_text_place(*ctx.renderer, row),\n\t\t\t\twindow_text_column",
+      "mutated": "window_text_place(*ctx.renderer, 99),\n\t\t\t\twindow_text_column",
+      "catches": "a level gained whose key is below the window",
+      "test": "InterfaceZoomTest.WritingKeepsOffTheBeams",
+      "right": "a key inside the window",
+      "wrong": "a key below it",
+      "says": [
+        "a level gained shows no key"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
       "original": "\t\t\t\thints_of(screen),\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\trenderer.get_screen_width(),\n\t\t\t\trenderer.get_screen_height());",
-      "mutated": "\t\t\t\thints_of(screen),\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\trenderer.get_screen_width(),\n\t\t\t\trenderer.get_screen_height() + UI_PANEL_BORDER);",
-      "catches": "the pack's keys on its bottom beam"
+      "mutated": "\t\t\t\thints_of(screen),\n\t\t\t\tVector2D{ 0, 0 },\n\t\t\t\trenderer.get_screen_width(),\n\t\t\t\trenderer.get_screen_height() + UI_PANEL_ROW_BORDER);",
+      "catches": "the pack's keys on its bottom beam",
+      "test": "InterfaceZoomTest.WritingKeepsOffTheBeams",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "pack writes on its beams"
+      ]
     },
     {
       "file": "src/InventoryUI.cpp",
@@ -336,6 +396,18 @@
       "original": "constexpr int LINE_COUNT = 14;",
       "mutated": "constexpr int LINE_COUNT = 13;",
       "catches": "a sheet that counts a line too few"
+    },
+    {
+      "file": "src/Renderer.cpp",
+      "catches": "a full-window screen whose lines begin on the left beam",
+      "original": "\t\t\twindow_text_column(renderer).left,\n",
+      "mutated": "\t\t\t0,\n",
+      "test": "InterfaceZoomTest.WritingKeepsOffTheBeams",
+      "right": 0,
+      "wrong": "more than 0",
+      "says": [
+        "sheet writes on its beams"
+      ]
     }
   ]
 }

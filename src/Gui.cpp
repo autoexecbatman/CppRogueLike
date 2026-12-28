@@ -370,22 +370,22 @@ namespace CppRL
 			ctx.renderer->draw_tile_screen_sized(
 				Vector2D{ dividerX, baseY },
 				tileConfig.get("GUI_FRAME_T"),
-				UI_PANEL_BORDER);
+				GUI_FRAME_CELL_SIZE);
 			for (
 				int railY = interiorTop; railY < interiorBottom;
-				railY += UI_PANEL_BORDER)
+				railY += GUI_FRAME_CELL_SIZE)
 			{
 				// The last cell is pulled up to sit flush on the bottom rule.
 				// The rail art is uniform down its length, so the overlap
 				// leaves no seam.
 				const int cellY =
-					std::min(railY, interiorBottom - UI_PANEL_BORDER);
+					std::min(railY, interiorBottom - GUI_FRAME_CELL_SIZE);
 				// GUI_FRAME_V carries trim on both faces; its rail is centred
 				// in the cell, hence the offset.
 				ctx.renderer->draw_tile_screen_sized(
 					Vector2D{ dividerX - DIVIDER_CELL_OFFSET, cellY },
 					tileConfig.get("GUI_FRAME_V"),
-					UI_PANEL_BORDER);
+					GUI_FRAME_CELL_SIZE);
 			}
 		}
 

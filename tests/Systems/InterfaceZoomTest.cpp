@@ -88,6 +88,9 @@ namespace CppRL
 		// The text row the pack's first slot stands on, below its tabs.
 		constexpr int FIRST_ROW_OF_THE_PACK{ 2 };
 
+		// The least that lies between the last tab and the weight, in pixels.
+		constexpr int CLEAR_BESIDE_THE_TABS{ 64 };
+
 		// How many rows over the face of a cap may be its own edge, and up to
 		// where above it a panel stays empty.
 		constexpr int CAP_EDGE_AT_MOST{ 4 };
@@ -809,7 +812,7 @@ namespace CppRL
 					changed.bottom,
 					panel_text_row_y(0, FIRST_ROW_OF_THE_PACK))
 					<< width;
-				EXPECT_LT(changed.right, width - UI_PANEL_BORDER) << width;
+				EXPECT_LT(changed.right, width - UI_PANEL_SIDE_BORDER) << width;
 			};
 			expect_place(
 				painted_box(difference_of(light, heavy)),
@@ -834,7 +837,7 @@ namespace CppRL
 					warningRow,
 					warningRow + UI_TEXT_ROW_PITCH - 1);
 				EXPECT_GE(weight.right, 0) << "the weight is not in red";
-				EXPECT_GE(weight.left, tabsEnd + UI_PANEL_BORDER)
+				EXPECT_GE(weight.left, tabsEnd + CLEAR_BESIDE_THE_TABS)
 					<< "the weight is too near the tabs";
 				EXPECT_GE(warning.right, 0) << "nothing warns of the load";
 				EXPECT_NEAR(warning.right, weight.right, EMPTY_ABOVE_A_CAP)
@@ -900,10 +903,10 @@ namespace CppRL
 				"list menu",
 				menu,
 				Vector2D{
-					panel.left + UI_PANEL_BORDER,
+					panel.left + UI_PANEL_SIDE_BORDER,
 					panel_text_row_y(panel.top, 0),
 				},
-				panelWidth - 2 * UI_PANEL_BORDER);
+				panelWidth - 2 * UI_PANEL_SIDE_BORDER);
 
 			InventoryUI packScreen{
 				drawn.ctx.player_concrete(),
@@ -915,10 +918,10 @@ namespace CppRL
 				"the pack's first row",
 				pack,
 				Vector2D{
-					UI_PANEL_BORDER,
+					UI_PANEL_SIDE_BORDER,
 					panel_text_row_y(0, FIRST_ROW_OF_THE_PACK),
 				},
-				HIDDEN_WINDOW_WIDTH - 2 * UI_PANEL_BORDER);
+				HIDDEN_WINDOW_WIDTH - 2 * UI_PANEL_SIDE_BORDER);
 
 			const InventoryActions::TabBox openTab =
 				InventoryActions::tab_boxes(drawn.hidden.renderer).front();

@@ -107,10 +107,6 @@ namespace CppRL
 
 		void draw_allocation_screen();
 
-		// Pixels between the frame's left and right borders, which every line
-		// is measured against so none draws past the box.
-		[[nodiscard]] int interior_width() const;
-
 		// Draws one line of the screen on a text row, counted from the first
 		// row under the title, cut where it would cross the right border.
 		//

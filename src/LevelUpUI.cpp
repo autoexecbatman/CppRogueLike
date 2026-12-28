@@ -31,13 +31,13 @@ namespace CppRL
 			int& row)
 		{
 			ctx.renderer->draw_title(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"*** LEVEL UP! ***",
 				ColorPairId::YELLOW_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"{} has attained level {}!",
 					player.get_name(),
@@ -46,7 +46,7 @@ namespace CppRL
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format("Class: {}", player.get_class_display_name()),
 				ColorPairId::WHITE_BLACK);
 			row += 2;
@@ -58,13 +58,13 @@ namespace CppRL
 			int& row)
 		{
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- CURRENT STATS ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format(
 					"HP: {} / {}   THAC0: {}   AC: {}",
 					player.get_hp(),
@@ -82,7 +82,7 @@ namespace CppRL
 			int& row)
 		{
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- LEVEL BENEFITS ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
@@ -92,7 +92,7 @@ namespace CppRL
 					level))
 			{
 				ctx.renderer->draw_text(
-					Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+					window_text_place(*ctx.renderer, row),
 					std::format("THAC0 improved to {}", player.get_thaco()),
 					ColorPairId::GREEN_BLACK);
 				row++;
@@ -103,17 +103,14 @@ namespace CppRL
 			case CreatureClass::FIGHTER:
 			{
 				ctx.renderer->draw_text(
-					Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+					window_text_place(*ctx.renderer, row),
 					"Hit Dice: d10",
 					ColorPairId::WHITE_BLACK);
 				row++;
 				if (level == 7)
 				{
 					ctx.renderer->draw_text(
-						Vector2D{
-							UI_PANEL_BORDER,
-							panel_text_row_y(0, row),
-						},
+						window_text_place(*ctx.renderer, row),
 						"Special: Extra Attack (3 attacks per 2 rounds)",
 						ColorPairId::YELLOW_BLACK);
 					row++;
@@ -121,10 +118,7 @@ namespace CppRL
 				else if (level == 13)
 				{
 					ctx.renderer->draw_text(
-						Vector2D{
-							UI_PANEL_BORDER,
-							panel_text_row_y(0, row),
-						},
+						window_text_place(*ctx.renderer, row),
 						"Special: Extra Attack (2 attacks per round)",
 						ColorPairId::YELLOW_BLACK);
 					row++;
@@ -134,7 +128,7 @@ namespace CppRL
 			case CreatureClass::ROGUE:
 			{
 				ctx.renderer->draw_text(
-					Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+					window_text_place(*ctx.renderer, row),
 					"Hit Dice: d6",
 					ColorPairId::WHITE_BLACK);
 				row++;
@@ -145,10 +139,7 @@ namespace CppRL
 				if (newMult > oldMult)
 				{
 					ctx.renderer->draw_text(
-						Vector2D{
-							UI_PANEL_BORDER,
-							panel_text_row_y(0, row),
-						},
+						window_text_place(*ctx.renderer, row),
 						std::format(
 							"Special: Backstab multiplier increased to x{}",
 							newMult),
@@ -160,17 +151,14 @@ namespace CppRL
 			case CreatureClass::CLERIC:
 			{
 				ctx.renderer->draw_text(
-					Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+					window_text_place(*ctx.renderer, row),
 					"Hit Dice: d8",
 					ColorPairId::WHITE_BLACK);
 				row++;
 				if (level == 3 || level == 5 || level == 7 || level == 9)
 				{
 					ctx.renderer->draw_text(
-						Vector2D{
-							UI_PANEL_BORDER,
-							panel_text_row_y(0, row),
-						},
+						window_text_place(*ctx.renderer, row),
 						"Special: Turn Undead ability improved",
 						ColorPairId::YELLOW_BLACK);
 					row++;
@@ -180,7 +168,7 @@ namespace CppRL
 			case CreatureClass::WIZARD:
 			{
 				ctx.renderer->draw_text(
-					Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+					window_text_place(*ctx.renderer, row),
 					"Hit Dice: d4",
 					ColorPairId::WHITE_BLACK);
 				row++;
@@ -190,10 +178,7 @@ namespace CppRL
 					if (spellLevel <= 9)
 					{
 						ctx.renderer->draw_text(
-							Vector2D{
-								UI_PANEL_BORDER,
-								panel_text_row_y(0, row),
-							},
+							window_text_place(*ctx.renderer, row),
 							std::format(
 								"Special: Level {} spells now available",
 								spellLevel),
@@ -223,13 +208,13 @@ namespace CppRL
 			int nextLevelXP = player.get_next_level_xp();
 
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				"--- NEXT LEVEL ---",
 				ColorPairId::YELLOW_BLACK);
 			row++;
 
 			ctx.renderer->draw_text(
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
+				window_text_place(*ctx.renderer, row),
 				std::format("XP needed for next level: {}", nextLevelXP),
 				ColorPairId::WHITE_BLACK);
 			row += 2;
@@ -252,6 +237,7 @@ namespace CppRL
 		assert(
 			ctx.inputSystem &&
 			"LevelUpUI::menu: called without an inputSystem");
+		assert(ctx.renderer && "LevelUpUI::menu: called without a renderer");
 
 		ctx.inputSystem->poll();
 		GameKey key = ctx.inputSystem->get_key();
@@ -273,8 +259,8 @@ namespace CppRL
 			key_caps(
 				*ctx.renderer,
 				HINTS,
-				Vector2D{ UI_PANEL_BORDER, panel_text_row_y(0, row) },
-				ctx.renderer->get_screen_width() - 2 * UI_PANEL_BORDER));
+				window_text_place(*ctx.renderer, row),
+				window_text_column(*ctx.renderer).width));
 	}
 
 } // namespace CppRL

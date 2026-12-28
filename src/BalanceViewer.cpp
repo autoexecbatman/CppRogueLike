@@ -52,6 +52,8 @@ namespace CppRL
 		assert(
 			ctx.tileConfig &&
 			"BalanceViewer::menu: called without a tileConfig");
+		assert(
+			ctx.renderer && "BalanceViewer::menu: called without a renderer");
 
 		ctx.inputSystem->poll();
 		GameKey key = ctx.inputSystem->get_key();
@@ -86,13 +88,10 @@ namespace CppRL
 				screenWidth,
 				screenHeight));
 
-		// Left column: monsters. Right column: items.
-		draw_column("MONSTERS", monsterDist, UI_PANEL_BORDER, ctx);
-		draw_item_column(
-			"ITEMS",
-			itemDist,
-			screenWidth / 2 + UI_PANEL_BORDER,
-			ctx);
+		// The monsters begin at the left, the items as far in from the middle.
+		const int textLeft = window_text_column(*ctx.renderer).left;
+		draw_column("MONSTERS", monsterDist, textLeft, ctx);
+		draw_item_column("ITEMS", itemDist, screenWidth / 2 + textLeft, ctx);
 	}
 
 	void BalanceViewer::draw_column(

@@ -233,10 +233,10 @@ namespace CppRL
 					{
 						EXPECT_GE(
 							cap.topLeft.x,
-							HINTS_PLACE.x + UI_PANEL_BORDER);
+							HINTS_PLACE.x + UI_PANEL_SIDE_BORDER);
 						EXPECT_LE(
 							cap.topLeft.x + cap.width,
-							HINTS_PLACE.x + panelWidth - UI_PANEL_BORDER);
+							HINTS_PLACE.x + panelWidth - UI_PANEL_SIDE_BORDER);
 					}
 				}
 			}

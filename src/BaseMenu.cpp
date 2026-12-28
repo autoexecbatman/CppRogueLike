@@ -52,11 +52,16 @@ namespace CppRL
 			ctx);
 	}
 
+	TextColumn BaseMenu::menu_text_column() const
+	{
+		return panel_text_column(menuStartX, menuWidth);
+	}
+
 	void BaseMenu::menu_print(int row, const std::string& text)
 	{
 		assert(renderer && "BaseMenu::menu_print called without a renderer");
 
-		menu_draw_row(menuStartX + UI_PANEL_BORDER, row, text);
+		menu_draw_row(menu_text_column().left, row, text);
 	}
 
 	void BaseMenu::menu_print_header()
@@ -66,7 +71,7 @@ namespace CppRL
 			"BaseMenu::menu_print_header called without a renderer");
 
 		int fontSize = renderer->get_font_size();
-		int pixelX = menuStartX + UI_PANEL_BORDER;
+		int pixelX = menu_text_column().left;
 		int rowTop = panel_text_row_y(menuStartY, 0);
 		renderer->draw_text(
 			Vector2D{ pixelX, text_y_in_row(rowTop, fontSize) },
@@ -82,9 +87,8 @@ namespace CppRL
 
 		if (isHighlighted)
 		{
-			draw_highlight(
-				Vector2D{ menuStartX + UI_PANEL_BORDER, rowTop },
-				menuWidth - 2 * UI_PANEL_BORDER);
+			const TextColumn column = menu_text_column();
+			draw_highlight(Vector2D{ column.left, rowTop }, column.width);
 			renderer->draw_text(
 				Vector2D{ pixelX, glyphY },
 				text,

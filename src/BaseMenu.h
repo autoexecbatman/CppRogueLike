@@ -15,6 +15,7 @@ namespace CppRL
 	class TileConfig;
 	struct GameContext;
 	struct KeyHint;
+	struct TextColumn;
 
 	class BaseMenu
 	{
@@ -30,6 +31,14 @@ namespace CppRL
 		GameKey lastKey{ GameKey::NONE };
 		int lastChar{ 0 };
 		bool isHighlighted{ false };
+
+		// Where this menu's text begins and how wide it may be: its panel less
+		// the border on both sides.
+		//
+		// Example, a menu 1024 wide whose corner is at (128, 104):
+		//   menu_text_column().left;    // -> 192
+		//   menu_text_column().width;   // -> 896
+		[[nodiscard]] TextColumn menu_text_column() const;
 
 		// Paints one row at an already-resolved pixel column, with the
 		// highlight bar when one is on. Both menu_print forms end here so a row

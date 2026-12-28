@@ -54,9 +54,9 @@ namespace CppRL
 		// which needs no window.
 		struct PaintedCell
 		{
-			int firstCol{ UI_PANEL_BORDER };
+			int firstCol{ GUI_FRAME_CELL_SIZE };
 			int lastCol{ -1 };
-			int firstRow{ UI_PANEL_BORDER };
+			int firstRow{ GUI_FRAME_CELL_SIZE };
 			int lastRow{ -1 };
 		};
 
@@ -67,14 +67,14 @@ namespace CppRL
 			const Image sheet = LoadImage(
 				Paths::resolve("assets/GUI/Frame.png").string().c_str());
 			PaintedCell painted{};
-			for (int row = 0; row < UI_PANEL_BORDER; ++row)
+			for (int row = 0; row < GUI_FRAME_CELL_SIZE; ++row)
 			{
-				for (int col = 0; col < UI_PANEL_BORDER; ++col)
+				for (int col = 0; col < GUI_FRAME_CELL_SIZE; ++col)
 				{
 					const Color pixel = GetImageColor(
 						sheet,
-						cellCol * UI_PANEL_BORDER + col,
-						cellRow * UI_PANEL_BORDER + row);
+						cellCol * GUI_FRAME_CELL_SIZE + col,
+						cellRow * GUI_FRAME_CELL_SIZE + row);
 					if (pixel.a > 0)
 					{
 						painted.firstCol = std::min(painted.firstCol, col);
@@ -141,7 +141,7 @@ namespace CppRL
 	{
 		EXPECT_EQ(painted_cell(1, 0).lastRow + 1, GUI_FRAME_TOP_RULE_DEPTH);
 		EXPECT_EQ(
-			UI_PANEL_BORDER - painted_cell(1, 2).firstRow,
+			GUI_FRAME_CELL_SIZE - painted_cell(1, 2).firstRow,
 			GUI_FRAME_BOTTOM_RULE_DEPTH);
 	}
 
@@ -151,7 +151,7 @@ namespace CppRL
 	{
 		EXPECT_EQ(painted_cell(0, 1).lastCol + 1, GUI_FRAME_RULE_WIDTH);
 		EXPECT_EQ(
-			UI_PANEL_BORDER - painted_cell(2, 1).firstCol,
+			GUI_FRAME_CELL_SIZE - painted_cell(2, 1).firstCol,
 			GUI_FRAME_RULE_WIDTH);
 		const PaintedCell divider = painted_cell(1, 1);
 		EXPECT_EQ(divider.lastCol - divider.firstCol + 1, GUI_FRAME_RULE_WIDTH);

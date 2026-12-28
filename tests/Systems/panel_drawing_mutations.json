@@ -130,8 +130,14 @@
     {
       "file": "src/Gui.cpp",
       "original": "\t\t\t\tinteriorBottom - interiorTop);",
-      "mutated": "\t\t\t\tinteriorBottom - interiorTop - UI_PANEL_BORDER);",
-      "catches": "a divider's shadows that end before the bottom beam"
+      "mutated": "\t\t\t\tinteriorBottom - interiorTop - GUI_FRAME_CELL_SIZE);",
+      "catches": "a divider's shadows that end before the bottom beam",
+      "test": "PanelDrawingTest.TheDividersShadeTheBottomPanel",
+      "right": "a shadow down to the beam",
+      "wrong": "none in the last 64 rows",
+      "says": [
+        "first divider, left"
+      ]
     },
     {
       "file": "src/PanelDrawing.cpp",

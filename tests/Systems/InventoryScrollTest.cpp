@@ -70,7 +70,7 @@ namespace CppRL
 
 		// Where a slot's icon ends. The icon is art drawn smaller than it is,
 		// and rounding picks other dots of it on another row of the window.
-		constexpr int ICON_END{ UI_PANEL_BORDER + 28 };
+		constexpr int ICON_END{ UI_PANEL_SIDE_BORDER + 28 };
 
 		// More kinds of items than the lowest window has lines.
 		constexpr std::array PACKED_ITEMS{
@@ -215,7 +215,7 @@ namespace CppRL
 			{
 				for (
 					int col = ICON_END;
-					col < HIDDEN_WINDOW_WIDTH - UI_PANEL_BORDER;
+					col < HIDDEN_WINDOW_WIDTH - UI_PANEL_SIDE_BORDER;
 					++col)
 				{
 					strip.push_back(pixel_at(picture, col, row));
@@ -441,8 +441,8 @@ namespace CppRL
 		// row. One pixel further out it is on none.
 		[[noreturn]] void a_row_ends_at_the_borders()
 		{
-			constexpr int ROW_BEGIN{ UI_PANEL_BORDER };
-			constexpr int ROW_END{ HIDDEN_WINDOW_WIDTH - UI_PANEL_BORDER };
+			constexpr int ROW_BEGIN{ UI_PANEL_SIDE_BORDER };
+			constexpr int ROW_END{ HIDDEN_WINDOW_WIDTH - UI_PANEL_SIDE_BORDER };
 			constexpr int LAST_ROW{ FIRST_ROW + static_cast<int>(LAST_SLOT) };
 			const int headY = panel_text_row_y(0, FIRST_ROW) + 1;
 			const int toolY = panel_text_row_y(0, LAST_ROW) + 1;
@@ -498,7 +498,7 @@ namespace CppRL
 					BLACK);
 				const PaintedBox text = painted_box(line);
 				exit_unless(text.right > 0, "the chosen item is not named");
-				EXPECT_GE(text.left, UI_PANEL_BORDER);
+				EXPECT_GE(text.left, UI_PANEL_SIDE_BORDER);
 				EXPECT_GE(text.top - rowsEnd, CLEAR_GAP) << height;
 				EXPECT_GE(keysTop - 1 - text.bottom, CLEAR_GAP) << height;
 				// An odd space has one pixel over.

@@ -345,8 +345,8 @@
     },
     {
       "file": "src/Menu.cpp",
-      "original": "\t\t\t\trenderer.get_screen_width() - 2 * UI_PANEL_BORDER);\n",
-      "mutated": "\t\t\t\trenderer.get_screen_width() - UI_PANEL_BORDER);\n",
+      "original": "window_text_column(renderer).width);\n",
+      "mutated": "window_text_column(renderer).width +\n\t\t\t\t\tUI_PANEL_SIDE_BORDER);\n",
       "catches": "a message whose panel leaves one of its borders outside the window",
       "test": "RunEndTest.TheMessageStandsWholeInANarrowWindow",
       "right": "a last column of at most 871 in a window 872 wide",

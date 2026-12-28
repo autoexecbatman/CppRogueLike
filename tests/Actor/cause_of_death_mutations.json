@@ -195,8 +195,8 @@
     },
     {
       "file": "src/DeathMenu.cpp",
-      "original": "\t\t\trenderer.fit_text_to_width(epitaph, textWidth),\n",
-      "mutated": "\t\t\trenderer.fit_text_to_width(playerRace, textWidth),\n",
+      "original": "\t\t\trenderer.fit_text_to_width(epitaph, column.width),\n",
+      "mutated": "\t\t\trenderer.fit_text_to_width(playerRace, column.width),\n",
       "catches": "a death screen that does not open with the cause",
       "test": "CauseOfDeathScreenTest.TheFirstLineSaysWhatKilledAndWhere",
       "right": "the cause",

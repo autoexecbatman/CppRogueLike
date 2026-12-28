@@ -6,7 +6,8 @@
 // Every full-screen panel and menu lays its text out on UI_TEXT_ROW_PITCH.
 // panel_text_row_y says where a row is drawn, and panel_text_row_at_y which row
 // a mouse click hit. The two are inverses for every row, so the row under the
-// pointer is the row the menu selects.
+// pointer is the row the menu selects. Across, panel_text_column says where a
+// panel's text begins and ends.
 //
 // Run it:
 //
@@ -14,6 +15,8 @@
 //     build\bin\Debug\test_exe.exe --gtest_filter=PanelRowGeometryTest.*
 
 #include <gtest/gtest.h>
+
+#include <array>
 
 #include "src/Renderer.h"
 
@@ -95,10 +98,41 @@ namespace CppRL
 	{
 		constexpr int TEXT_WIDTH{ 487 };
 		const int width = panel_width_for_text(TEXT_WIDTH);
-		const int textRight = UI_PANEL_BORDER + TEXT_WIDTH;
-		EXPECT_GE(UI_PANEL_BORDER, GUI_FRAME_RULE_WIDTH);
+		const int textRight = UI_PANEL_SIDE_BORDER + TEXT_WIDTH;
+		EXPECT_GE(UI_PANEL_SIDE_BORDER, GUI_FRAME_RULE_WIDTH);
 		EXPECT_LE(textRight, width - GUI_FRAME_RULE_WIDTH);
-		EXPECT_EQ(width - textRight, UI_PANEL_BORDER);
+		EXPECT_EQ(width - textRight, UI_PANEL_SIDE_BORDER);
+	}
+
+	// A panel's text keeps the side border on its left and on its right,
+	// wherever the panel begins and however wide it is.
+	TEST(PanelRowGeometryTest, TheTextColumnKeepsTheBorderOnBothSides)
+	{
+		constexpr std::array PANEL_LEFTS{ 0, 128, 391 };
+		constexpr std::array PANEL_WIDTHS{ 448, 1024, 1920 };
+		for (const int panelLeft : PANEL_LEFTS)
+		{
+			for (const int panelWidth : PANEL_WIDTHS)
+			{
+				const TextColumn column =
+					panel_text_column(panelLeft, panelWidth);
+				const int panelRight = panelLeft + panelWidth;
+				EXPECT_EQ(column.left - panelLeft, UI_PANEL_SIDE_BORDER)
+					<< "the text begins at " << column.left << " in a panel at "
+					<< panelLeft;
+				EXPECT_EQ(panelRight - column.right(), UI_PANEL_SIDE_BORDER)
+					<< "the text ends at " << column.right()
+					<< " in a panel that ends at " << panelRight;
+			}
+		}
+	}
+
+	// A panel made for a text gives that text all the room it asked for.
+	TEST(PanelRowGeometryTest, APanelSizedForItsTextHasAColumnThatWide)
+	{
+		constexpr int TEXT_WIDTH{ 487 };
+		const int width = panel_width_for_text(TEXT_WIDTH);
+		EXPECT_EQ(panel_text_column(128, width).width, TEXT_WIDTH);
 	}
 
 } // namespace CppRL

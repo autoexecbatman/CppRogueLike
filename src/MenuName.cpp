@@ -18,10 +18,9 @@ namespace CppRL
 
 	namespace
 	{
-		// The box is at most MENU_MAX_WIDTH wide and always leaves this margin
-		// on each side, so all of it is on the screen.
-		constexpr int MENU_MARGIN = 2 * UI_PANEL_BORDER;
-		constexpr int MENU_MAX_WIDTH = 16 * UI_PANEL_BORDER;
+		// The box is as wide as this, and narrower in a window without room for
+		// it and UI_WINDOW_MARGIN on each side.
+		constexpr int MENU_MAX_WIDTH = 1024;
 		constexpr std::array HINTS{
 			KeyHint{ KeyName::ENTER, "confirm" },
 			KeyHint{ KeyName::ESCAPE, "back" },
@@ -35,7 +34,7 @@ namespace CppRL
 		assert(ctx.renderer && "MenuName requires a renderer to size its box");
 		const int width = std::min(
 			MENU_MAX_WIDTH,
-			ctx.renderer->get_screen_width() - 2 * MENU_MARGIN);
+			ctx.renderer->get_screen_width() - 2 * UI_WINDOW_MARGIN);
 		assert(
 			width > 0 &&
 			"MenuName: viewport is too narrow to hold the name box");
@@ -47,23 +46,16 @@ namespace CppRL
 			ctx);
 	}
 
-	// Pixels available for text between the frame's left and right borders.
-	int MenuName::interior_width() const
-	{
-		return menuWidth - 2 * UI_PANEL_BORDER;
-	}
-
 	void MenuName::draw_name_screen()
 	{
 		menu_draw_box();
 		menu_draw_title("ENTER NAME", ColorPairId::YELLOW_BLACK);
 
 		assert(renderer && "MenuName::draw_name_screen called before menu_new");
-		const int textX = menuStartX + UI_PANEL_BORDER;
-		const int firstRowY = menuStartY + UI_PANEL_BORDER + TEXT_TOP_INSET;
+		const int firstRowY = panel_text_row_y(menuStartY, 0) + TEXT_TOP_INSET;
 
 		renderer->draw_text(
-			Vector2D{ textX, firstRowY },
+			Vector2D{ menu_text_column().left, firstRowY },
 			"Name: " + inputText + "_",
 			ColorPairId::WHITE_BLACK);
 		menu_draw_key_hints(HINTS);
@@ -101,7 +93,7 @@ namespace CppRL
 			const std::string candidate =
 				inputText + static_cast<char>(charInput);
 			if (renderer->measure_text("Name: " + candidate + "_") <=
-				interior_width())
+				menu_text_column().width)
 			{
 				inputText = candidate;
 			}

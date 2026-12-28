@@ -217,7 +217,13 @@ namespace CppRL
 				// animate.
 				{ SHEET_ITEMS, "Items", "Items/Items", 64, STATIC },
 				{ SHEET_SLOTS, "Slots", "GUI/Slots", 64, STATIC },
-				{ SHEET_FRAME, "Frame", "GUI/Frame", 64, STATIC },
+				{
+					SHEET_FRAME,
+					"Frame",
+					"GUI/Frame",
+					GUI_FRAME_CELL_SIZE,
+					STATIC,
+				},
 				{ SHEET_BARS, "Bars", "GUI/Bars", GUI_BARS_CELL_SIZE, STATIC },
 
 				// Further character sheets
@@ -1372,28 +1378,28 @@ namespace CppRL
 			draw_tile_screen_sized(
 				Vector2D{ pixelX, pixelY },
 				tileConfig.get(tileName),
-				UI_PANEL_BORDER);
+				GUI_FRAME_CELL_SIZE);
 		};
 
 		// The far edges are placed against the rectangle rather than on a
 		// grid, so the frame closes on a rectangle no cell size divides.
-		const int rightX = screenPos.x + width - UI_PANEL_BORDER;
-		const int bottomY = screenPos.y + height - UI_PANEL_BORDER;
+		const int rightX = screenPos.x + width - GUI_FRAME_CELL_SIZE;
+		const int bottomY = screenPos.y + height - GUI_FRAME_CELL_SIZE;
 
 		// The runs first and the corners over them: a run's last cell overlaps
 		// into the corner, and a rail drawn over a corner cuts its ornament
 		// off.
 		for (
-			int pixelX = screenPos.x + UI_PANEL_BORDER; pixelX < rightX;
-			pixelX += UI_PANEL_BORDER)
+			int pixelX = screenPos.x + GUI_FRAME_CELL_SIZE; pixelX < rightX;
+			pixelX += GUI_FRAME_CELL_SIZE)
 		{
 			draw_cell(pixelX, screenPos.y, "GUI_FRAME_T");
 			draw_cell(pixelX, bottomY, "GUI_FRAME_B");
 		}
 
 		for (
-			int pixelY = screenPos.y + UI_PANEL_BORDER; pixelY < bottomY;
-			pixelY += UI_PANEL_BORDER)
+			int pixelY = screenPos.y + GUI_FRAME_CELL_SIZE; pixelY < bottomY;
+			pixelY += GUI_FRAME_CELL_SIZE)
 		{
 			draw_cell(screenPos.x, pixelY, "GUI_FRAME_L");
 			draw_cell(rightX, pixelY, "GUI_FRAME_R");
@@ -1477,6 +1483,32 @@ namespace CppRL
 	int Renderer::measure_title(std::string_view title) const
 	{
 		return measure_in_face(titleFont, fontSize, title);
+	}
+
+	int TextColumn::right() const
+	{
+		return left + width;
+	}
+
+	TextColumn panel_text_column(int panelLeft, int panelWidth)
+	{
+		return TextColumn{
+			.left = panelLeft + UI_PANEL_SIDE_BORDER,
+			.width = panelWidth - 2 * UI_PANEL_SIDE_BORDER,
+		};
+	}
+
+	TextColumn window_text_column(const Renderer& renderer)
+	{
+		return panel_text_column(0, renderer.get_screen_width());
+	}
+
+	Vector2D window_text_place(const Renderer& renderer, int row)
+	{
+		return Vector2D{
+			window_text_column(renderer).left,
+			panel_text_row_y(0, row),
+		};
 	}
 
 	// end of file: Renderer.cpp

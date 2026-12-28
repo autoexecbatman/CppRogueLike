@@ -232,7 +232,9 @@ namespace CppRL
 			SetMousePosition(HIDDEN_WINDOW_WIDTH / 2, SCROLL_ROW_Y + 1);
 			open.press(GameKey::MOUSE_RIGHT);
 
-			SetMousePosition(IN_THE_ROW_MENU_X, SCROLL_ROW_Y + UI_PANEL_BORDER);
+			SetMousePosition(
+				IN_THE_ROW_MENU_X,
+				SCROLL_ROW_Y + UI_PANEL_ROW_BORDER);
 			open.press(GameKey::MOUSE_LEFT);
 
 			exit_unless(
@@ -259,7 +261,7 @@ namespace CppRL
 					open.mock.menus.size() == 2,
 					"the right-click opened no row menu");
 
-				SetMousePosition(besideX, SCROLL_ROW_Y + UI_PANEL_BORDER);
+				SetMousePosition(besideX, SCROLL_ROW_Y + UI_PANEL_ROW_BORDER);
 				open.press(GameKey::MOUSE_LEFT);
 				exit_unless(
 					open.mock.player->inventoryData.items.size() == 1,

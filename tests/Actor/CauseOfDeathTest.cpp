@@ -490,8 +490,8 @@ namespace CppRL
 			};
 			const std::vector<Color> picture = picture_of(draw_the_screen);
 			const PaintedBox panel = painted_box(picture);
-			const int textX = panel.left + UI_PANEL_BORDER;
-			const int textY = panel.top + UI_PANEL_BORDER;
+			const int textX = panel.left + UI_PANEL_SIDE_BORDER;
+			const int textY = panel.top + UI_PANEL_ROW_BORDER;
 			const auto draw_the_wanted_line = [&]()
 			{
 				hidden.renderer.draw_frame(

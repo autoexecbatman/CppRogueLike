@@ -28,11 +28,10 @@ namespace CppRL
 	namespace
 	{
 		constexpr int MAX_LOG_LINES = 8;
-		// The panel is as large as this and always leaves the margin on every
-		// side, so all of it is on the screen.
-		constexpr int PANEL_MARGIN = 2 * UI_PANEL_BORDER;
-		constexpr int PANEL_MAX_WIDTH = 16 * UI_PANEL_BORDER;
-		constexpr int PANEL_MAX_HEIGHT = 11 * UI_PANEL_BORDER;
+		// The panel is as large as this, and smaller in a window without room
+		// for it and UI_WINDOW_MARGIN on every side.
+		constexpr int PANEL_MAX_WIDTH = 1024;
+		constexpr int PANEL_MAX_HEIGHT = 704;
 		// Pixels between the tops of two rows of text.
 		constexpr int TEXT_ROW_PITCH = 32;
 		constexpr std::array HINTS{
@@ -90,10 +89,10 @@ namespace CppRL
 		menu_new_centred(
 			std::min(
 				PANEL_MAX_WIDTH,
-				ctx.renderer->get_screen_width() - 2 * PANEL_MARGIN),
+				ctx.renderer->get_screen_width() - 2 * UI_WINDOW_MARGIN),
 			std::min(
 				PANEL_MAX_HEIGHT,
-				ctx.renderer->get_screen_height() - 2 * PANEL_MARGIN),
+				ctx.renderer->get_screen_height() - 2 * UI_WINDOW_MARGIN),
 			ctx);
 		menu_key_listen();
 		render(ctx);
@@ -116,18 +115,17 @@ namespace CppRL
 		menu_draw_title("* YOU HAVE DIED *", ColorPairId::RED_BLACK);
 
 		// Text sits inside the panel's border on every side.
-		const int textX = menuStartX + UI_PANEL_BORDER;
-		const int textWidth = menuWidth - 2 * UI_PANEL_BORDER;
-		int textY = menuStartY + UI_PANEL_BORDER;
+		const TextColumn column = menu_text_column();
+		int textY = panel_text_row_y(menuStartY, 0);
 
 		renderer.draw_text(
-			Vector2D{ textX, textY },
-			renderer.fit_text_to_width(epitaph, textWidth),
+			Vector2D{ column.left, textY },
+			renderer.fit_text_to_width(epitaph, column.width),
 			ColorPairId::RED_BLACK);
 		textY += TEXT_ROW_PITCH;
 
 		renderer.draw_text(
-			Vector2D{ textX, textY },
+			Vector2D{ column.left, textY },
 			std::format(
 				"{} {} - Level {}",
 				playerRace,
@@ -137,19 +135,19 @@ namespace CppRL
 		textY += TEXT_ROW_PITCH;
 
 		renderer.draw_text(
-			Vector2D{ textX, textY },
+			Vector2D{ column.left, textY },
 			std::format("Monsters Slain: {}", killCount),
 			ColorPairId::YELLOW_BLACK);
 		textY += TEXT_ROW_PITCH;
 
 		renderer.draw_text(
-			Vector2D{ textX, textY },
+			Vector2D{ column.left, textY },
 			std::format("Experience    : {}", playerXp),
 			ColorPairId::YELLOW_BLACK);
 		textY += TEXT_ROW_PITCH * 2;
 
 		renderer.draw_text(
-			Vector2D{ textX, textY },
+			Vector2D{ column.left, textY },
 			"-- Last Messages --",
 			ColorPairId::BROWN_BLACK);
 		textY += TEXT_ROW_PITCH;
@@ -165,8 +163,8 @@ namespace CppRL
 				break;
 			}
 			renderer.draw_text(
-				Vector2D{ textX, textY },
-				renderer.fit_text_to_width(line, textWidth),
+				Vector2D{ column.left, textY },
+				renderer.fit_text_to_width(line, column.width),
 				ColorPairId::WHITE_BLACK);
 			textY += TEXT_ROW_PITCH;
 		}

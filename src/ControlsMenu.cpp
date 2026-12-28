@@ -110,7 +110,7 @@ namespace CppRL
 		{
 			cap.topLeft = cap.topLeft +
 				Vector2D{
-					menuStartX + UI_PANEL_BORDER,
+					menu_text_column().left,
 					panel_text_row_y(menuStartY, 0),
 				};
 		}

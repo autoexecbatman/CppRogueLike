@@ -126,8 +126,8 @@ namespace CppRL
 				open.hidden.renderer,
 				hints,
 				Vector2D{
-					panel.left + UI_PANEL_BORDER,
-					panel.top + UI_PANEL_BORDER,
+					panel.left + UI_PANEL_SIDE_BORDER,
+					panel.top + UI_PANEL_ROW_BORDER,
 				},
 				columnCount);
 			const auto draw_expected = [&]()
@@ -149,11 +149,12 @@ namespace CppRL
 					std::max(lastCapRow, cap.topLeft.y + KEY_CAP_HEIGHT - 1);
 				right = std::max(right, cap.topLeft.x + cap.width);
 			}
-			EXPECT_LE(right, panel.right + 1 - UI_PANEL_BORDER)
+			EXPECT_LE(right, panel.right + 1 - UI_PANEL_SIDE_BORDER)
 				<< "a command reaches into the border";
 			int different{ 0 };
 			for (
-				int row = panel.top + UI_PANEL_BORDER; row <= lastCapRow; ++row)
+				int row = panel.top + UI_PANEL_ROW_BORDER; row <= lastCapRow;
+				++row)
 			{
 				for (int col = panel.left; col <= panel.right; ++col)
 				{
